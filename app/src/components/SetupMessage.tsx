@@ -8,7 +8,7 @@ export default function SetupMessage() {
       </p>
       <pre className="mt-6 overflow-x-auto rounded-[6px] border border-border bg-card p-4 font-mono text-[0.8125rem] leading-6">
 {`cp .env.example .env.local
-# fill in the VITE_FIREBASE_* values
+# fill in the VITE_FB_* values
 npm run dev`}
       </pre>
       <p className="mt-4 text-[0.8125rem] text-muted-foreground">The values are in the Firebase console under Project settings, then Your apps.</p>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { FileXIcon, ListIcon, PlayIcon } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import type { DeviceState } from '@/components/DeviceControl'
 import { Button } from '@/components/ui/button'
@@ -58,10 +59,19 @@ export default function WireframeDocument({ scenario }: { scenario?: string }) {
         // demo fix: closes the missing brace; the live app asks Gemini Nano or the cloud
         onFixLine={(pid, i) => patchLine(pid, i, (l) => ({ ...l, text: l.text.replace(/\$$/, '}$'), render: 'ok', fix: 'device' }))}
       />
-      <div className="fixed right-3 bottom-3 left-3 z-10 flex flex-wrap items-center gap-2 rounded-[6px] border border-border bg-popover p-2 text-[0.8125rem] shadow-[0_2px_8px_color-mix(in_srgb,var(--foreground)_12%,transparent)] md:left-auto print:hidden">
-        <Link to="/wireframes" className="px-1.5 text-muted-foreground hover:text-foreground">All wireframes</Link>
-        <Button size="sm" variant="outline" onClick={simulate} disabled={!pages.some((p) => p.status !== 'done') || !sc.arrival}>Simulate arrival</Button>
-        <Button size="sm" variant="outline" onClick={() => reject(HEIC)}>Pick a HEIC file</Button>
+      <div className="fixed right-3 bottom-3 z-10 flex items-center gap-1.5 rounded-[6px] border border-border bg-popover p-2 text-[0.8125rem] shadow-[0_2px_8px_color-mix(in_srgb,var(--foreground)_12%,transparent)] print:hidden">
+        <Link to="/wireframes" aria-label="All wireframes" className="flex items-center gap-1 px-1.5 text-muted-foreground hover:text-foreground">
+          <ListIcon className="size-4 md:hidden" />
+          <span className="hidden md:inline">All wireframes</span>
+        </Link>
+        <Button size="sm" variant="outline" aria-label="Simulate arrival" onClick={simulate} disabled={!pages.some((p) => p.status !== 'done') || !sc.arrival}>
+          <PlayIcon className="md:hidden" />
+          <span className="hidden md:inline">Simulate arrival</span>
+        </Button>
+        <Button size="sm" variant="outline" aria-label="Pick a HEIC file" onClick={() => reject(HEIC)}>
+          <FileXIcon className="md:hidden" />
+          <span className="hidden md:inline">Pick a HEIC file</span>
+        </Button>
       </div>
     </>
   )
