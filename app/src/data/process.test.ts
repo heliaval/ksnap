@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ReadParseError } from '@/lib/lines'
 import type { Doc, Line, Page } from '@/lib/types'
-import { fileIfReady, pickGroup, processPage, titlePatch } from './process'
+import { acceptPlan, fileIfReady, pickGroup, processPage, titlePatch } from './process'
 
 const line = (text: string, render: Line['render'] = 'ok'): Line => ({ label: 'Q1', kind: 'printed', text, render, fix: null, edited: false })
 const read = (lines: Line[]) => vi.fn(async () => ({ lines, ms: 12, model: 'm' })) as never
@@ -89,5 +89,17 @@ describe('pickGroup', () => {
   })
   it('returns null when none continue', async () => {
     expect(await pickGroup(c, 'h', async () => ({ yes: false, source: 'cloud' }))).toBeNull()
+  })
+})
+
+describe('acceptPlan', () => {
+  it('moves to the next index and deletes a single-page source', () => {
+    expect(acceptPlan({ pageCount: 1 }, { pageCount: 3 })).toEqual({ action: 'move', index: 3, deleteSource: true, srcCount: 0 })
+  })
+  it('keeps a source that gained pages and decrements its count', () => {
+    expect(acceptPlan({ pageCount: 2 }, { pageCount: 0 })).toEqual({ action: 'move', index: 0, deleteSource: false, srcCount: 1 })
+  })
+  it('clears the suggestion when the target is gone', () => {
+    expect(acceptPlan({ pageCount: 1 }, null)).toEqual({ action: 'clear' })
   })
 })

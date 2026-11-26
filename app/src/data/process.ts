@@ -88,23 +88,34 @@ async function suggestedPage(uid: string, docId: string) {
   return (await getDocs(pagesOf(uid, docId))).docs.find((d) => d.data().groupSuggestion)
 }
 
+/** Decides what accepting a suggestion does, from the freshly read source and target docs. */
+export function acceptPlan(src: { pageCount: number }, dst: { pageCount: number } | null) {
+  if (!dst) return { action: 'clear' as const }
+  return { action: 'move' as const, index: dst.pageCount, deleteSource: src.pageCount <= 1, srcCount: Math.max(src.pageCount - 1, 0) }
+}
+
 export async function acceptGroup(uid: string, docId: string): Promise<void> {
-  const page = await suggestedPage(uid, docId)
-  if (!page) return
+  const found = await suggestedPage(uid, docId)
+  if (!found) return
   const srcDoc = fdoc(db, 'users', uid, 'docs', docId)
-  const dstDoc = fdoc(db, 'users', uid, 'docs', page.data().groupSuggestion.docId as string)
-  const srcImg = fdoc(srcDoc, 'images', page.id)
+  const srcImg = fdoc(srcDoc, 'images', found.id)
+  const targetId = found.data().groupSuggestion.docId as string
+  const dstDoc = fdoc(db, 'users', uid, 'docs', targetId)
   await runTransaction(db, async (tx) => {
-    const [dst, img] = await Promise.all([tx.get(dstDoc), tx.get(srcImg)])
-    const count = dst.data()!.pageCount as number
-    tx.set(fdoc(dstDoc, 'pages', page.id), { ...page.data(), index: count, groupSuggestion: null })
+    // Everything is read inside the transaction so a concurrent line edit or added page is never overwritten.
+    const [page, img, src, dst] = await Promise.all([tx.get(found.ref), tx.get(srcImg), tx.get(srcDoc), tx.get(dstDoc)])
+    if (!page.exists() || !src.exists() || !page.data().groupSuggestion) return
+    const plan = acceptPlan(src.data() as { pageCount: number }, dst.exists() ? (dst.data() as { pageCount: number }) : null)
+    if (plan.action === 'clear') return void tx.update(found.ref, { groupSuggestion: null })
+    tx.set(fdoc(dstDoc, 'pages', page.id), { ...page.data(), index: plan.index, groupSuggestion: null })
     if (img.exists()) {
       tx.set(fdoc(dstDoc, 'images', page.id), img.data())
       tx.delete(srcImg)
     }
-    tx.update(dstDoc, { pageCount: count + 1, updatedAt: serverTimestamp() })
+    tx.update(dstDoc, { pageCount: plan.index + 1, updatedAt: serverTimestamp() })
     tx.delete(page.ref)
-    tx.delete(srcDoc)
+    if (plan.deleteSource) tx.delete(srcDoc)
+    else tx.update(srcDoc, { pageCount: plan.srcCount })
   })
 }
 

@@ -14,6 +14,7 @@ import { fileIfReady, processPage, suggestGroup, titlePatch } from './process'
 export { acceptGroup, dismissGroup, titlePatch } from './process'
 
 const MAX_JPEG = 900000 // firestore.rules: images.jpeg must be shorter
+const TOO_BIG = 'The photo is too large to store. Try a smaller photo.'
 type Fixer = 'device' | 'cloud'
 
 /** Only index i changes. A fix records its source; a plain edit marks the line edited. */
@@ -53,6 +54,14 @@ export async function getImage(uid: string, docId: string, pageId: string): Prom
 
 /** Reads the page, then files the doc and looks for a group once everything is done. */
 async function process(uid: string, docId: string, pageId: string, jpeg: string): Promise<void> {
+  try {
+    await run(uid, docId, pageId, jpeg)
+  } catch (e) {
+    console.error('Processing page failed', e)
+  }
+}
+
+async function run(uid: string, docId: string, pageId: string, jpeg: string): Promise<void> {
   await processPage({ read: readPage, repair: repairLatex, savePage: (p) => updateDoc(pageRef(uid, docId, pageId), p) }, jpeg)
   try {
     const [d, ps] = await Promise.all([getDoc(docRef(uid, docId)), getDocs(query(pagesOf(uid, docId), orderBy('index')))])
@@ -73,7 +82,7 @@ export async function addPage(uid: string, docId: string, file: Blob): Promise<v
   await runTransaction(db, async (tx) => {
     const index = (await tx.get(docRef(uid, docId))).data()!.pageCount as number
     tx.set(pRef, {
-      index, status: tooBig ? 'error' : 'reading', error: tooBig ? 'The photo is too large to store. Try a smaller photo.' : null,
+      index, status: tooBig ? 'error' : 'reading', error: tooBig ? TOO_BIG : null,
       groupSuggestion: null, lines: [], model: null, readMs: null, createdAt: serverTimestamp(),
     })
     if (!tooBig) tx.set(imageRef(uid, docId, pRef.id), { jpeg })
@@ -84,6 +93,7 @@ export async function addPage(uid: string, docId: string, file: Blob): Promise<v
 
 export async function retryPage(uid: string, docId: string, pageId: string): Promise<void> {
   const jpeg = await getImage(uid, docId, pageId)
+  if (!jpeg) return void (await updateDoc(pageRef(uid, docId, pageId), { status: 'error', error: TOO_BIG }))
   await updateDoc(pageRef(uid, docId, pageId), { status: 'reading', error: null })
   await process(uid, docId, pageId, jpeg)
 }
