@@ -10,7 +10,7 @@ import { repairLatex } from '@/ai/repair'
 import { deviceStatus, prepareDevice } from '@/ai/device'
 import { renderCheck } from '@/lib/latex'
 import { appCheckMessage } from '@/lib/appCheck'
-import { pendingWork, shouldRunPending } from '@/data/process'
+import { pendingDelayMs, pendingWork } from '@/data/process'
 import type { Doc, Page } from '@/lib/types'
 
 const message = appCheckMessage
@@ -66,11 +66,24 @@ export default function Document({ uid, docId }: { uid: string; docId: string })
   }, [pages, uid, docId])
 
   // Filing and grouping run here, on the device that views the document, so phone snaps get filed by the laptop's Nano.
+  const delay = pendingDelayMs(device, resolved)
+  const work = doc ? pendingWork(doc, pages) : null
+  const hasWork = !!(work && (work.file || work.group))
+  const latest = useRef({ doc, pages })
+  latest.current = { doc, pages }
   useEffect(() => {
-    if (!doc || !shouldRunPending(device, resolved)) return
-    const work = pendingWork(doc, pages)
-    if (work.file || work.group) void runPending(uid, docId)
-  }, [doc, pages, device, resolved, uid, docId])
+    if (delay === 0 && hasWork) void runPending(uid, docId)
+  }, [doc, pages, delay, hasWork, uid, docId])
+  // Without on-device AI, wait so a laptop with Nano can file first; then re-check against the latest data.
+  useEffect(() => {
+    if (!delay || !hasWork) return
+    const t = setTimeout(() => {
+      const { doc: d, pages: p } = latest.current
+      const w = d && pendingWork(d, p)
+      if (w && (w.file || w.group)) void runPending(uid, docId)
+    }, delay)
+    return () => clearTimeout(t)
+  }, [delay, hasWork, uid, docId])
 
   useEffect(() => {
     deviceStatus().then((s) => setDevice(deviceStates[s]), () => {}).finally(() => setResolved(true)) // a failed check counts as unavailable

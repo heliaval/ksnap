@@ -46,12 +46,37 @@ beforeEach(() => { state.doc = doc; state.pages = [page()]; vi.clearAllMocks() }
 afterEach(cleanup)
 
 describe('Document page', () => {
-  it('files through the cloud once on-device AI resolves as unavailable', async () => {
-    vi.mocked(deviceStatus).mockResolvedValueOnce('unavailable')
+  it('files immediately when on-device AI is on', async () => {
+    vi.mocked(deviceStatus).mockResolvedValueOnce('available')
     state.doc = { ...doc, titleSource: null }
     show()
     await waitFor(() => expect(runPending).toHaveBeenCalledWith('u1', 'd1'))
     expect(runPending).toHaveBeenCalledTimes(1)
+  })
+  it('waits 60 s before filing in the cloud, and skips it if another device filed meanwhile', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.mocked(deviceStatus).mockResolvedValue('unavailable')
+      state.doc = { ...doc, titleSource: null }
+      show()
+      await act(async () => { await vi.advanceTimersByTimeAsync(0) }) // let the device check resolve and arm the timer
+      await act(async () => { await vi.advanceTimersByTimeAsync(59_000) })
+      expect(runPending).not.toHaveBeenCalled()
+      await act(async () => { await vi.advanceTimersByTimeAsync(1_000) })
+      expect(runPending).toHaveBeenCalledTimes(1)
+      cleanup()
+      vi.clearAllMocks()
+      state.pages = [page({ groupChecked: true })]
+      show()
+      await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+      await act(async () => { await vi.advanceTimersByTimeAsync(30_000) })
+      act(() => state.docCb({ ...doc, titleSource: 'device' }))
+      await act(async () => { await vi.advanceTimersByTimeAsync(60_000) })
+      expect(runPending).not.toHaveBeenCalled()
+    } finally {
+      vi.mocked(deviceStatus).mockResolvedValue('downloadable')
+      vi.useRealTimers()
+    }
   })
   it('does not file while Nano is downloadable and waiting for a click', async () => {
     state.doc = { ...doc, titleSource: null }

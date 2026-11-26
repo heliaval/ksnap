@@ -1,7 +1,7 @@
 import { initializeApp } from 'firebase/app'
 import { CustomProvider, initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check'
 import { getAuth } from 'firebase/auth'
-import { initializeFirestore, persistentLocalCache } from 'firebase/firestore'
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from 'firebase/firestore'
 import { getAI, GoogleAIBackend } from 'firebase/ai'
 import { fetchAndActivate, getRemoteConfig, getString } from 'firebase/remote-config'
 import { deviceDebugToken } from '@/lib/appCheck'
@@ -45,7 +45,7 @@ if (configured && shouldInitAppCheck({ ...env, VITE_APPCHECK_DEBUG_TOKEN: debugT
 }
 
 export const auth = configured ? getAuth(app) : (undefined as never)
-export const db = configured ? initializeFirestore(app, { localCache: persistentLocalCache() }) : (undefined as never)
+export const db = configured ? initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }) : (undefined as never)
 export const ai = configured ? getAI(app, { backend: new GoogleAIBackend() }) : (undefined as never)
 
 const defaults = {

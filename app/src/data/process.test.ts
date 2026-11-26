@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ReadParseError } from '@/lib/lines'
 import type { Doc, Line, Page } from '@/lib/types'
-import { acceptPlan, nextIndex, fileIfReady, pendingWork, pickGroup, shouldRunPending, processPage, searchTextOf, titlePatch } from './process'
+import { acceptPlan, nextIndex, fileIfReady, pendingWork, pendingDelayMs, pickGroup, processPage, searchTextOf, titlePatch } from './process'
 
 const line = (text: string, render: Line['render'] = 'ok'): Line => ({ label: 'Q1', kind: 'printed', text, render, fix: null, edited: false })
 const read = (lines: Line[]) => vi.fn(async () => ({ lines, ms: 12, model: 'm' })) as never
@@ -145,14 +145,12 @@ describe('pendingWork', () => {
   })
 })
 
-describe('shouldRunPending', () => {
-  it('runs when on-device AI is on, or resolved as unavailable (cloud fallback)', () => {
-    expect(shouldRunPending('on', false)).toBe(true)
-    expect(shouldRunPending('unavailable', true)).toBe(true)
-  })
-  it('waits while unresolved, downloadable or downloading', () => {
-    expect(shouldRunPending('unavailable', false)).toBe(false)
-    expect(shouldRunPending('ready', true)).toBe(false)
-    expect(shouldRunPending('downloading', true)).toBe(false)
+describe('pendingDelayMs', () => {
+  it('is immediate when on-device AI is on', () => expect(pendingDelayMs('on', false)).toBe(0))
+  it('gives a laptop with Nano 60 s before the cloud files it', () => expect(pendingDelayMs('unavailable', true)).toBe(60_000))
+  it('is null while unresolved, downloadable or downloading', () => {
+    expect(pendingDelayMs('unavailable', false)).toBeNull()
+    expect(pendingDelayMs('ready', true)).toBeNull()
+    expect(pendingDelayMs('downloading', true)).toBeNull()
   })
 })
