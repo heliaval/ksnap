@@ -12,12 +12,12 @@ export function Photo({ src, alt, className, small }: { src?: string; alt: strin
   const [failed, setFailed] = useState(false)
   if (!src || failed)
     return (
-      <div className={cn('flex aspect-[3/4] w-full flex-col items-center justify-center gap-2 rounded-[6px] border border-border bg-muted text-[0.8125rem] text-muted-foreground', className)}>
+      <div data-print="hide" className={cn('print:hidden flex aspect-[3/4] w-full flex-col items-center justify-center gap-2 rounded-[6px] border border-border bg-muted text-[0.8125rem] text-muted-foreground', className)}>
         <ImageIcon className="size-6" />
         {!small && 'Photo not shown here'}
       </div>
     )
-  return <img src={src} alt={alt} onError={() => setFailed(true)} className={cn('w-full rounded-[6px] border border-border object-cover', className)} />
+  return <img data-print="hide" src={src} alt={alt} onError={() => setFailed(true)} className={cn('w-full rounded-[6px] border border-border object-cover print:hidden', className)} />
 }
 
 const widths = ['w-11/12', 'w-4/5', 'w-full', 'w-3/5', 'w-5/6', 'w-2/3']

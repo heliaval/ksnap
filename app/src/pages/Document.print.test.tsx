@@ -1,0 +1,58 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
+import type { Doc, Page } from '@/lib/types'
+
+const state = vi.hoisted(() => ({ doc: null as Doc | null, pages: [] as Page[] }))
+vi.mock('sonner', () => ({ toast: { error: vi.fn() } }))
+vi.mock('@/data/docs', () => ({
+  listenDoc: vi.fn((_u: string, _d: string, cb: (d: Doc | null) => void) => { cb(state.doc); return () => {} }),
+  listenPages: vi.fn((_u: string, _d: string, cb: (p: Page[]) => void) => { cb(state.pages); return () => {} }),
+  getImage: vi.fn(async () => 'AAAA'),
+  addPage: vi.fn(), retryPage: vi.fn(), updateLine: vi.fn(), applyFix: vi.fn(), setTitle: vi.fn(), acceptGroup: vi.fn(), dismissGroup: vi.fn(),
+}))
+vi.mock('@/ai/repair', () => ({ repairLatex: vi.fn() }))
+vi.mock('@/ai/device', () => ({ deviceStatus: vi.fn(async () => 'available'), prepareDevice: vi.fn() }))
+
+import DocumentPage from './Document'
+
+const doc: Doc = { id: 'd1', title: 'Chemistry worksheet', subject: 'Worksheet', titleUserSet: false, titleSource: 'device', pageCount: 1, tags: [], updatedAt: new Date() }
+const pages: Page[] = [{
+  id: 'p1', index: 1, status: 'done', error: null, model: 'cloud', readMs: 2000,
+  groupSuggestion: { docId: 'd9', title: 'Other', pageNumber: 2, source: 'cloud' },
+  lines: [
+    { label: '1', kind: 'printed', text: 'Balance the equation.', render: 'ok', fix: 'device', edited: false },
+    { label: '1', kind: 'handwritten', text: '$2H_2 + O_2$', render: 'ok', fix: null, edited: false },
+  ],
+}]
+
+beforeEach(() => { state.doc = doc; state.pages = pages })
+afterEach(cleanup)
+
+const show = () => render(<MemoryRouter><DocumentPage uid="u1" docId="d1" /></MemoryRouter>)
+
+describe('print', () => {
+  it('Export calls window.print', () => {
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {})
+    show()
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }))
+    expect(print).toHaveBeenCalledTimes(1)
+  })
+  it('hides photos, controls and AI labels in print', async () => {
+    const { container } = show()
+    await waitFor(() => expect(container.querySelector('img')).toBeTruthy())
+    const hidden = [...container.querySelectorAll('[data-print="hide"]')]
+    expect(hidden.length).toBeGreaterThan(0)
+    for (const el of hidden) expect(el.className).toContain('print:hidden')
+    // photo, device control, where-it-ran label and grouping suggestion are all marked
+    expect(container.querySelector('img')?.closest('[data-print="hide"]')).toBeTruthy()
+    expect(container.querySelector('[role="group"][aria-label="Suggested grouping"]')?.closest('[data-print="hide"]')).toBeTruthy()
+  })
+  it('print view omits where-it-ran labels', () => {
+    const { container } = show()
+    const article = container.querySelector('article')!
+    expect(article.textContent).toContain('Balance the equation.')
+    expect(article.textContent).not.toMatch(/Fixed (on device|in cloud)|Filed (on device|in cloud)/)
+    expect(article.querySelector('img')).toBeNull()
+  })
+})

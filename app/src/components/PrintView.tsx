@@ -19,11 +19,11 @@ export default function PrintView({ doc, pages, className }: { doc: Doc; pages: 
       </p>
       <div className="mt-8 space-y-4">
         {groups.map((g, i) => (
-          <section key={i} className="grid grid-cols-[3rem_1fr] gap-x-4 break-inside-avoid">
+          <section key={i} className="grid grid-cols-[3rem_1fr] gap-x-4">
             <span className="text-right font-mono text-[0.8125rem] text-muted-foreground">{g.label}</span>
             <div className="space-y-1">
               {g.lines.map((l, j) => (
-                <p key={j} className={cn('text-[0.9375rem] leading-[1.6]', l.kind === 'printed' ? 'text-muted-foreground' : 'font-medium')}>
+                <p key={j} className={cn('break-inside-avoid text-[0.9375rem] leading-[1.6]', l.kind === 'printed' ? 'text-muted-foreground' : 'font-medium')}>
                   <LineBody text={l.text} />
                 </p>
               ))}

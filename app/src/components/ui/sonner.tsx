@@ -5,7 +5,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       theme="light"
-      className="toaster group"
+      className="toaster group print:hidden"
       icons={{
         success: (
           <CheckCircleIcon className="size-4" />

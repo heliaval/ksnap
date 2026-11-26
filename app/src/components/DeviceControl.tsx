@@ -7,7 +7,7 @@ export type DeviceState = 'unavailable' | 'ready' | 'downloading' | 'on'
 
 export default function DeviceControl({ state, progress = 0, onTurnOn }: { state: DeviceState; progress?: number; onTurnOn?: () => void }) {
   return (
-    <div className="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-2 rounded-[6px] border border-border bg-card px-3 py-2 text-[0.9375rem] print:hidden">
+    <div data-print="hide" className="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-2 rounded-[6px] border border-border bg-card px-3 py-2 text-[0.9375rem] print:hidden">
       {state === 'unavailable' && (
         <>
           <CloudIcon className="size-4 shrink-0 text-muted-foreground" />
