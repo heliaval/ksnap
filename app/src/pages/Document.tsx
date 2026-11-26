@@ -24,6 +24,7 @@ export default function Document({ uid, docId }: { uid: string; docId: string })
   const [device, setDevice] = useState<DeviceState>('unavailable')
   const [progress, setProgress] = useState(0)
   const [pending, setPending] = useState(false)
+  const [leaving, setLeaving] = useState(false)
   const seen = useRef<Record<string, Page['status']>>({})
   const asked = useRef(new Set<string>())
   const alive = useRef(true)
@@ -79,7 +80,7 @@ export default function Document({ uid, docId }: { uid: string; docId: string })
       const check = renderCheck(text)
       const r = await repairLatex(text, check.ok ? '' : check.error)
       if (!r) return void toast.error('Could not fix this line. Edit it by hand.')
-      await applyFix(uid, docId, pageId, i, r.text, r.source)
+      if (!(await applyFix(uid, docId, pageId, i, r.text, r.source, text))) toast.error('This line changed while it was being fixed. Nothing was replaced.')
     } catch (e) {
       toast.error(message(e, 'Could not fix this line. Edit it by hand.'))
     }
@@ -87,12 +88,14 @@ export default function Document({ uid, docId }: { uid: string; docId: string })
 
   async function group(accept: boolean, target: string) {
     setPending(true)
+    setLeaving(accept)
     try {
       if (accept) {
         await acceptGroup(uid, docId)
         navigate(`/docs/${target}`)
       } else await dismissGroup(uid, docId)
     } catch (e) {
+      setLeaving(false)
       toast.error(message(e, 'That did not save. Try again.'))
     } finally {
       if (alive.current) setPending(false)
@@ -100,6 +103,7 @@ export default function Document({ uid, docId }: { uid: string; docId: string })
   }
 
   if (doc === undefined) return null
+  if (doc === null && leaving) return null // the source document empties when its page moves; the target opens next
   if (doc === null)
     return (
       <div className="min-h-screen">

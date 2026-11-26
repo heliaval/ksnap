@@ -24,6 +24,9 @@ export function lineEditPatch(lines: Line[], i: number, text: string, fix: Fixer
   )
 }
 
+/** A fix may only replace the text it started from; the line must still exist and be unchanged. */
+export const fixAllowed = (line: Line | undefined, expectedText: string): boolean => line !== undefined && line.text === expectedText
+
 const docRef = (uid: string, docId: string) => fdoc(db, 'users', uid, 'docs', docId)
 const pagesOf = (uid: string, docId: string) => collection(docRef(uid, docId), 'pages')
 const pageRef = (uid: string, docId: string, pageId: string) => fdoc(pagesOf(uid, docId), pageId)
@@ -108,17 +111,20 @@ export async function retryPage(uid: string, docId: string, pageId: string): Pro
 }
 
 // Edits go by array index inside a transaction so a page added from the phone can't lose a laptop edit.
-async function editLine(uid: string, docId: string, pageId: string, i: number, text: string, fix: Fixer | null) {
+async function editLine(uid: string, docId: string, pageId: string, i: number, text: string, fix: Fixer | null, expectedText?: string): Promise<boolean> {
   const ref = pageRef(uid, docId, pageId)
-  await runTransaction(db, async (tx) => {
+  return runTransaction(db, async (tx) => {
     const lines = (await tx.get(ref)).data()!.lines as Line[]
+    if (expectedText !== undefined && !fixAllowed(lines[i], expectedText)) return false
     tx.update(ref, { lines: lineEditPatch(lines, i, text, fix) })
+    return true
   })
 }
 
-export const updateLine = (uid: string, docId: string, pageId: string, i: number, text: string) => editLine(uid, docId, pageId, i, text, null)
-export const applyFix = (uid: string, docId: string, pageId: string, i: number, text: string, source: Fixer) =>
-  editLine(uid, docId, pageId, i, text, source)
+export const updateLine = async (uid: string, docId: string, pageId: string, i: number, text: string): Promise<void> => { await editLine(uid, docId, pageId, i, text, null) }
+/** Returns false, writing nothing, when the line changed since `expectedText` was read. */
+export const applyFix = (uid: string, docId: string, pageId: string, i: number, text: string, source: Fixer, expectedText: string) =>
+  editLine(uid, docId, pageId, i, text, source, expectedText)
 
 export async function setTitle(uid: string, docId: string, title: string, subject: string, source: Fixer | 'user'): Promise<void> {
   const ref = docRef(uid, docId)

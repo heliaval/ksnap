@@ -19,3 +19,12 @@ describe('lineEditPatch', () => {
     expect(lineEditPatch([line('a')], 0, 'b', 'cloud')[0]).toMatchObject({ text: 'b', fix: 'cloud', edited: false })
   })
 })
+
+describe('fixAllowed', () => {
+  it('allows a fix only for the text it started from', async () => {
+    const { fixAllowed } = await import('./docs')
+    expect(fixAllowed(line('a'), 'a')).toBe(true)
+    expect(fixAllowed(line('b'), 'a')).toBe(false)
+    expect(fixAllowed(undefined, 'a')).toBe(false)
+  })
+})
