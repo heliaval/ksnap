@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes, useParams, useSearchParams } from 'react-
 import { docs, newDoc, scenarioForDoc } from '@/fixtures'
 import { Toaster } from '@/components/ui/sonner'
 import SetupMessage from '@/components/SetupMessage'
+import { missingConfig } from '@/firebase'
 import LibraryScreen from '@/screens/LibraryScreen'
 import SignInScreen from '@/screens/SignInScreen'
 import Index from '@/wireframes/Index'
@@ -22,6 +23,7 @@ function DocById() {
 
 // The live routes (/, /docs, /docs/:id) render sample data until Tasks 6 to 8 wire them to Firebase.
 export default function App() {
+  if (missingConfig(import.meta.env).length) return <SetupMessage />
   return (
     <BrowserRouter>
       <Routes>
