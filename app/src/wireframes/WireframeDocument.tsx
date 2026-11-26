@@ -1,0 +1,68 @@
+import { useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
+import { toast } from 'sonner'
+import type { DeviceState } from '@/components/DeviceControl'
+import { Button } from '@/components/ui/button'
+import { scenarios } from '@/fixtures'
+import { renderCheck } from '@/lib/latex'
+import type { Page } from '@/lib/types'
+import DocumentScreen from '@/screens/DocumentScreen'
+
+const HEIC = 'That file is a HEIC image. Choose a JPEG or PNG photo.'
+const reject = (reason: string) => toast.error('File not added', { description: reason })
+const states: DeviceState[] = ['unavailable', 'ready', 'downloading', 'on']
+
+/** Wireframe harness: holds sample state and adds a small control bar. The live screen gets real data instead. */
+export default function WireframeDocument({ scenario }: { scenario?: string }) {
+  const [q] = useSearchParams()
+  const key = scenario ?? q.get('state') ?? 'done'
+  const sc = scenarios[key] ?? scenarios.done
+  const dev = q.get('device')
+  const [pages, setPages] = useState<Page[]>(sc.pages)
+  const [arriveId, setArriveId] = useState<string>()
+  const [device, setDevice] = useState<DeviceState>(states.includes(dev as DeviceState) ? (dev as DeviceState) : 'ready')
+  const [progress, setProgress] = useState(42)
+
+  useEffect(() => { if (q.get('toast') === 'heic') reject(HEIC) }, [q])
+  useEffect(() => {
+    if (device !== 'downloading' || q.get('device') === 'downloading') return
+    const t = setInterval(() => setProgress((p) => (p >= 100 ? (setDevice('on'), 100) : p + 8)), 400)
+    return () => clearInterval(t)
+  }, [device, q])
+
+  const patchLine = (pageId: string, i: number, f: (t: Page['lines'][number]) => Page['lines'][number]) =>
+    setPages((ps) => ps.map((p) => (p.id === pageId ? { ...p, lines: p.lines.map((l, j) => (j === i ? f(l) : l)) } : p)))
+
+  function simulate() {
+    const target = pages.find((p) => p.status !== 'done')
+    if (!target || !sc.arrival) return
+    setPages((ps) => ps.map((p) => (p.id === target.id ? { ...p, status: 'done', error: null, lines: sc.arrival!, model: 'cloud', readMs: 3800 } : p)))
+    setArriveId(target.id)
+  }
+
+  return (
+    <>
+      <DocumentScreen
+        doc={sc.doc}
+        pages={pages}
+        photos={sc.photos}
+        device={device}
+        deviceProgress={progress}
+        arriveId={arriveId}
+        editingAt={sc.editing}
+        defaultPreview={q.get('print') === '1'}
+        onTurnOn={() => { setProgress(0); setDevice('downloading') }}
+        onReject={reject}
+        onRetry={simulate}
+        onEditLine={(pid, i, text) => patchLine(pid, i, (l) => ({ ...l, text, edited: true, render: renderCheck(text).ok ? 'ok' : 'failed' }))}
+        // demo fix: closes the missing brace; the live app asks Gemini Nano or the cloud
+        onFixLine={(pid, i) => patchLine(pid, i, (l) => ({ ...l, text: l.text.replace(/\$$/, '}$'), render: 'ok', fix: 'device' }))}
+      />
+      <div className="fixed right-3 bottom-3 left-3 z-10 flex flex-wrap items-center gap-2 rounded-[6px] border border-border bg-popover p-2 text-[0.8125rem] shadow-[0_2px_8px_rgba(31,30,33,0.12)] md:left-auto print:hidden">
+        <Link to="/wireframes" className="px-1.5 text-muted-foreground hover:text-foreground">All wireframes</Link>
+        <Button size="sm" variant="outline" onClick={simulate} disabled={!pages.some((p) => p.status !== 'done') || !sc.arrival}>Simulate arrival</Button>
+        <Button size="sm" variant="outline" onClick={() => reject(HEIC)}>Pick a HEIC file</Button>
+      </div>
+    </>
+  )
+}

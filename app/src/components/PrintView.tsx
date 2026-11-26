@@ -1,0 +1,36 @@
+import type { Doc, Page } from '@/lib/types'
+import { cn } from '@/lib/utils'
+import { LineBody } from './LineView'
+
+/** Print layout: title, subject, date, lines grouped by label. No photos, no where-it-ran labels. */
+export default function PrintView({ doc, pages, className }: { doc: Doc; pages: Page[]; className?: string }) {
+  const lines = pages.flatMap((p) => p.lines)
+  const groups: { label: string; lines: typeof lines }[] = []
+  for (const l of lines) {
+    const last = groups[groups.length - 1]
+    if (last && (l.label === '' || l.label === last.label)) last.lines.push(l)
+    else groups.push({ label: l.label, lines: [l] })
+  }
+  return (
+    <article className={cn('text-foreground', className)}>
+      <h1 className="text-[1.5rem] font-semibold tracking-tight">{doc.title}</h1>
+      <p className="mt-1 text-[0.8125rem] text-muted-foreground">
+        {doc.subject}, {doc.updatedAt.toLocaleDateString('en', { year: 'numeric', month: 'long', day: 'numeric' })}
+      </p>
+      <div className="mt-8 space-y-4">
+        {groups.map((g, i) => (
+          <section key={i} className="grid grid-cols-[3rem_1fr] gap-x-4 break-inside-avoid">
+            <span className="text-right font-mono text-[0.8125rem] text-muted-foreground">{g.label}</span>
+            <div className="space-y-1">
+              {g.lines.map((l, j) => (
+                <p key={j} className={cn('text-[0.9375rem] leading-[1.6]', l.kind === 'printed' ? 'text-muted-foreground' : 'font-medium')}>
+                  <LineBody text={l.text} />
+                </p>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    </article>
+  )
+}

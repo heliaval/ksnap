@@ -1,0 +1,94 @@
+import { useState } from 'react'
+import { motion, useReducedMotion } from 'motion/react'
+import { ImageIcon } from '@phosphor-icons/react'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
+import type { Page } from '@/lib/types'
+import { cn } from '@/lib/utils'
+import LineView from './LineView'
+import WhereLabel from './WhereLabel'
+
+export function Photo({ src, alt, className, small }: { src?: string; alt: string; className?: string; small?: boolean }) {
+  const [failed, setFailed] = useState(false)
+  if (!src || failed)
+    return (
+      <div className={cn('flex aspect-[3/4] w-full flex-col items-center justify-center gap-2 rounded-[6px] border border-border bg-muted text-[0.8125rem] text-muted-foreground', className)}>
+        <ImageIcon className="size-6" />
+        {!small && 'Photo not shown here'}
+      </div>
+    )
+  return <img src={src} alt={alt} onError={() => setFailed(true)} className={cn('w-full rounded-[6px] border border-border object-cover', className)} />
+}
+
+const widths = ['w-11/12', 'w-4/5', 'w-full', 'w-3/5', 'w-5/6', 'w-2/3']
+
+export default function PageBlock({
+  page, photo, arrive = false, editing, onEditLine, onFixLine, onRetry,
+}: {
+  page: Page
+  photo?: string
+  arrive?: boolean
+  editing?: number
+  onEditLine?: (line: number, text: string) => void
+  onFixLine?: (line: number) => void
+  onRetry?: () => void
+}) {
+  const [showPhoto, setShowPhoto] = useState(false)
+  const still = useReducedMotion()
+  return (
+    <section id={page.id} aria-label={`Page ${page.index}`} className="scroll-mt-4 border-t border-border py-6 md:grid md:grid-cols-12 md:gap-x-10">
+      <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 md:col-span-12 md:mb-5">
+        <h2 className="text-[1.125rem] font-medium">Page <span className="font-mono">{page.index}</span></h2>
+        <motion.span key={page.status} initial={still ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} className="flex items-center gap-2 text-[0.8125rem] text-muted-foreground">
+          {page.status === 'reading' && 'Reading'}
+          {page.status === 'error' && <span className="text-destructive">Could not read</span>}
+          {page.status === 'done' && (
+            <>
+              <WhereLabel where="cloud">Read in cloud</WhereLabel>
+              {page.readMs != null && <span className="font-mono tabular-nums">{(page.readMs / 1000).toFixed(1)} s</span>}
+            </>
+          )}
+        </motion.span>
+        <Button variant="ghost" size="xs" className="ml-auto md:hidden" onClick={() => setShowPhoto((v) => !v)}>
+          {showPhoto ? 'Hide photo' : 'Show photo'}
+        </Button>
+      </div>
+
+      <div className={cn('md:col-span-5 md:block', showPhoto ? 'mb-4 block' : 'hidden')}>
+        <div className="md:sticky md:top-4">
+          <Photo src={photo} alt={`Photo of page ${page.index}`} />
+        </div>
+      </div>
+
+      <div className="md:col-span-7" aria-busy={page.status === 'reading'}>
+        {page.status === 'reading' && (
+          <div className="space-y-3 py-1" aria-label="Reading this page">
+            {widths.map((w, i) => (
+              <div key={i} className="grid grid-cols-[3rem_1fr] gap-x-3">
+                <Skeleton className="ml-auto h-4 w-6" />
+                <Skeleton className={cn('h-4', w)} />
+              </div>
+            ))}
+          </div>
+        )}
+        {page.status === 'error' && (
+          <div role="alert" className="space-y-3 rounded-[6px] border border-destructive/60 bg-card p-4">
+            <p className="text-[0.9375rem] text-destructive">{page.error ?? 'This page could not be read.'}</p>
+            <Button variant="outline" onClick={onRetry}>Retry</Button>
+          </div>
+        )}
+        {page.status === 'done' &&
+          page.lines.map((line, i) => (
+            <motion.div
+              key={`${i}-${line.text}`}
+              initial={arrive && !still ? { opacity: 0, y: 6 } : false}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25, delay: arrive ? i * 0.04 : 0 }}
+            >
+              <LineView line={line} defaultEditing={editing === i} onSave={(t) => onEditLine?.(i, t)} onFix={() => onFixLine?.(i)} />
+            </motion.div>
+          ))}
+      </div>
+    </section>
+  )
+}

@@ -1,0 +1,92 @@
+import { useState } from 'react'
+import { EyeIcon, PrinterIcon, XIcon } from '@phosphor-icons/react'
+import AddPage from '@/components/AddPage'
+import AppHeader from '@/components/AppHeader'
+import DeviceControl, { type DeviceState } from '@/components/DeviceControl'
+import PageBlock, { Photo } from '@/components/PageBlock'
+import PrintView from '@/components/PrintView'
+import WhereLabel from '@/components/WhereLabel'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import type { Doc, Page } from '@/lib/types'
+import { cn } from '@/lib/utils'
+
+export interface DocumentScreenProps {
+  doc: Doc
+  pages: Page[]
+  photos: Record<string, string>
+  device: DeviceState
+  deviceProgress?: number
+  arriveId?: string
+  editingAt?: { page: number; line: number }
+  defaultPreview?: boolean
+  onTurnOn?: () => void
+  onAddFile?: (f: File) => void
+  onReject?: (reason: string) => void
+  onRetry?: (pageId: string) => void
+  onEditLine?: (pageId: string, line: number, text: string) => void
+  onFixLine?: (pageId: string, line: number) => void
+}
+
+export default function DocumentScreen(p: DocumentScreenProps) {
+  const [preview, setPreview] = useState(p.defaultPreview ?? false)
+  const { doc } = p
+  return (
+    <div className="min-h-screen pb-24">
+      <AppHeader back={{ to: '/docs', label: 'Library' }}>
+        <Button variant="ghost" onClick={() => setPreview((v) => !v)} aria-pressed={preview}>
+          {preview ? <XIcon data-icon="inline-start" /> : <EyeIcon data-icon="inline-start" />}
+          {preview ? 'Close preview' : 'Preview print'}
+        </Button>
+        <Button onClick={() => window.print()}>
+          <PrinterIcon data-icon="inline-start" />
+          Export
+        </Button>
+      </AppHeader>
+
+      <PrintView doc={doc} pages={p.pages} className={cn('mx-auto', preview ? 'my-8 max-w-[44rem] border border-border bg-white px-6 py-10 md:px-16 md:py-14' : 'hidden print:block')} />
+
+      <main className={cn('mx-auto max-w-6xl px-4 md:px-6', preview ? 'hidden' : 'print:hidden')}>
+        <div className="pt-8 pb-6">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <Input defaultValue={doc.title} aria-label="Title" className="h-auto min-w-0 flex-1 basis-72 border-transparent bg-transparent px-1 py-0.5 text-[1.5rem] font-semibold tracking-tight hover:border-input md:text-[1.5rem]" />
+            {doc.titleSource === 'device' && <WhereLabel where="device">Titled on device</WhereLabel>}
+            {doc.titleSource === 'cloud' && <WhereLabel where="cloud">Titled in cloud</WhereLabel>}
+          </div>
+          <Input defaultValue={doc.subject} aria-label="Document type" className="mt-1 h-auto w-72 max-w-full border-transparent bg-transparent px-1 py-0.5 text-[0.9375rem] text-muted-foreground hover:border-input md:text-[0.9375rem]" />
+        </div>
+
+        <DeviceControl state={p.device} progress={p.deviceProgress} onTurnOn={p.onTurnOn} />
+
+        <nav aria-label="Pages" className="-mx-4 mt-6 flex gap-3 overflow-x-auto px-4 pb-1 md:hidden">
+          {p.pages.map((pg) => (
+            <a key={pg.id} href={`#${pg.id}`} className="w-16 shrink-0 text-[0.8125rem] text-muted-foreground">
+              <Photo small src={p.photos[pg.id]} alt={`Page ${pg.index} thumbnail`} className="h-[5.25rem] aspect-auto" />
+              <span className="mt-1 block font-mono">{pg.index}{pg.status === 'reading' ? ' Reading' : pg.status === 'error' ? ' Error' : ''}</span>
+            </a>
+          ))}
+          <AddPage mode="camera" onFile={p.onAddFile} onReject={p.onReject} className="h-[5.25rem] w-24 shrink-0 flex-col whitespace-normal" />
+        </nav>
+
+        <div className="mt-6 md:mt-8">
+          {p.pages.map((pg, pi) => (
+            <PageBlock
+              key={pg.id}
+              page={pg}
+              photo={p.photos[pg.id]}
+              arrive={p.arriveId === pg.id}
+              editing={p.editingAt?.page === pi ? p.editingAt.line : undefined}
+              onRetry={() => p.onRetry?.(pg.id)}
+              onEditLine={(i, t) => p.onEditLine?.(pg.id, i, t)}
+              onFixLine={(i) => p.onFixLine?.(pg.id, i)}
+            />
+          ))}
+        </div>
+
+        <div className="hidden border-t border-border pt-6 md:block">
+          <AddPage mode="file" onFile={p.onAddFile} onReject={p.onReject} />
+        </div>
+      </main>
+    </div>
+  )
+}
