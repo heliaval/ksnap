@@ -58,7 +58,7 @@ export default function WireframeDocument({ scenario }: { scenario?: string }) {
         // demo fix: closes the missing brace; the live app asks Gemini Nano or the cloud
         onFixLine={(pid, i) => patchLine(pid, i, (l) => ({ ...l, text: l.text.replace(/\$$/, '}$'), render: 'ok', fix: 'device' }))}
       />
-      <div className="fixed right-3 bottom-3 left-3 z-10 flex flex-wrap items-center gap-2 rounded-[6px] border border-border bg-popover p-2 text-[0.8125rem] shadow-[0_2px_8px_rgba(31,30,33,0.12)] md:left-auto print:hidden">
+      <div className="fixed right-3 bottom-3 left-3 z-10 flex flex-wrap items-center gap-2 rounded-[6px] border border-border bg-popover p-2 text-[0.8125rem] shadow-[0_2px_8px_color-mix(in_srgb,var(--foreground)_12%,transparent)] md:left-auto print:hidden">
         <Link to="/wireframes" className="px-1.5 text-muted-foreground hover:text-foreground">All wireframes</Link>
         <Button size="sm" variant="outline" onClick={simulate} disabled={!pages.some((p) => p.status !== 'done') || !sc.arrival}>Simulate arrival</Button>
         <Button size="sm" variant="outline" onClick={() => reject(HEIC)}>Pick a HEIC file</Button>

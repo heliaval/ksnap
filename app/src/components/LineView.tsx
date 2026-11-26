@@ -40,7 +40,7 @@ export default function LineView({ line, defaultEditing = false, onSave, onFix }
   const printed = line.kind === 'printed'
 
   return (
-    <div className="group grid grid-cols-[3rem_minmax(0,1fr)] gap-x-3 py-1.5 md:grid-cols-[3.5rem_minmax(0,1fr)_8.5rem]">
+    <div className="group grid grid-cols-[3rem_minmax(0,1fr)] gap-x-3 py-1.5 md:grid-cols-[3.5rem_minmax(0,1fr)_7rem]">
       <span className="pt-[0.2rem] text-right font-mono text-[0.8125rem] text-muted-foreground">{line.label}</span>
       <div className="min-w-0">
         {editing ? (
@@ -69,6 +69,7 @@ export default function LineView({ line, defaultEditing = false, onSave, onFix }
         ) : (
           <div className="flex items-start gap-1">
             <p className={cn('flex-1 text-[0.9375rem] leading-[1.6]', printed ? 'font-normal text-muted-foreground' : 'font-medium text-foreground')} onDoubleClick={() => setEditing(true)}>
+              <span className="sr-only">{printed ? 'Printed: ' : 'Handwritten: '}</span>
               <LineBody text={line.text} />
             </p>
             <Button variant="ghost" size="icon-xs" aria-label={`Edit line ${line.label}`} className="mt-1 opacity-0 focus-visible:opacity-100 group-hover:opacity-100 print:hidden" onClick={() => setEditing(true)}>
@@ -79,7 +80,6 @@ export default function LineView({ line, defaultEditing = false, onSave, onFix }
         {!editing && line.fix && <div className="mt-1 md:hidden">{fixLabel(line)}</div>}
       </div>
       <div className="hidden flex-col items-start gap-1 pt-[0.2rem] text-[0.8125rem] leading-4 md:flex">
-        <span className={printed ? 'text-khaki' : 'text-foreground'}>{printed ? 'printed' : 'handwritten'}</span>
         {fixLabel(line)}
         {line.edited && <span className="text-muted-foreground">Edited</span>}
       </div>

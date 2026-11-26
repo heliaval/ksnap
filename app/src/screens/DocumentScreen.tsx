@@ -44,7 +44,7 @@ export default function DocumentScreen(p: DocumentScreenProps) {
         </Button>
       </AppHeader>
 
-      <PrintView doc={doc} pages={p.pages} className={cn('mx-auto', preview ? 'my-8 max-w-[44rem] border border-border bg-white px-6 py-10 md:px-16 md:py-14' : 'hidden print:block')} />
+      <PrintView doc={doc} pages={p.pages} className={cn('mx-auto', preview ? 'my-8 max-w-[44rem] border border-border bg-card px-6 py-10 md:px-16 md:py-14' : 'hidden print:block')} />
 
       <main className={cn('mx-auto max-w-6xl px-4 md:px-6', preview ? 'hidden' : 'print:hidden')}>
         <div className="pt-8 pb-6">

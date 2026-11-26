@@ -49,6 +49,11 @@ export default function PageBlock({
             </>
           )}
         </motion.span>
+        {page.status === 'done' && (
+          <span className="basis-full text-[0.8125rem] text-muted-foreground md:ml-auto md:basis-auto">
+            <span>Printed in grey</span> · <span className="font-medium text-foreground">handwriting in black</span>
+          </span>
+        )}
         <Button variant="ghost" size="xs" className="ml-auto md:hidden" onClick={() => setShowPhoto((v) => !v)}>
           {showPhoto ? 'Hide photo' : 'Show photo'}
         </Button>
