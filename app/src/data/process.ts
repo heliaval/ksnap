@@ -1,0 +1,114 @@
+import { collection, doc as fdoc, getDocs, limit, orderBy, query, runTransaction, serverTimestamp, updateDoc } from 'firebase/firestore'
+import { db } from '@/firebase'
+import { continuesDoc, type fileDoc as fileDocAi } from '@/ai/library'
+import type { readPage } from '@/ai/read'
+import type { repairLatex } from '@/ai/repair'
+import type { Doc, Line, Page } from '@/lib/types'
+
+export const MAX_LINES = 400 // firestore.rules limit on pages.lines
+
+type Source = 'device' | 'cloud'
+type TitleNext = { title: string; subject: string; tags?: string[] }
+
+export async function processPage(
+  deps: { read: typeof readPage; repair: typeof repairLatex; savePage: (patch: Partial<Page>) => Promise<void> },
+  jpegBase64: string,
+): Promise<void> {
+  try {
+    const { lines, ms, model } = await deps.read(jpegBase64)
+    if (lines.length > MAX_LINES) throw new Error(`The page has ${lines.length} lines; the limit is ${MAX_LINES}.`)
+    const fixed = await Promise.all(
+      lines.map(async (l) => {
+        if (l.render !== 'failed') return l
+        const r = await deps.repair(l.text, 'render failed')
+        return r ? { ...l, text: r.text, render: 'ok' as const, fix: r.source } : l
+      }),
+    )
+    await deps.savePage({ status: 'done', lines: fixed, model, readMs: ms })
+  } catch (e) {
+    await deps.savePage({ status: 'error', error: e instanceof Error ? e.message : String(e) })
+  }
+}
+
+/** Null when the user already set the title and the change is automatic. */
+export function titlePatch(current: Doc, next: TitleNext, source: Source | 'user') {
+  if (current.titleUserSet && source !== 'user') return null
+  return { ...next, titleSource: source, ...(source === 'user' ? { titleUserSet: true } : {}) }
+}
+
+export async function fileIfReady(deps: {
+  doc: Doc
+  pages: Page[]
+  fileDoc: typeof fileDocAi
+  save: (patch: NonNullable<ReturnType<typeof titlePatch>>) => Promise<void>
+}): Promise<void> {
+  const { doc, pages } = deps
+  if (doc.titleUserSet || !pages.length || pages.some((p) => p.status !== 'done')) return
+  const r = await deps.fileDoc(pages.flatMap((p) => p.lines)).catch(() => null) // no usable title: keep the existing one
+  if (!r) return
+  const patch = titlePatch(doc, { title: r.title, subject: r.subject, tags: r.tags }, r.source)
+  if (patch) await deps.save(patch)
+}
+
+export async function pickGroup(
+  candidates: { docId: string; title: string; tail: string }[],
+  head: string,
+  ask: typeof continuesDoc,
+): Promise<{ docId: string; title: string; source: Source } | null> {
+  for (const c of candidates) {
+    const r = await ask(c.title, c.tail, head)
+    if (r.yes) return { docId: c.docId, title: c.title, source: r.source }
+  }
+  return null
+}
+
+const text = (lines: Line[]) => lines.map((l) => l.text).join('\n')
+const docs = (uid: string) => collection(db, 'users', uid, 'docs')
+const pagesOf = (uid: string, docId: string) => collection(db, 'users', uid, 'docs', docId, 'pages')
+
+export async function suggestGroup(uid: string, docId: string): Promise<void> {
+  const [mine, recent] = await Promise.all([getDocs(pagesOf(uid, docId)), getDocs(query(docs(uid), orderBy('updatedAt', 'desc'), limit(4)))])
+  const page = mine.docs[0]
+  if (mine.size !== 1 || !page) return
+  const others = recent.docs.filter((d) => d.id !== docId).slice(0, 3)
+  const found = await Promise.all(
+    others.map(async (d) => {
+      const last = (await getDocs(query(pagesOf(uid, d.id), orderBy('index', 'desc'), limit(1)))).docs[0]
+      return last ? { docId: d.id, title: d.data().title as string, tail: text(last.data().lines).slice(-300), pageNumber: (d.data().pageCount as number) + 1 } : null
+    }),
+  )
+  const candidates = found.filter((c) => c !== null)
+  const hit = await pickGroup(candidates, text(page.data().lines).slice(0, 300), continuesDoc)
+  if (!hit) return
+  const pageNumber = candidates.find((c) => c.docId === hit.docId)!.pageNumber
+  await updateDoc(page.ref, { groupSuggestion: { ...hit, pageNumber } })
+}
+
+async function suggestedPage(uid: string, docId: string) {
+  return (await getDocs(pagesOf(uid, docId))).docs.find((d) => d.data().groupSuggestion)
+}
+
+export async function acceptGroup(uid: string, docId: string): Promise<void> {
+  const page = await suggestedPage(uid, docId)
+  if (!page) return
+  const srcDoc = fdoc(db, 'users', uid, 'docs', docId)
+  const dstDoc = fdoc(db, 'users', uid, 'docs', page.data().groupSuggestion.docId as string)
+  const srcImg = fdoc(srcDoc, 'images', page.id)
+  await runTransaction(db, async (tx) => {
+    const [dst, img] = await Promise.all([tx.get(dstDoc), tx.get(srcImg)])
+    const count = dst.data()!.pageCount as number
+    tx.set(fdoc(dstDoc, 'pages', page.id), { ...page.data(), index: count, groupSuggestion: null })
+    if (img.exists()) {
+      tx.set(fdoc(dstDoc, 'images', page.id), img.data())
+      tx.delete(srcImg)
+    }
+    tx.update(dstDoc, { pageCount: count + 1, updatedAt: serverTimestamp() })
+    tx.delete(page.ref)
+    tx.delete(srcDoc)
+  })
+}
+
+export async function dismissGroup(uid: string, docId: string): Promise<void> {
+  const page = await suggestedPage(uid, docId)
+  if (page) await updateDoc(page.ref, { groupSuggestion: null })
+}
