@@ -12,6 +12,10 @@ export function missingConfig(env: Record<string, string | undefined>): string[]
   return REQUIRED.filter((k) => !env[k])
 }
 
+export function shouldInitAppCheck(env: Record<string, string | undefined>, hostname: string): boolean {
+  return !!env.VITE_RECAPTCHA_V3_SITE_KEY || (hostname === 'localhost' && !!env.VITE_APPCHECK_DEBUG_TOKEN)
+}
+
 const env = import.meta.env as Record<string, string | undefined>
 const configured = missingConfig(env).length === 0
 
@@ -27,11 +31,11 @@ export const app = configured
     })
   : (undefined as never)
 
-if (configured && env.VITE_RECAPTCHA_V3_SITE_KEY) {
+if (configured && shouldInitAppCheck(env, location.hostname)) {
   if (location.hostname === 'localhost' && env.VITE_APPCHECK_DEBUG_TOKEN) {
     ;(self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN: string }).FIREBASE_APPCHECK_DEBUG_TOKEN = env.VITE_APPCHECK_DEBUG_TOKEN
   }
-  initializeAppCheck(app, { provider: new ReCaptchaV3Provider(env.VITE_RECAPTCHA_V3_SITE_KEY), isTokenAutoRefreshEnabled: true })
+  initializeAppCheck(app, { provider: new ReCaptchaV3Provider(env.VITE_RECAPTCHA_V3_SITE_KEY ?? ''), isTokenAutoRefreshEnabled: true })
 }
 
 export const auth = configured ? getAuth(app) : (undefined as never)
