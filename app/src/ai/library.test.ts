@@ -29,6 +29,13 @@ describe('fileDoc', () => {
   })
 })
 
+describe('fileDoc empty reply', () => {
+  it('throws', async () => {
+    reply('')
+    await expect(fileDoc([line('x')])).rejects.toThrow()
+  })
+})
+
 describe('continuesDoc', () => {
   it('maps yes and no', async () => {
     reply('Yes.')
@@ -48,6 +55,13 @@ describe('searchDocs', () => {
     expect((await searchDocs('q', '2026-11-26', cands)).ids).toEqual(['b', 'a'])
     expect(generateContent.mock.calls[0][0]).toContain('Today is 2026-11-26')
     expect(generateContent.mock.calls[0][0]).toContain('1. Receipt 2026-11-20 total $41')
+  })
+  it('reads only the answer line', async () => {
+    const three = [...cands, { id: 'c', summary: 'Lease 2026-10-01' }]
+    for (const [r, want] of [['3', ['c']], ['3, 1', ['c', 'a']], ['3\nReceipt 2026-11-20', ['c']], ['2026-11-20', []]] as const) {
+      reply(r)
+      expect((await searchDocs('q', '2026-11-26', three)).ids).toEqual(want)
+    }
   })
   it('NONE is empty', async () => {
     reply('NONE')
