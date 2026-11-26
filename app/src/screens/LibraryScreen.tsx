@@ -28,16 +28,18 @@ export default function LibraryScreen({ docs, onNew, onSignOut, initialSearch = 
   suggestFor?: string
   runSearch?: (q: string) => Promise<{ hits: Hit[]; source: Where }>
   suggestions?: Record<string, Suggestion>
-  onGroup?: (docId: string, accept: boolean) => void
+  onGroup?: (docId: string, accept: boolean) => Promise<void> | void
 }) {
   const [phase, setPhase] = useState<SearchPhase>(initialSearch)
   const [query, setQuery] = useState(startQuery[initialSearch])
   const [handled, setHandled] = useState<string[]>([])
+  const [pending, setPending] = useState<string[]>([])
   const [hits, setHits] = useState<Hit[]>(() => searchFixture(startQuery[initialSearch]))
   const [source, setSource] = useState<Where>('device')
   const run = useRef(0) // the latest search wins; unmount cancels the rest
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  useEffect(() => () => { run.current++; clearTimeout(timer.current) }, [])
+  const alive = useRef(true)
+  useEffect(() => { alive.current = true; return () => { alive.current = false; run.current++; clearTimeout(timer.current) } }, [])
   const newButton = (
     <Button onClick={onNew}>
       <PlusIcon data-icon="inline-start" />
@@ -70,8 +72,19 @@ export default function LibraryScreen({ docs, onNew, onSignOut, initialSearch = 
   function below(id: string) {
     const s = suggestions?.[id] ?? (id === suggestFor ? suggestion : undefined)
     if (!s || handled.includes(id)) return undefined
-    const done = (accept: boolean) => { setHandled((h) => [...h, id]); onGroup?.(id, accept) }
-    return <GroupSuggestion {...s} onAccept={() => done(true)} onKeep={() => done(false)} />
+    // The card stays, with its buttons disabled, until the change is saved; a failure keeps it and says so.
+    const done = async (accept: boolean) => {
+      setPending((p) => [...p, id])
+      try {
+        await onGroup?.(id, accept)
+        if (alive.current) setHandled((h) => [...h, id])
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : 'That did not save. Try again.')
+      } finally {
+        if (alive.current) setPending((p) => p.filter((x) => x !== id))
+      }
+    }
+    return <GroupSuggestion {...s} pending={pending.includes(id)} onAccept={() => void done(true)} onKeep={() => void done(false)} />
   }
   return (
     <div className="min-h-screen">

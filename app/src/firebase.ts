@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app'
-import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check'
+import { CustomProvider, initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check'
 import { getAuth } from 'firebase/auth'
 import { initializeFirestore, persistentLocalCache } from 'firebase/firestore'
 import { getAI, GoogleAIBackend } from 'firebase/ai'
@@ -15,6 +15,9 @@ export function missingConfig(env: Record<string, string | undefined>): string[]
 export function shouldInitAppCheck(env: Record<string, string | undefined>, hostname: string): boolean {
   return !!env.VITE_RECAPTCHA_V3_SITE_KEY || (hostname === 'localhost' && !!env.VITE_APPCHECK_DEBUG_TOKEN)
 }
+
+/** Without a site key (localhost debug only) reCAPTCHA would log a sitekey error, so a debug-only provider stands in. */
+export const appCheckProviderKind = (env: Record<string, string | undefined>): 'recaptcha' | 'debug' => (env.VITE_RECAPTCHA_V3_SITE_KEY ? 'recaptcha' : 'debug')
 
 const env = import.meta.env as Record<string, string | undefined>
 const configured = missingConfig(env).length === 0
@@ -35,7 +38,7 @@ if (configured && shouldInitAppCheck(env, location.hostname)) {
   if (location.hostname === 'localhost' && env.VITE_APPCHECK_DEBUG_TOKEN) {
     ;(self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN: string }).FIREBASE_APPCHECK_DEBUG_TOKEN = env.VITE_APPCHECK_DEBUG_TOKEN
   }
-  initializeAppCheck(app, { provider: new ReCaptchaV3Provider(env.VITE_RECAPTCHA_V3_SITE_KEY ?? ''), isTokenAutoRefreshEnabled: true })
+  initializeAppCheck(app, { provider: appCheckProviderKind(env) === 'recaptcha' ? new ReCaptchaV3Provider(env.VITE_RECAPTCHA_V3_SITE_KEY!) : new CustomProvider({ getToken: () => Promise.reject(new Error('App Check debug mode only')) }), isTokenAutoRefreshEnabled: true })
 }
 
 export const auth = configured ? getAuth(app) : (undefined as never)

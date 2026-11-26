@@ -1,11 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
+import { toast } from 'sonner'
+import LibraryScreen from '@/screens/LibraryScreen'
 import type { Doc, Page } from '@/lib/types'
 
-const state = vi.hoisted(() => ({ docs: [] as Doc[], pages: {} as Record<string, Partial<Page>[]> }))
+const state = vi.hoisted(() => ({ docs: [] as Doc[], pages: {} as Record<string, Partial<Page>[]>, unsub: (() => {}) as () => void }))
+vi.mock('sonner', () => ({ toast: { error: vi.fn() } }))
 vi.mock('@/data/docs', () => ({
-  listenDocs: vi.fn((_uid: string, cb: (d: Doc[]) => void) => { cb(state.docs); return () => {} }),
+  listenDocs: vi.fn((_uid: string, cb: (d: Doc[]) => void) => { cb(state.docs); return state.unsub }),
   listenPages: vi.fn((_uid: string, id: string, cb: (p: Page[]) => void) => { cb((state.pages[id] ?? []) as Page[]); return () => {} }),
   createDoc: vi.fn(async () => 'abc'),
   acceptGroup: vi.fn(async () => {}),
@@ -18,14 +21,14 @@ vi.mock('@/ai/library', () => ({
 vi.mock('@/ai/device', () => ({ deviceStatus: vi.fn(async () => 'available'), warmUp: vi.fn(async () => {}) }))
 
 import Library, { docSummary } from './Library'
-import { acceptGroup, createDoc } from '@/data/docs'
+import { acceptGroup, createDoc, listenDocs } from '@/data/docs'
 import { searchDocs } from '@/ai/library'
 import { warmUp } from '@/ai/device'
 
 const mk = (id: string, title: string, pageCount = 2): Doc => ({ id, title, subject: 'Receipt', titleUserSet: false, titleSource: 'device', pageCount, tags: ['food'], updatedAt: new Date('2026-11-22T15:00:00') })
 const show = () => render(<MemoryRouter><Routes><Route path="/" element={<Library uid="u1" />} /><Route path="/docs/:id" element={<p>doc page</p>} /></Routes></MemoryRouter>)
 
-beforeEach(() => { state.docs = []; state.pages = {}; vi.clearAllMocks() })
+beforeEach(() => { state.docs = []; state.pages = {}; state.unsub = vi.fn(); vi.clearAllMocks() })
 afterEach(cleanup)
 
 describe('docSummary', () => {
@@ -86,5 +89,83 @@ describe('Library', () => {
     show()
     fireEvent.click(screen.getByRole('button', { name: 'Add to that document' }))
     expect(acceptGroup).toHaveBeenCalledWith('u1', 'a')
+  })
+  it('shows the newest search when an older one resolves last', async () => {
+    state.docs = [mk('a', 'Alpha'), mk('b', 'Beta')]
+    const pend: ((r: { ids: string[]; source: 'device' }) => void)[] = []
+    vi.mocked(searchDocs).mockImplementation(() => new Promise((res) => { pend.push(res) }))
+    show()
+    const go = (q: string, label: string) => {
+      fireEvent.change(screen.getByLabelText('Find a document'), { target: { value: q } })
+      fireEvent.click(screen.getByRole('button', { name: label }))
+    }
+    go('alpha', 'Search')
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
+    go('beta', 'Search')
+    await act(async () => { pend[1]({ ids: ['b'], source: 'device' }); pend[0]({ ids: ['a'], source: 'device' }) })
+    expect(screen.getByText('Beta')).toBeTruthy()
+    expect(screen.queryByText('Alpha')).toBeNull()
+  })
+  it('sets no state when unmounted during a search', async () => {
+    state.docs = [mk('a', 'Alpha')]
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {})
+    let resolve!: (r: { ids: string[]; source: 'device' }) => void
+    vi.mocked(searchDocs).mockImplementation(() => new Promise((res) => { resolve = res }))
+    const { unmount } = show()
+    fireEvent.change(screen.getByLabelText('Find a document'), { target: { value: 'alpha' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+    unmount()
+    await act(async () => resolve({ ids: ['a'], source: 'device' }))
+    expect(err).not.toHaveBeenCalled()
+    err.mockRestore()
+  })
+  it('unsubscribes from the library on unmount and when the uid changes', () => {
+    const { rerender, unmount } = render(<MemoryRouter><Library uid="u1" /></MemoryRouter>)
+    const first = state.unsub
+    state.unsub = vi.fn()
+    rerender(<MemoryRouter><Library uid="u2" /></MemoryRouter>)
+    expect(first).toHaveBeenCalledTimes(1)
+    expect(listenDocs).toHaveBeenLastCalledWith('u2', expect.any(Function))
+    unmount()
+    expect(state.unsub).toHaveBeenCalledTimes(1)
+  })
+  describe('grouping card', () => {
+    const withSuggestion = () => {
+      state.docs = [mk('a', 'Alpha', 1)]
+      state.pages.a = [{ groupSuggestion: { docId: 'z', title: 'Chem notes', pageNumber: 2, source: 'device' } }]
+    }
+    it('stays with disabled buttons until the change is saved', async () => {
+      withSuggestion()
+      let done!: () => void
+      vi.mocked(acceptGroup).mockImplementationOnce(() => new Promise<void>((res) => { done = res }))
+      show()
+      fireEvent.click(screen.getByRole('button', { name: 'Add to that document' }))
+      expect((screen.getByRole('button', { name: 'Add to that document' }) as HTMLButtonElement).disabled).toBe(true)
+      expect((screen.getByRole('button', { name: 'Keep separate' }) as HTMLButtonElement).disabled).toBe(true)
+      await act(async () => done())
+      await waitFor(() => expect(screen.queryByRole('group', { name: 'Suggested grouping' })).toBeNull())
+    })
+    it('stays and shows a toast when saving fails', async () => {
+      withSuggestion()
+      vi.mocked(acceptGroup).mockRejectedValueOnce(new Error('nope'))
+      show()
+      fireEvent.click(screen.getByRole('button', { name: 'Add to that document' }))
+      await waitFor(() => expect(toast.error).toHaveBeenCalledWith('nope'))
+      await waitFor(() => expect((screen.getByRole('button', { name: 'Add to that document' }) as HTMLButtonElement).disabled).toBe(false))
+      expect(screen.getByRole('group', { name: 'Suggested grouping' })).toBeTruthy()
+    })
+  })
+})
+
+describe('LibraryScreen fixture search', () => {
+  it('clears its timer when unmounted mid-search', () => {
+    vi.useFakeTimers()
+    const { unmount } = render(<MemoryRouter><LibraryScreen docs={[mk('a', 'Alpha')]} /></MemoryRouter>)
+    fireEvent.change(screen.getByLabelText('Find a document'), { target: { value: 'receipts' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+    expect(vi.getTimerCount()).toBe(1)
+    unmount()
+    expect(vi.getTimerCount()).toBe(0)
+    vi.useRealTimers()
   })
 })

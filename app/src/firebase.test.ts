@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { missingConfig, shouldInitAppCheck } from '@/firebase'
+import { appCheckProviderKind, missingConfig, shouldInitAppCheck } from '@/firebase'
 
 const keys = ['VITE_FB_API_KEY', 'VITE_FB_AUTH_DOMAIN', 'VITE_FB_PROJECT_ID', 'VITE_FB_APP_ID', 'VITE_FB_MESSAGING_SENDER_ID']
 
@@ -14,4 +14,10 @@ describe('shouldInitAppCheck', () => {
   it('runs on localhost with only a debug token', () => expect(shouldInitAppCheck({ VITE_APPCHECK_DEBUG_TOKEN: 't' }, 'localhost')).toBe(true))
   it('skips off localhost with only a debug token', () => expect(shouldInitAppCheck({ VITE_APPCHECK_DEBUG_TOKEN: 't' }, 'example.com')).toBe(false))
   it('skips with neither', () => expect(shouldInitAppCheck({}, 'localhost')).toBe(false))
+})
+
+describe('appCheckProviderKind', () => {
+  it('uses reCAPTCHA with a site key', () => expect(appCheckProviderKind({ VITE_RECAPTCHA_V3_SITE_KEY: 'k' })).toBe('recaptcha'))
+  it('uses the debug provider without one', () => expect(appCheckProviderKind({ VITE_APPCHECK_DEBUG_TOKEN: 't' })).toBe('debug'))
+  it('treats a blank key as missing', () => expect(appCheckProviderKind({ VITE_RECAPTCHA_V3_SITE_KEY: '' })).toBe('debug'))
 })

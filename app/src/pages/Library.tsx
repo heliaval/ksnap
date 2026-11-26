@@ -48,7 +48,7 @@ export default function Library({ uid }: { uid: string }) {
       suggestions={suggestions}
       onSignOut={() => void signOut()}
       onNew={() => createDoc(uid).then((id) => navigate(`/docs/${id}`), fail)}
-      onGroup={(id, accept) => (accept ? acceptGroup : dismissGroup)(uid, id).catch(fail)}
+      onGroup={(id, accept) => (accept ? acceptGroup : dismissGroup)(uid, id)}
       runSearch={async (q) => {
         const found = keywordCandidates(docs, {}, q) // ponytail: page text is not loaded, so keywords match title, type and tags only
         const r = await searchDocs(q, isoDay(new Date()), found.map((d) => ({ id: d.id, summary: docSummary(d) })))
