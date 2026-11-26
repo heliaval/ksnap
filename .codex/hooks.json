@@ -1,0 +1,68 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Grep",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "C:/Users/Albert/.local/bin/graphify.EXE hook-guard search",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Read|Glob",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "C:/Users/Albert/.local/bin/graphify.EXE hook-guard read",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "echo '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"AGENTS.md point 8: query graphify (query, path, or explain) before reading, searching, or listing any non-exempt file. When graphify is unavailable, say so out loud in the same response.\"}}'"
+          }
+        ]
+      },
+      {
+        "matcher": "Grep",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"AGENTS.md point 8: query graphify (query, path, or explain) before reading, searching, or listing any non-exempt file. When graphify is unavailable, say so out loud in the same response.\"}}'"
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"AGENTS.md points 6 and 7: no non-small implementation edit inline on any tier; dispatch it to an execution-tier agent (model sonnet). No change without a PROGRESS.md entry.\"}}'"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "startup|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'AGENTS.md (Skills fire automatically): every session invokes every skill in the table on its trigger, without being asked and without asking. The user never names a skill; a matching trigger means the skill runs. Minimal user input: ask the user only for decisions the request, the repo, and AGENTS.md do not settle, batched in one message with a recommended answer each. Never ask the user to switch models.'"
+          }
+        ]
+      },
+      {
+        "matcher": "compact|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'RE-ANCHOR (AGENTS.md point 9). AGENTS.md is binding for every session in this repo. Non-negotiables: the process-skill chain runs before large implementation (point 1); the orchestrator, on every tier, dispatches every piece of work to the lowest capable tier and never asks the user to switch models (Everything is agentic, points 6 and 10); superpowers:verification-before-completion runs before every claim of done; every change gets a PROGRESS.md entry (point 7); graphify is queried before every non-exempt file read (point 8); skills fire automatically. NOW: re-read AGENTS.md and PROGRESS.md from disk, then state the anchor out loud (the tier split and dispatch rule, the PROGRESS.md duty, every process skill already mid-chain) before doing anything else.'"
+          }
+        ]
+      }
+    ]
+  }
+}

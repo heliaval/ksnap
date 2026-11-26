@@ -1,0 +1,19 @@
+{
+  "name": "spike",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "dev": "vite --port 5173 --strictPort"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "firebase": "^13.4.0",
+    "katex": "^0.19.1",
+    "marked": "^18.2.1",
+    "vite": "^8.3.8"
+  },
+  "type": "module"
+}

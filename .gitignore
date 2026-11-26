@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env*
+!.env.example
+spike/config.local.js
+spike/public/pages/
+*.HEIC
+graphify-out/
+.superpowers/
+.claude/settings.local.json
+init-claude.md
