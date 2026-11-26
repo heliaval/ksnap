@@ -50,7 +50,7 @@ export const receiptLines: Line[] = [
 ]
 
 const page = (id: string, index: number, lines: Line[], extra: Partial<Page> = {}): Page =>
-  ({ id, index, status: 'done', error: null, lines, model: 'cloud', readMs: 4200, ...extra })
+  ({ id, index, status: 'done', error: null, lines, model: 'cloud', readMs: 4200, groupSuggestion: null, ...extra })
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3600_000)
 
 export const docs: Doc[] = [
@@ -74,7 +74,7 @@ export const suggestion = { into: 'Intermolecular forces practice', pageNumber: 
 export interface Scenario { doc: Doc; pages: Page[]; photos: Record<string, string>; arrival?: Line[]; editing?: { page: number; line: number } }
 
 const [chem, math, receipt] = docs
-const reading = { status: 'reading', model: null, readMs: null } as const
+const reading = { status: 'reading', model: null, readMs: null, groupSuggestion: null } as const
 
 export const scenarios: Record<string, Scenario> = {
   done: { doc: chem, pages: [page('p1', 1, chemLines)], photos: { p1: '/fixtures/chem.jpg' } },

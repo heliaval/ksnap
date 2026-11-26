@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { CameraIcon, ImageIcon } from '@phosphor-icons/react'
+import { acceptsFile } from '@/lib/image'
 import { Button } from '@/components/ui/button'
 
 /** `camera` opens the phone camera; `file` opens the laptop file picker. */
@@ -7,9 +8,9 @@ export default function AddPage({ mode, onFile, onReject, className }: { mode: '
   const input = useRef<HTMLInputElement>(null)
   function pick(f?: File) {
     if (!f) return
-    // ponytail: wireframe-only type check; Task 2's acceptsFile replaces it.
-    if (!/^image\/(jpeg|png)$/.test(f.type)) onReject?.('That file is a ' + (f.type.split('/')[1] || 'unknown').toUpperCase() + ' image. Choose a JPEG or PNG photo.')
-    else onFile?.(f)
+    const r = acceptsFile(f)
+    if (r.ok) onFile?.(f)
+    else onReject?.(r.reason)
   }
   return (
     <>

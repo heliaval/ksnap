@@ -24,7 +24,7 @@ describe('wireframe index', () => {
 
 describe('LineView', () => {
   it('shows Fix LaTeX and the error for a line that will not render', () => {
-    render(<LineView line={{ ...base, text: '$\frac{1}{2$', render: 'failed' }} />)
+    render(<LineView line={{ ...base, text: '$\\frac{1}{2$', render: 'failed' }} />)
     expect(screen.getByRole('button', { name: 'Fix LaTeX' })).toBeTruthy()
   })
   it('shows no Fix LaTeX on an edited line', () => {

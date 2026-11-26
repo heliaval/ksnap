@@ -31,3 +31,6 @@ export function renderCheck(text: string): { ok: true } | { ok: false; segment: 
   }
   return { ok: true }
 }
+
+/** Contents of every `$...$` and `$$...$$` part. */
+export const mathSegments = (text: string): string[] => splitMath(text).flatMap((p) => (p.math ? [p.value] : []))
