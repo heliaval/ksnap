@@ -29,7 +29,8 @@ Goals (v1, by the deadline):
 Non-goals (v1):
 - Native Android/iOS apps.
 - Reading handwriting on-device (spike: Nano rewrites answers and misreads math).
-- On-device reading of printed-only pages such as receipts (Nano read printed text at 44/45 words in the spike, but whole-page printed/handwritten triage was wrong, and no real receipt photo was tested; first candidate for after v1).
+- (Moved into v1 by section 4.1: on-device reading of printed-only pages.)
+- Joining consecutive pages into one document.
 - Receipt-specific features (totals, categories, expense export). A receipt is transcribed like any other page.
 - Offline transcription. Photos taken offline may queue, but are read only when online.
 - Sharing, collaboration, multiple users per document, teacher views.
@@ -61,6 +62,21 @@ B. Cut the page into strips with canvas code, Nano reads each strip, cloud rescu
 C. Nano reads the whole page. Rejected: 15-27 s/page, invented lines, and rewrote the student's answers.
 
 The user picked A after the comparison ("Yes, write spec").
+
+### 4.1 Hybrid split, revised 2026-11-26 (user proposal, adopted)
+
+Each model does what the tests showed it does well; every snap uses both, and the UI labels which one handled each page or line.
+
+Cloud (`gemini-3.5-flash-lite`): reads every page that has any handwriting (cursive and math), with the verbatim prompt; handles everything from the phone (no Nano there, same code falls back automatically); backs Nano up whenever a Nano result fails a check.
+
+Nano on the laptop:
+- Handwriting check: "Does this image contain any handwriting?" yes/no on the downscaled page. Tested 2026-11-26: 7/7 correct (all 6 real photos "yes", including the mixed printed+cursive chem worksheet; a synthetic printed receipt "no"), about 1.3 s each.
+- Reads printed-only pages ("no" above) on device: receipts, forms, typed handouts. Synthetic printed test: 44/45 words, about 3 s. Output is plain text, one line per line, ` | ` between table columns (no `responseConstraint`; the image + JSON-constraint call hung in the spike).
+- Repairs LaTeX that doesn't render (1.5 s).
+- Runs the library: auto-filing (title, type, and up to 5 tags per document) and plain-language search (keyword match over titles, types, tags, and line text narrows to at most 12 candidates; Nano picks and orders the matches; cloud does it when Nano isn't available).
+- Never reads handwriting.
+
+Safety net: every page read on device carries "Read on device" and a "Re-read in cloud" action, so a wrong routing call costs one click. Still untested: a real receipt photo; Nano's titles and tags on real pages. Joining consecutive pages into one document waits until after v1.
 
 ## 5. Design (decided)
 
@@ -110,8 +126,8 @@ Nano preparation: the first time on a capable laptop, a "Turn on on-device AI" c
 
 ### 5.3 Data model (Firestore)
 
-- `users/{uid}/docs/{docId}`: `title`, `subject`, `titleUserSet`, `titleSource` (`'device'` | `'cloud'` | `'user'`), `createdAt`, `updatedAt`, `pageCount`.
-- `users/{uid}/docs/{docId}/pages/{pageId}`: `index`, `status` (`reading` | `done` | `error`), `error`, `lines` (array of `{ label, kind, text, render: 'ok' | 'failed', fix: null | 'device' | 'cloud', edited: boolean }`), `model`, `readMs`, `createdAt`.
+- `users/{uid}/docs/{docId}`: `title`, `subject` (the type), `tags` (string array, ≤ 5), `titleUserSet`, `titleSource` (`'device'` | `'cloud'` | `'user'`), `createdAt`, `updatedAt`, `pageCount`.
+- `users/{uid}/docs/{docId}/pages/{pageId}`: `index`, `status` (`reading` | `done` | `error`), `error`, `readBy` (`'device'` | `'cloud'`), `lines` (array of `{ label, kind, text, render: 'ok' | 'failed', fix: null | 'device' | 'cloud', edited: boolean }`), `model`, `readMs`, `createdAt`.
 - `users/{uid}/docs/{docId}/images/{pageId}`: `jpeg` (base64 of the downscaled photo, about 150-250 KB, under the 1 MB limit). Kept apart from the page record so line edits don't re-download the photo.
 - Security rules: a user reads and writes only under their own `users/{uid}`. Validate field types and sizes on write.
 - Offline persistence on, so the laptop shows the last state instantly.
