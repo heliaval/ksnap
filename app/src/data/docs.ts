@@ -9,7 +9,7 @@ import { repairLatex } from '@/ai/repair'
 import { downscaleToJpeg } from '@/lib/image'
 import { renderCheck } from '@/lib/latex'
 import type { Doc, Line, Page } from '@/lib/types'
-import { fileIfReady, processPage, suggestGroup, titlePatch } from './process'
+import { fileIfReady, nextIndex, processPage, seenPages, suggestGroup, titlePatch } from './process'
 
 export { acceptGroup, dismissGroup, titlePatch } from './process'
 
@@ -79,15 +79,24 @@ export async function addPage(uid: string, docId: string, file: Blob): Promise<v
   if (jpeg.length >= MAX_JPEG) jpeg = await downscaleToJpeg(file, 1024, 0.7)
   const tooBig = jpeg.length >= MAX_JPEG
   const pRef = fdoc(pagesOf(uid, docId))
-  await runTransaction(db, async (tx) => {
-    const index = (await tx.get(docRef(uid, docId))).data()!.pageCount as number
-    tx.set(pRef, {
-      index, status: tooBig ? 'error' : 'reading', error: tooBig ? TOO_BIG : null,
-      groupSuggestion: null, lines: [], model: null, readMs: null, createdAt: serverTimestamp(),
+  for (let attempt = 0; ; attempt++) {
+    const count = ((await getDoc(docRef(uid, docId))).data()?.pageCount as number | undefined) ?? 0
+    const seen = await seenPages(uid, docId, count)
+    // The index is highest + 1 (pageCount can lag behind after a page moves out); retry once if a page was added meanwhile.
+    const stale = await runTransaction(db, async (tx) => {
+      const current = (await tx.get(docRef(uid, docId))).data()!.pageCount as number
+      if (current !== count) return true
+      tx.set(pRef, {
+        index: nextIndex(seen.maxIndex), status: tooBig ? 'error' : 'reading', error: tooBig ? TOO_BIG : null,
+        groupSuggestion: null, lines: [], model: null, readMs: null, createdAt: serverTimestamp(),
+      })
+      if (!tooBig) tx.set(imageRef(uid, docId, pRef.id), { jpeg })
+      tx.update(docRef(uid, docId), { pageCount: count + 1, updatedAt: serverTimestamp() })
+      return false
     })
-    if (!tooBig) tx.set(imageRef(uid, docId, pRef.id), { jpeg })
-    tx.update(docRef(uid, docId), { pageCount: index + 1, updatedAt: serverTimestamp() })
-  })
+    if (!stale) break
+    if (attempt === 1) throw new Error('The document changed while adding the page. Try again.')
+  }
   if (!tooBig) await process(uid, docId, pRef.id, jpeg)
 }
 

@@ -29,3 +29,4 @@
 - 2026-11-26 01:30 -08:00 [agent: general-purpose/execution] app/src/ai/library.ts, library.test.ts: searchDocs accepts punctuated answers, NONE whole-word
 2026-11-26 01:20 -08:00 [agent: general-purpose/execution] app/src/data/{process,docs}.ts + tests: Task 5 data layer (processPage with repair/error handling, fileIfReady, pickGroup/suggest/accept/dismissGroup, doc/page listeners, addPage, line edits in transactions, setTitle)
 2026-11-26 01:30 -08:00 [agent: general-purpose/execution] app/src/data/{process,docs}.ts, process.test.ts: Task 5 fix round 1, acceptGroup reads inside transaction with acceptPlan (keeps multi-page source, clears on missing target), retryPage errors without image, process() never rejects
+2026-11-26 01:40 -08:00 [agent: general-purpose/execution] app/src/data/{process,docs}.ts, process.test.ts: Task 5 fix round 2, new page indexes come from highest existing index + 1 (nextIndex, seenPages) in addPage and acceptGroup with stale-count retry

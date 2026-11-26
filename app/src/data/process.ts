@@ -1,4 +1,4 @@
-import { collection, doc as fdoc, getDocs, limit, orderBy, query, runTransaction, serverTimestamp, updateDoc } from 'firebase/firestore'
+import { collection, doc as fdoc, getDoc, getDocs, limit, orderBy, query, runTransaction, serverTimestamp, updateDoc } from 'firebase/firestore'
 import { db } from '@/firebase'
 import { continuesDoc, type fileDoc as fileDocAi } from '@/ai/library'
 import type { readPage } from '@/ai/read'
@@ -88,10 +88,19 @@ async function suggestedPage(uid: string, docId: string) {
   return (await getDocs(pagesOf(uid, docId))).docs.find((d) => d.data().groupSuggestion)
 }
 
+export const nextIndex = (maxIndex: number | null): number => (maxIndex === null ? 0 : maxIndex + 1)
+
+/** Highest page index and page count of a doc, read before a transaction that adds a page to it. */
+export async function seenPages(uid: string, docId: string, count: number) {
+  const top = (await getDocs(query(pagesOf(uid, docId), orderBy('index', 'desc'), limit(1)))).docs[0]
+  return { maxIndex: top ? (top.data().index as number) : null, count }
+}
+
 /** Decides what accepting a suggestion does, from the freshly read source and target docs. */
-export function acceptPlan(src: { pageCount: number }, dst: { pageCount: number } | null) {
+export function acceptPlan(src: { pageCount: number }, dst: { pageCount: number } | null, seen: { maxIndex: number | null; count: number }) {
   if (!dst) return { action: 'clear' as const }
-  return { action: 'move' as const, index: dst.pageCount, deleteSource: src.pageCount <= 1, srcCount: Math.max(src.pageCount - 1, 0) }
+  if (dst.pageCount !== seen.count) return { action: 'stale' as const }
+  return { action: 'move' as const, index: nextIndex(seen.maxIndex), deleteSource: src.pageCount <= 1, srcCount: Math.max(src.pageCount - 1, 0) }
 }
 
 export async function acceptGroup(uid: string, docId: string): Promise<void> {
@@ -101,22 +110,32 @@ export async function acceptGroup(uid: string, docId: string): Promise<void> {
   const srcImg = fdoc(srcDoc, 'images', found.id)
   const targetId = found.data().groupSuggestion.docId as string
   const dstDoc = fdoc(db, 'users', uid, 'docs', targetId)
-  await runTransaction(db, async (tx) => {
-    // Everything is read inside the transaction so a concurrent line edit or added page is never overwritten.
-    const [page, img, src, dst] = await Promise.all([tx.get(found.ref), tx.get(srcImg), tx.get(srcDoc), tx.get(dstDoc)])
-    if (!page.exists() || !src.exists() || !page.data().groupSuggestion) return
-    const plan = acceptPlan(src.data() as { pageCount: number }, dst.exists() ? (dst.data() as { pageCount: number }) : null)
-    if (plan.action === 'clear') return void tx.update(found.ref, { groupSuggestion: null })
-    tx.set(fdoc(dstDoc, 'pages', page.id), { ...page.data(), index: plan.index, groupSuggestion: null })
-    if (img.exists()) {
-      tx.set(fdoc(dstDoc, 'images', page.id), img.data())
-      tx.delete(srcImg)
-    }
-    tx.update(dstDoc, { pageCount: plan.index + 1, updatedAt: serverTimestamp() })
-    tx.delete(page.ref)
-    if (plan.deleteSource) tx.delete(srcDoc)
-    else tx.update(srcDoc, { pageCount: plan.srcCount })
-  })
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const count = ((await getDoc(dstDoc)).data()?.pageCount as number | undefined) ?? 0
+    const seen = await seenPages(uid, targetId, count)
+    const stale = await runTransaction(db, async (tx) => {
+      // Everything is read inside the transaction so a concurrent line edit or added page is never overwritten.
+      const [page, img, src, dst] = await Promise.all([tx.get(found.ref), tx.get(srcImg), tx.get(srcDoc), tx.get(dstDoc)])
+      if (!page.exists() || !src.exists() || !page.data().groupSuggestion) return false
+      const plan = acceptPlan(src.data() as { pageCount: number }, dst.exists() ? (dst.data() as { pageCount: number }) : null, seen)
+      if (plan.action === 'stale') return true
+      if (plan.action === 'clear') {
+        tx.update(found.ref, { groupSuggestion: null })
+        return false
+      }
+      tx.set(fdoc(dstDoc, 'pages', page.id), { ...page.data(), index: plan.index, groupSuggestion: null })
+      if (img.exists()) {
+        tx.set(fdoc(dstDoc, 'images', page.id), img.data())
+        tx.delete(srcImg)
+      }
+      tx.update(dstDoc, { pageCount: count + 1, updatedAt: serverTimestamp() })
+      tx.delete(page.ref)
+      if (plan.deleteSource) tx.delete(srcDoc)
+      else tx.update(srcDoc, { pageCount: plan.srcCount })
+      return false
+    })
+    if (!stale) return // otherwise retry once; after that the suggestion stays intact
+  }
 }
 
 export async function dismissGroup(uid: string, docId: string): Promise<void> {
