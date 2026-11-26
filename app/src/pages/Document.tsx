@@ -9,7 +9,7 @@ import { acceptGroup, addPage, applyFix, dismissGroup, getImage, listenDoc, list
 import { repairLatex } from '@/ai/repair'
 import { deviceStatus, prepareDevice } from '@/ai/device'
 import { renderCheck } from '@/lib/latex'
-import { pendingWork } from '@/data/process'
+import { pendingWork, shouldRunPending } from '@/data/process'
 import type { Doc, Page } from '@/lib/types'
 
 const message = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback)
@@ -23,6 +23,7 @@ export default function Document({ uid, docId }: { uid: string; docId: string })
   const [photos, setPhotos] = useState<Record<string, string>>({})
   const [arriveId, setArriveId] = useState<string>()
   const [device, setDevice] = useState<DeviceState>('unavailable')
+  const [resolved, setResolved] = useState(false)
   const [progress, setProgress] = useState(0)
   const [pending, setPending] = useState(false)
   const [leaving, setLeaving] = useState(false)
@@ -65,12 +66,14 @@ export default function Document({ uid, docId }: { uid: string; docId: string })
 
   // Filing and grouping run here, on the device that views the document, so phone snaps get filed by the laptop's Nano.
   useEffect(() => {
-    if (!doc || device !== 'on') return
+    if (!doc || !shouldRunPending(device, resolved)) return
     const work = pendingWork(doc, pages)
     if (work.file || work.group) void runPending(uid, docId)
-  }, [doc, pages, device, uid, docId])
+  }, [doc, pages, device, resolved, uid, docId])
 
-  useEffect(() => { deviceStatus().then((s) => setDevice(deviceStates[s])) }, [])
+  useEffect(() => {
+    deviceStatus().then((s) => setDevice(deviceStates[s]), () => {}).finally(() => setResolved(true)) // a failed check counts as unavailable
+  }, [])
 
   const turnOn = useCallback(() => {
     setProgress(0)

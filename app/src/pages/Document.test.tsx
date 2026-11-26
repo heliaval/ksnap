@@ -25,7 +25,7 @@ vi.mock('@/ai/device', () => ({ deviceStatus: vi.fn(async () => 'downloadable'),
 import DocumentPage from './Document'
 import { acceptGroup, addPage, applyFix, getImage, retryPage, runPending, setTitle, updateLine } from '@/data/docs'
 import { repairLatex } from '@/ai/repair'
-import { prepareDevice } from '@/ai/device'
+import { deviceStatus, prepareDevice } from '@/ai/device'
 
 const broken = '$\\frac{1}{2$'
 const doc: Doc = { id: 'd1', title: 'Chemistry notes', subject: 'Notes', titleUserSet: false, titleSource: 'device', pageCount: 1, tags: [], updatedAt: new Date() }
@@ -46,6 +46,19 @@ beforeEach(() => { state.doc = doc; state.pages = [page()]; vi.clearAllMocks() }
 afterEach(cleanup)
 
 describe('Document page', () => {
+  it('files through the cloud once on-device AI resolves as unavailable', async () => {
+    vi.mocked(deviceStatus).mockResolvedValueOnce('unavailable')
+    state.doc = { ...doc, titleSource: null }
+    show()
+    await waitFor(() => expect(runPending).toHaveBeenCalledWith('u1', 'd1'))
+    expect(runPending).toHaveBeenCalledTimes(1)
+  })
+  it('does not file while Nano is downloadable and waiting for a click', async () => {
+    state.doc = { ...doc, titleSource: null }
+    show()
+    await act(async () => {})
+    expect(runPending).not.toHaveBeenCalled()
+  })
   it('shows the live title and loads the photo once per page', async () => {
     show()
     expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Chemistry notes')

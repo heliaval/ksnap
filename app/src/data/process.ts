@@ -48,6 +48,9 @@ export function pendingWork(doc: Doc, pages: Page[]): { file: boolean; group: bo
   }
 }
 
+/** Filing runs on-device when Nano is on, or via the cloud once we know there is no Nano; never while the user is still choosing to download it. */
+export const shouldRunPending = (device: string, resolved: boolean): boolean => device === 'on' || (resolved && device === 'unavailable')
+
 /** `save` must go through the setTitle transaction, which re-checks titleUserSet on fresh data. */
 export async function fileIfReady(deps: {
   doc: Doc
