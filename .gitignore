@@ -10,3 +10,4 @@ graphify-out/
 .claude/settings.local.json
 init-claude.md
 app/public/fixtures/
+.firebase/
