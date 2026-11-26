@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { toast } from 'sonner'
 import { PlusIcon } from '@phosphor-icons/react'
 import AppHeader from '@/components/AppHeader'
 import DocRow from '@/components/DocRow'
@@ -14,29 +15,70 @@ export type SearchPhase = 'idle' | 'searching' | 'results' | 'none'
 
 const startQuery: Record<SearchPhase, string> = { idle: '', searching: exampleQuery, results: exampleQuery, none: noMatchQuery }
 
-export default function LibraryScreen({ docs, onNew, initialSearch = 'idle', suggestFor }: { docs: Doc[]; onNew?: () => void; initialSearch?: SearchPhase; suggestFor?: string }) {
+export type Hit = { id: string; why?: string }
+type Where = 'device' | 'cloud'
+type Suggestion = { into: string; pageNumber: number }
+
+/** Wireframes pass fixtures; the live library passes `runSearch`, `suggestions` and `onGroup`. */
+export default function LibraryScreen({ docs, onNew, onSignOut, initialSearch = 'idle', suggestFor, runSearch, suggestions, onGroup }: {
+  docs: Doc[]
+  onNew?: () => void
+  onSignOut?: () => void
+  initialSearch?: SearchPhase
+  suggestFor?: string
+  runSearch?: (q: string) => Promise<{ hits: Hit[]; source: Where }>
+  suggestions?: Record<string, Suggestion>
+  onGroup?: (docId: string, accept: boolean) => void
+}) {
   const [phase, setPhase] = useState<SearchPhase>(initialSearch)
   const [query, setQuery] = useState(startQuery[initialSearch])
-  const [grouped, setGrouped] = useState(false)
-  const hits = searchFixture(query)
+  const [handled, setHandled] = useState<string[]>([])
+  const [hits, setHits] = useState<Hit[]>(() => searchFixture(startQuery[initialSearch]))
+  const [source, setSource] = useState<Where>('device')
+  const run = useRef(0) // the latest search wins; unmount cancels the rest
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => { run.current++; clearTimeout(timer.current) }, [])
   const newButton = (
     <Button onClick={onNew}>
       <PlusIcon data-icon="inline-start" />
       New document
     </Button>
   )
+  function finish(h: Hit[], where: Where) {
+    setHits(h)
+    setSource(where)
+    setPhase(h.length ? 'results' : 'none')
+  }
   function search(q: string) {
+    const id = ++run.current
+    clearTimeout(timer.current)
     setQuery(q)
     setPhase('searching')
-    setTimeout(() => setPhase(searchFixture(q).length ? 'results' : 'none'), 900)
+    if (!runSearch) {
+      timer.current = setTimeout(() => finish(searchFixture(q), 'device'), 900)
+      return
+    }
+    runSearch(q).then(
+      (r) => { if (id === run.current) finish(r.hits, r.source) },
+      () => { if (id === run.current) { setPhase('idle'); toast.error('Search failed. Check your connection and try again.') } },
+    )
   }
-  const clear = () => { setQuery(''); setPhase('idle') }
+  const clear = () => { run.current++; clearTimeout(timer.current); setQuery(''); setPhase('idle') }
   const rows = phase === 'results'
     ? hits.flatMap((h) => { const d = docs.find((x) => x.id === h.id); return d ? [{ d, why: h.why }] : [] })
     : docs.map((d) => ({ d, why: undefined }))
+  function below(id: string) {
+    const s = suggestions?.[id] ?? (id === suggestFor ? suggestion : undefined)
+    if (!s || handled.includes(id)) return undefined
+    const done = (accept: boolean) => { setHandled((h) => [...h, id]); onGroup?.(id, accept) }
+    return <GroupSuggestion {...s} onAccept={() => done(true)} onKeep={() => done(false)} />
+  }
   return (
     <div className="min-h-screen">
-      <AppHeader>{docs.length > 0 && newButton}</AppHeader>
+      <AppHeader>
+        {docs.length > 0 && newButton}
+        {onSignOut && <Button variant="ghost" onClick={onSignOut}>Sign out</Button>}
+      </AppHeader>
       <main className="mx-auto max-w-6xl px-4 md:px-6">
         <h1 className="pt-10 pb-4 text-[1.5rem] font-semibold tracking-tight">Documents</h1>
         {docs.length === 0 ? (
@@ -54,7 +96,7 @@ export default function LibraryScreen({ docs, onNew, initialSearch = 'idle', sug
             </div>
             {phase === 'results' && (
               <p className="mb-2 flex items-center gap-2 text-[0.8125rem] text-muted-foreground">
-                <WhereLabel where="device">Searched on device</WhereLabel>
+                <WhereLabel where={source}>{source === 'device' ? 'Searched on device' : 'Searched in the cloud'}</WhereLabel>
                 <span><span className="font-mono">{hits.length}</span> {hits.length === 1 ? 'match' : 'matches'}</span>
               </p>
             )}
@@ -73,12 +115,7 @@ export default function LibraryScreen({ docs, onNew, initialSearch = 'idle', sug
                 </div>
               )}
               {(phase === 'idle' || phase === 'results') && rows.map(({ d, why }) => (
-                <DocRow
-                  key={d.id}
-                  doc={d}
-                  why={why}
-                  below={d.id === suggestFor && !grouped ? <GroupSuggestion {...suggestion} onAccept={() => setGrouped(true)} onKeep={() => setGrouped(true)} /> : undefined}
-                />
+                <DocRow key={d.id} doc={d} why={why} below={below(d.id)} />
               ))}
             </div>
           </>
