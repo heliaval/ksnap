@@ -1,5 +1,45 @@
-// Placeholder text; Task 4 fills these in.
+import { Schema } from 'firebase/ai'
+
 export const DEFAULT_CLOUD_MODEL = 'gemini-3.5-flash-lite'
-export const READ_PROMPT = 'TODO: read prompt'
-export const REPAIR_PROMPT = 'TODO: repair prompt'
-export const TITLE_PROMPT = 'TODO: title prompt'
+
+// Cloud page read (Remote Config key read_prompt). The spike's verbatim prompt plus spec 5.2 additions.
+export const READ_PROMPT =
+  'Transcribe this document page exactly as written, in reading order: printed text and handwritten text. ' +
+  'It can be any document: worksheet, notes, receipts, forms. ' +
+  'For each line give kind = printed or handwritten. The handwriting may be cursive. ' +
+  'Copy every word and number verbatim even if wrong, misspelled, or inconsistent; never correct, complete, total, or improve anything. ' +
+  'Keep table rows (for example receipt items) as one line each, with columns separated by " | ". ' +
+  'label is the item number or heading when there is one, else an empty string. ' +
+  'Use LaTeX only for formulas, inside $...$.'
+
+export const READ_SCHEMA = Schema.object({
+  properties: {
+    lines: Schema.array({
+      items: Schema.object({ properties: { label: Schema.string(), kind: Schema.string(), text: Schema.string() } }),
+    }),
+  },
+})
+
+// Remote Config key repair_prompt; the failing LaTeX and error are appended.
+export const REPAIR_PROMPT =
+  'Fix the LaTeX so KaTeX renders it. Change LaTeX syntax only; keep every word and value exactly as given. ' +
+  'Reply with only the fixed LaTeX, without $ delimiters or explanation.'
+
+// Filing prompt (Remote Config key title_prompt); the document text is appended.
+export const TITLE_PROMPT =
+  'File this document. Reply with exactly three lines:\n' +
+  'Title: <short title, max 60 characters>\n' +
+  'Type: <kind of document, e.g. Chemistry worksheet, Receipt, Lecture notes>\n' +
+  'Tags: <3 to 5 lowercase tags, comma-separated>\n' +
+  'Use only what the text supports.\n\nText:'
+
+// Code-only defaults, with {placeholders} filled by fill().
+export const GROUP_PROMPT =
+  'Document "{title}" ends with:\n{tail}\n\nA new photographed page begins with:\n{head}\n\n' +
+  'Is the new page the next page of that same document (same subject and assignment)? Answer with one word: yes or no.'
+
+export const SEARCH_PROMPT =
+  'Today is {today}. "Last week" means the 7 days before today. Which documents match the search? Check each one. ' +
+  'Reply with only the matching numbers, comma-separated, or NONE.\n\nSearch: {query}\n\nDocuments:\n{docs}'
+
+export const fill = (tpl: string, vars: Record<string, string>) => tpl.replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m)
