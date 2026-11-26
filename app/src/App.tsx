@@ -1,5 +1,5 @@
 import { BrowserRouter, Route, Routes, useParams, useSearchParams } from 'react-router'
-import { docs, scenarioForDoc } from '@/fixtures'
+import { docs, newDoc, scenarioForDoc } from '@/fixtures'
 import { Toaster } from '@/components/ui/sonner'
 import SetupMessage from '@/components/SetupMessage'
 import LibraryScreen from '@/screens/LibraryScreen'
@@ -9,7 +9,10 @@ import WireframeDocument from '@/wireframes/WireframeDocument'
 
 function Library() {
   const [q] = useSearchParams()
-  return <LibraryScreen docs={q.get('state') === 'empty' ? [] : docs} />
+  const search = q.get('search')
+  const phase = search === 'searching' || search === 'results' || search === 'none' ? search : 'idle'
+  const grouping = q.get('state') === 'grouping'
+  return <LibraryScreen key={q.toString()} docs={q.get('state') === 'empty' ? [] : grouping ? [newDoc, ...docs] : docs} initialSearch={phase} suggestFor={grouping ? newDoc.id : undefined} />
 }
 
 function DocById() {

@@ -4,7 +4,7 @@ import { FileXIcon, ListIcon, PlayIcon } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import type { DeviceState } from '@/components/DeviceControl'
 import { Button } from '@/components/ui/button'
-import { scenarios } from '@/fixtures'
+import { scenarios, suggestion } from '@/fixtures'
 import { renderCheck } from '@/lib/latex'
 import type { Page } from '@/lib/types'
 import DocumentScreen from '@/screens/DocumentScreen'
@@ -22,6 +22,7 @@ export default function WireframeDocument({ scenario }: { scenario?: string }) {
   const [pages, setPages] = useState<Page[]>(sc.pages)
   const [arriveId, setArriveId] = useState<string>()
   const [device, setDevice] = useState<DeviceState>(states.includes(dev as DeviceState) ? (dev as DeviceState) : 'ready')
+  const [suggest, setSuggest] = useState(key === 'group')
   const [progress, setProgress] = useState(42)
 
   useEffect(() => { if (q.get('toast') === 'heic') reject(HEIC) }, [q])
@@ -52,6 +53,7 @@ export default function WireframeDocument({ scenario }: { scenario?: string }) {
         arriveId={arriveId}
         editingAt={sc.editing}
         defaultPreview={q.get('print') === '1'}
+        suggestion={suggest ? { ...suggestion, onAccept: () => { setSuggest(false); toast('Added as page 2 of ' + suggestion.into) }, onKeep: () => setSuggest(false) } : undefined}
         onTurnOn={() => { setProgress(0); setDevice('downloading') }}
         onReject={reject}
         onRetry={simulate}

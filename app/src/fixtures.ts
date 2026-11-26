@@ -54,10 +54,22 @@ const page = (id: string, index: number, lines: Line[], extra: Partial<Page> = {
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3600_000)
 
 export const docs: Doc[] = [
-  { id: 'chem', title: 'Intermolecular forces practice', subject: 'Chemistry worksheet', titleUserSet: false, titleSource: 'device', pageCount: 1, updatedAt: hoursAgo(2) },
-  { id: 'math', title: 'Truth tables and implication', subject: 'Discrete mathematics', titleUserSet: false, titleSource: 'cloud', pageCount: 1, updatedAt: hoursAgo(26) },
-  { id: 'receipt', title: 'Greenway Market receipt', subject: 'Receipt', titleUserSet: false, titleSource: 'device', pageCount: 1, updatedAt: hoursAgo(75) },
+  { id: 'chem', title: 'Intermolecular forces practice', subject: 'Chemistry worksheet', titleUserSet: false, titleSource: 'device', pageCount: 1, tags: ['chemistry', 'worksheet', 'intermolecular forces'], updatedAt: hoursAgo(2) },
+  { id: 'math', title: 'Truth tables and implication', subject: 'Discrete mathematics', titleUserSet: false, titleSource: 'cloud', pageCount: 1, tags: ['discrete math', 'logic', 'truth tables'], updatedAt: hoursAgo(26) },
+  { id: 'receipt', title: 'Greenway Market receipt', subject: 'Receipt', titleUserSet: false, titleSource: 'device', pageCount: 1, tags: ['receipt', 'groceries', 'greenway market'], updatedAt: hoursAgo(75) },
 ]
+
+export const exampleQuery = 'receipts from last week over $30'
+export const noMatchQuery = 'tax forms from 2019'
+
+/** Sample search: the live app asks Gemini Nano on the laptop to match the question against filed titles, types and tags. */
+export function searchFixture(q: string): { id: string; why: string }[] {
+  return /receipt/i.test(q) ? [{ id: 'receipt', why: 'Receipt from Nov 22, total $36.01' }] : []
+}
+
+export const newDoc: Doc = { id: 'new', title: 'Page from Nov 26', subject: 'Chemistry worksheet', titleUserSet: false, titleSource: 'device', pageCount: 1, tags: ['chemistry', 'worksheet'], updatedAt: new Date(Date.now() - 600_000) }
+/** Sample grouping: the live app asks Gemini Nano whether a new page continues an existing document. */
+export const suggestion = { into: 'Intermolecular forces practice', pageNumber: 2 }
 
 export interface Scenario { doc: Doc; pages: Page[]; photos: Record<string, string>; arrival?: Line[]; editing?: { page: number; line: number } }
 
@@ -83,7 +95,8 @@ export const scenarios: Record<string, Scenario> = {
     arrival: chemLines.slice(8, 13),
   },
   math: { doc: math, pages: [page('p1', 1, mathLines)], photos: { p1: '/fixtures/IMG_9212.jpg' }, editing: { page: 0, line: 6 } },
-  receipt: { doc: receipt, pages: [page('p1', 1, receiptLines)], photos: {} },
+  group: { doc: newDoc, pages: [page('p1', 1, chemLines.slice(4, 9))], photos: { p1: '/fixtures/chem.jpg' } },
+  receipt: { doc: receipt, pages: [page('p1', 1, receiptLines, { model: 'cloud' })], photos: {} },
 }
 
 export const scenarioForDoc = (id: string) => (id === 'math' ? 'math' : id === 'receipt' ? 'receipt' : 'done')

@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach } from 'vitest'
 import Index, { groups } from './Index'
 import LineView from '@/components/LineView'
+import GroupSuggestion from '@/components/GroupSuggestion'
 import type { Line } from '@/lib/types'
 
 afterEach(cleanup)
@@ -29,5 +30,21 @@ describe('LineView', () => {
   it('shows no Fix LaTeX on an edited line', () => {
     render(<LineView line={{ ...base, edited: true }} />)
     expect(screen.queryByRole('button', { name: 'Fix LaTeX' })).toBeNull()
+  })
+})
+
+describe('search and grouping', () => {
+  it('links the search states and both grouping suggestions', () => {
+    const tos = groups.flatMap((g) => g.links.map((l) => l.to))
+    for (const s of ['idle', 'searching', 'results', 'none']) expect(tos).toContain(`/wireframes/library?search=${s}`)
+    expect(tos).toContain('/wireframes/library?state=grouping')
+    expect(tos).toContain('/wireframes/document?state=group')
+  })
+  it('renders the grouping suggestion with its label and both actions', () => {
+    render(<GroupSuggestion into="Intermolecular forces practice" pageNumber={2} />)
+    expect(screen.getByText('Suggested on device')).toBeTruthy()
+    expect(screen.getByText(/Looks like page/).textContent).toContain('Intermolecular forces practice')
+    expect(screen.getByRole('button', { name: 'Add to that document' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Keep separate' })).toBeTruthy()
   })
 })

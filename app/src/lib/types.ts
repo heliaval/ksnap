@@ -3,4 +3,4 @@ export type Fix = null | 'device' | 'cloud'
 export interface Line { label: string; kind: LineKind; text: string; render: 'ok' | 'failed'; fix: Fix; edited: boolean }
 export type PageStatus = 'reading' | 'done' | 'error'
 export interface Page { id: string; index: number; status: PageStatus; error: string | null; lines: Line[]; model: string | null; readMs: number | null }
-export interface Doc { id: string; title: string; subject: string; titleUserSet: boolean; titleSource: 'device' | 'cloud' | 'user' | null; pageCount: number; updatedAt: Date }
+export interface Doc { id: string; title: string; subject: string; titleUserSet: boolean; titleSource: 'device' | 'cloud' | 'user' | null; pageCount: number; tags: string[]; updatedAt: Date }

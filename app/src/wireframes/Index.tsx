@@ -8,19 +8,24 @@ export const groups: Group[] = [
     title: 'Library',
     links: [
       { to: '/wireframes/library?state=empty', label: 'Empty', note: 'No documents yet, with a way to start the first one.' },
-      { to: '/wireframes/library', label: 'With documents', note: 'Three documents, newest first.' },
+      { to: '/wireframes/library', label: 'With documents', note: 'Three documents with tags, newest first.' },
+      { to: '/wireframes/library?search=idle', label: 'Search, idle', note: 'Plain-language search field with an example question.' },
+      { to: '/wireframes/library?search=searching', label: 'Search, searching', note: 'Row-shaped skeleton while Gemini Nano on the laptop looks.' },
+      { to: '/wireframes/library?search=results', label: 'Search, results', note: 'Matching row with why it matched, Searched on device.' },
+      { to: '/wireframes/library?search=none', label: 'Search, no matches', note: 'One sentence and a way to clear.' },
+      { to: '/wireframes/library?state=grouping', label: 'Page grouping suggestion', note: 'A new single-page document with Suggested on device, Add to that document or Keep separate.' },
     ],
   },
   {
     title: 'Document, desktop',
     links: [
-      { to: '/wireframes/document?state=done', label: 'All pages done', note: 'Photo on the left, lines on the right, Read in cloud, Titled on device.' },
+      { to: '/wireframes/document?state=done', label: 'All pages done', note: 'Photo on the left, lines on the right, Read in cloud, Filed on device with tags.' },
       { to: '/wireframes/document?state=states', label: 'Reading and error', note: 'One page reading as a skeleton, one failed with Retry. Simulate arrival fills it in.' },
       { to: '/wireframes/document?state=math', label: 'LaTeX problems', note: 'A line that will not render with Fix LaTeX, one fixed on device, one in edit mode, a table.' },
       { to: '/wireframes/document?state=receipt', label: 'Receipt', note: 'Item rows as aligned columns, no photo.' },
     ],
   },
-  { title: 'Document, phone', links: [{ to: '/wireframes/document?state=capture', label: 'Just captured', note: 'Thumbnail strip, Add page with the camera, a page reading. Open at 390 px.' }] },
+  { title: 'Document, phone', links: [{ to: '/wireframes/document?state=group', label: 'Page grouping suggestion', note: 'After Reading finishes, a strip suggests adding the page to an existing document. Open at 390 px.' }, { to: '/wireframes/document?state=capture', label: 'Just captured', note: 'Thumbnail strip, Add page with the camera, a page reading. Open at 390 px.' }] },
   {
     title: 'On-device control',
     links: [

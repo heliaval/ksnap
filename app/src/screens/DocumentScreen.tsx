@@ -5,6 +5,8 @@ import AppHeader from '@/components/AppHeader'
 import DeviceControl, { type DeviceState } from '@/components/DeviceControl'
 import PageBlock, { Photo } from '@/components/PageBlock'
 import PrintView from '@/components/PrintView'
+import GroupSuggestion from '@/components/GroupSuggestion'
+import TagList from '@/components/TagList'
 import WhereLabel from '@/components/WhereLabel'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -20,6 +22,7 @@ export interface DocumentScreenProps {
   arriveId?: string
   editingAt?: { page: number; line: number }
   defaultPreview?: boolean
+  suggestion?: { into: string; pageNumber: number; onAccept?: () => void; onKeep?: () => void }
   onTurnOn?: () => void
   onAddFile?: (f: File) => void
   onReject?: (reason: string) => void
@@ -50,11 +53,14 @@ export default function DocumentScreen(p: DocumentScreenProps) {
         <div className="pt-8 pb-6">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <Input defaultValue={doc.title} aria-label="Title" className="h-auto min-w-0 flex-1 basis-72 border-transparent bg-transparent px-1 py-0.5 text-[1.5rem] font-semibold tracking-tight hover:border-input md:text-[1.5rem]" />
-            {doc.titleSource === 'device' && <WhereLabel where="device">Titled on device</WhereLabel>}
-            {doc.titleSource === 'cloud' && <WhereLabel where="cloud">Titled in cloud</WhereLabel>}
+            {doc.titleSource === 'device' && <WhereLabel where="device">Filed on device</WhereLabel>}
+            {doc.titleSource === 'cloud' && <WhereLabel where="cloud">Filed in cloud</WhereLabel>}
           </div>
           <Input defaultValue={doc.subject} aria-label="Document type" className="mt-1 h-auto w-72 max-w-full border-transparent bg-transparent px-1 py-0.5 text-[0.9375rem] text-muted-foreground hover:border-input md:text-[0.9375rem]" />
+          <TagList tags={doc.tags} className="mt-2 px-1" />
         </div>
+
+        {p.suggestion && <GroupSuggestion {...p.suggestion} className="mb-4" />}
 
         <DeviceControl state={p.device} progress={p.deviceProgress} onTurnOn={p.onTurnOn} />
 
