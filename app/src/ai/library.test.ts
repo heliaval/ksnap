@@ -58,7 +58,7 @@ describe('searchDocs', () => {
   })
   it('reads only the answer line', async () => {
     const three = [...cands, { id: 'c', summary: 'Lease 2026-10-01' }]
-    for (const [r, want] of [['3', ['c']], ['3, 1', ['c', 'a']], ['3\nReceipt 2026-11-20', ['c']], ['2026-11-20', []]] as const) {
+    for (const [r, want] of [['3', ['c']], ['3, 1', ['c', 'a']], ['3\nReceipt 2026-11-20', ['c']], ['2026-11-20', []], ['3.', ['c']], ['3, 1.', ['c', 'a']], ['(2)', ['b']], ['Nonetheless 2', ['b']]] as const) {
       reply(r)
       expect((await searchDocs('q', '2026-11-26', three)).ids).toEqual(want)
     }

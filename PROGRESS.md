@@ -26,3 +26,4 @@
 - 2026-11-26 01:13 -08:00 [agent: general-purpose/execution] app/src/{firebase.ts,firebase.test.ts}: Task 3 fix round 1, App Check runs in localhost debug mode without a site key (shouldInitAppCheck)
 - 2026-11-26 01:15 -08:00 [agent: general-purpose/execution] app/src/ai/{prompts,run,read,repair,library,device,mock}.ts + tests: Task 4 AI module (cloud readPage with schema, repairLatex device-then-cloud, fileDoc/continuesDoc/keywordCandidates/searchDocs on Nano, deviceStatus/prepareDevice/warmUp); real readPage on chem.jpg returned Q15 'the saturated molecule'
 - 2026-11-26 01:25 -08:00 [agent: general-purpose/execution] app/src/ai/library.ts, library.test.ts: searchDocs parses only the answer line (whole numbers in range, NONE), fileDoc throws on empty title
+- 2026-11-26 01:30 -08:00 [agent: general-purpose/execution] app/src/ai/library.ts, library.test.ts: searchDocs accepts punctuated answers, NONE whole-word

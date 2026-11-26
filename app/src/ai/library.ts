@@ -51,8 +51,8 @@ export async function searchDocs(query: string, today: string, candidates: { id:
   const docs = candidates.map((c, i) => `${i + 1}. ${c.summary}`).join('\n')
   const { text, source } = await ask(fill(SEARCH_PROMPT, { today, query, docs }))
   const first = text.split('\n').find((l) => l.trim()) ?? ''
-  if (/none/i.test(first)) return { ids: [], source }
-  const nums = first.split(/[\s,]+/).filter((t) => /^\d+$/.test(t)).map(Number)
+  if (/\bnone\b/i.test(first)) return { ids: [], source }
+  const nums = first.split(/[\s,]+/).map((t) => t.replace(/^[([]+|[.,;:)\]]+$/g, '')).filter((t) => /^\d+$/.test(t)).map(Number)
   const ids = nums.filter((n) => n >= 1 && n <= candidates.length).map((n) => candidates[n - 1].id)
   return { ids: [...new Set(ids)], source }
 }
