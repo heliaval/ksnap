@@ -1,4 +1,4 @@
-# Demo script (target 2:55, hard limit 3:00)
+# Demo script (target 2:58, hard limit 3:00)
 
 ## Before recording
 
@@ -21,7 +21,7 @@
 | 1:55 to 2:15 | Open the document with the broken line. Show the render error, tap Fix LaTeX, then the "Fixed on device" label. | "A line with broken math. One tap, and Nano repairs the syntax. The content stays the same." |
 | 2:15 to 2:30 | Click a line, edit a word, click away. | "Every line is editable, and my edits are never overwritten." |
 | 2:30 to 2:45 | Click Export, show the clean print preview, Save as PDF. | "Export gives a clean PDF: text only, no photos, no labels." |
-| 2:45 to 2:55 | Back to the document with the labels visible, then a title card. | "The cloud reads the page. Nano files, groups, searches and repairs. Firebase AI Logic picks the right one, and every label says which." |
+| 2:45 to 3:00 | Back to the document with the labels visible, then a title card. | "The cloud reads the page. Nano files, groups, searches and repairs. Firebase AI Logic picks the right one, and every label says which. It works for anyone with paper: receipts, forms, notes." |
 
 ## Notes for the take
 

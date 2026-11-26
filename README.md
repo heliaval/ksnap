@@ -6,7 +6,9 @@ I wrote kSnap for my own homework. I write in cursive, and my discrete math, cal
 
 Built for #BuildHybridAI 2026 with Firebase AI Logic hybrid inference.
 
-![Document with transcribed lines next to the page photo](docs/wireframes/05-document-done.jpg)
+![Wireframe with sample data: document with transcribed lines next to the page photo](docs/wireframes/05-document-done.jpg)
+
+*Images below are wireframes with sample data.*
 
 ## How the hybrid split works
 
@@ -29,9 +31,9 @@ Two models, each doing the work it was good at in testing. Every result in the U
 
 The gain is workflow. You snap on the phone and the copy is waiting on the laptop.
 
-![Library with a grouping suggestion](docs/wireframes/03-library-grouping-suggestion.jpg)
-![Plain-language search](docs/wireframes/04-library-search-results.jpg)
-![Print preview of a receipt](docs/wireframes/08-print-preview-receipt.jpg)
+![Wireframe with sample data: library with a grouping suggestion](docs/wireframes/03-library-grouping-suggestion.jpg)
+![Wireframe with sample data: plain-language search](docs/wireframes/04-library-search-results.jpg)
+![Wireframe with sample data: print preview of a receipt](docs/wireframes/08-print-preview-receipt.jpg)
 
 ## Firebase services
 
@@ -56,7 +58,12 @@ cp .env.example .env.local   # fill in the values from your Firebase web app
 
 **App Check on localhost.** Run the app once, copy the debug token it prints in the browser console, register it under App Check > Apps > Manage debug tokens, and put it in `VITE_APPCHECK_DEBUG_TOKEN`. Never commit it. The debug provider only activates on `localhost`.
 
-**On-device AI (optional).** Use desktop Chrome with the Prompt API for Gemini Nano: enable the on-device model flags in `chrome://flags` (Prompt API for Gemini Nano, with multimodal input), relaunch, then press "Turn on on-device AI" in a document to download the model. I tested on Chrome 158. Without it, everything still works through the cloud.
+**On-device AI (optional).** Use desktop Chrome (I tested on Chrome 158). Set both of these flags to Enabled, then relaunch Chrome:
+
+- `chrome://flags/#prompt-api-for-gemini-nano`
+- `chrome://flags/#optimization-guide-on-device-model`
+
+The model downloads on first use: open a document and press "Turn on on-device AI". kSnap sends only text to Nano. Without any of this, everything still works through the cloud.
 
 ## Run, test, deploy
 
