@@ -14,6 +14,7 @@ describe('prompts', () => {
   })
   it('filing prompt asks for the three labelled lines', () => {
     for (const w of ['Title:', 'Type:', 'Tags:']) expect(TITLE_PROMPT).toContain(w)
+    expect(TITLE_PROMPT).toContain('worksheet or homework')
   })
   it('group and search prompts carry their placeholders', () => {
     for (const w of ['{title}', '{tail}', '{head}']) expect(GROUP_PROMPT).toContain(w)

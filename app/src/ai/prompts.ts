@@ -30,6 +30,7 @@ export const TITLE_PROMPT =
   'File this document. Reply with exactly three lines:\n' +
   'Title: <short title, max 60 characters>\n' +
   'Type: <kind of document, e.g. Chemistry worksheet, Receipt, Lecture notes>\n' +
+  'Numbered printed questions with handwritten answers are a worksheet or homework (for example "Chemistry worksheet"); use "Lecture notes" only for notes without questions.\n' +
   'Tags: <3 to 5 lowercase tags, comma-separated>\n' +
   'Use only what the text supports.\n\nText:'
 

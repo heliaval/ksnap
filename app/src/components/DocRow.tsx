@@ -5,9 +5,12 @@ import type { Doc } from '@/lib/types'
 
 const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
 
-function ago(d: Date) {
-  const h = Math.round((Date.now() - d.getTime()) / 3600_000)
-  return h < 24 ? rtf.format(-Math.max(h, 1), 'hour') : rtf.format(-Math.round(h / 24), 'day')
+export function relativeTime(d: Date, now = new Date()) {
+  const m = Math.floor((now.getTime() - d.getTime()) / 60_000)
+  if (m < 1) return 'just now'
+  if (m < 60) return rtf.format(-m, 'minute')
+  if (m < 1440) return rtf.format(-Math.floor(m / 60), 'hour')
+  return rtf.format(-Math.floor(m / 1440), 'day')
 }
 
 export default function DocRow({ doc, why, below }: { doc: Doc; why?: string; below?: ReactNode }) {
@@ -27,7 +30,7 @@ export default function DocRow({ doc, why, below }: { doc: Doc; why?: string; be
         <span className="font-mono tabular-nums md:text-right">
           {doc.pageCount} {doc.pageCount === 1 ? 'page' : 'pages'}
         </span>
-        <span className="text-right">{ago(doc.updatedAt)}</span>
+        <span className="text-right">{relativeTime(doc.updatedAt)}</span>
       </span>
     </Link>
     {below && <div className="px-2 pb-3.5">{below}</div>}

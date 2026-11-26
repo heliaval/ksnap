@@ -30,6 +30,13 @@ export function LineBody({ text }: { text: string }) {
   return <>{splitMath(text).map((p, i) => (p.math ? <MathSpan key={i} value={p.value} display={p.display} /> : <span key={i}>{p.value}</span>))}</>
 }
 
+const strip = (s: string) => s.trim().replace(/[.)]$/, '').toLowerCase()
+// The gutter label is hidden when the text already begins with it (stored text is never changed).
+const repeatsLabel = (line: Line) => {
+  const l = strip(line.label)
+  return l !== '' && strip(line.text.trim().slice(0, line.label.trim().length)) === l
+}
+
 const fixLabel = (line: Line) =>
   line.fix && <WhereLabel where={line.fix}>{line.fix === 'device' ? 'Fixed on device' : 'Fixed in cloud'}</WhereLabel>
 
@@ -43,7 +50,7 @@ export default function LineView({ line, defaultEditing = false, onSave, onFix }
 
   return (
     <div className="group grid grid-cols-[3rem_minmax(0,1fr)] gap-x-3 py-1.5 md:grid-cols-[3.5rem_minmax(0,1fr)_7rem]">
-      <span className="pt-[0.2rem] text-right font-mono text-[0.8125rem] text-muted-foreground">{line.label}</span>
+      <span className="pt-[0.2rem] text-right font-mono text-[0.8125rem] text-muted-foreground">{repeatsLabel(line) ? '' : line.label}</span>
       <div className="min-w-0">
         {editing ? (
           <div className="space-y-2">

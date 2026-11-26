@@ -32,4 +32,12 @@ describe('LineView', () => {
     render(<LineView line={{ ...base, fix: 'cloud', edited: true }} />)
     expect(screen.getAllByText('Fixed in cloud').length).toBeGreaterThan(0)
   })
+  it('hides the gutter label when the text already starts with it', () => {
+    render(<LineView line={{ ...base, label: '15.', text: '15. Molecular shape of water' }} />)
+    expect(screen.getAllByText(/15\./)).toHaveLength(1)
+  })
+  it('shows a distinct label in the gutter', () => {
+    render(<LineView line={{ ...base, label: '15.', text: 'Molecular shape of water' }} />)
+    expect(screen.getByText('15.')).toBeTruthy()
+  })
 })
