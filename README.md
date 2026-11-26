@@ -38,7 +38,7 @@ The gain is workflow. You snap on the phone and the copy is waiting on the lapto
 ## Firebase services
 
 - **AI Logic**: all model access, cloud and on-device, through `firebase/ai`.
-- **App Check**: reCAPTCHA v3 in production, debug token on localhost only.
+- **App Check**: per-device debug tokens (no reCAPTCHA). On localhost the token comes from `.env.development.local`; on the hosted site each device opens `?debug=1` and registers its own.
 - **Authentication**: Google sign-in.
 - **Firestore**: documents, lines and page photos, with live sync from phone to laptop.
 - **Remote Config**: cloud model name and prompts, so a prompt change needs no redeploy.
@@ -74,7 +74,7 @@ npm test         # unit tests
 npm run build    # type-check and production build into app/dist
 ```
 
-Before you deploy, register a reCAPTCHA v3 key for your hosting domains in the Firebase console (App Check > Apps) and put it in `VITE_RECAPTCHA_V3_SITE_KEY`. Without it, App Check fails on the hosted site and every AI call from your phone is rejected.
+**App Check on the hosted site.** There is no reCAPTCHA key; each device registers a debug token. On each device (laptop, phone), open `https://ksnap-29e78.web.app/?debug=1`. A strip at the top shows the token with a Copy button. In the Firebase console go to App Check > kSnap web > Manage debug tokens > Add, and paste it. Open `?debug=0` to turn debug mode off on that device. Visitors whose device is not registered see their AI calls fail by design.
 
 The build removes `dist/fixtures`, so private sample photos in `app/public/fixtures/` never ship.
 

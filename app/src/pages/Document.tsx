@@ -9,10 +9,11 @@ import { acceptGroup, addPage, applyFix, dismissGroup, getImage, listenDoc, list
 import { repairLatex } from '@/ai/repair'
 import { deviceStatus, prepareDevice } from '@/ai/device'
 import { renderCheck } from '@/lib/latex'
+import { appCheckMessage } from '@/lib/appCheck'
 import { pendingWork, shouldRunPending } from '@/data/process'
 import type { Doc, Page } from '@/lib/types'
 
-const message = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback)
+const message = appCheckMessage
 const fail = (fallback: string) => (e: unknown) => void toast.error(message(e, fallback))
 const deviceStates = { unavailable: 'unavailable', downloadable: 'ready', downloading: 'downloading', available: 'on' } as const
 

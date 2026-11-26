@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { PlusIcon } from '@phosphor-icons/react'
 import AppHeader from '@/components/AppHeader'
+import DebugStrip from '@/components/DebugStrip'
 import DocRow from '@/components/DocRow'
 import GroupSuggestion from '@/components/GroupSuggestion'
 import SearchBar from '@/components/SearchBar'
@@ -92,6 +93,7 @@ export default function LibraryScreen({ docs, onNew, onSignOut, initialSearch = 
         {docs.length > 0 && newButton}
         {onSignOut && <Button variant="ghost" onClick={onSignOut}>Sign out</Button>}
       </AppHeader>
+      <DebugStrip />
       <main className="mx-auto max-w-6xl px-4 md:px-6">
         <h1 className="pt-10 pb-4 text-[1.5rem] font-semibold tracking-tight">Documents</h1>
         {docs.length === 0 ? (

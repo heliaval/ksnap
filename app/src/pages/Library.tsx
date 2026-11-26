@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { appCheckMessage } from '@/lib/appCheck'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import LibraryScreen from '@/screens/LibraryScreen'
@@ -40,7 +41,7 @@ export default function Library({ uid }: { uid: string }) {
   }, [uid, single])
 
   const byId = useMemo(() => new Map(docs.map((d) => [d.id, d])), [docs])
-  const fail = (e: unknown) => toast.error(e instanceof Error ? e.message : 'Something went wrong. Try again.')
+  const fail = (e: unknown) => toast.error(appCheckMessage(e, 'Something went wrong. Try again.'))
 
   return (
     <LibraryScreen

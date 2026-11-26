@@ -4,6 +4,7 @@ import { getAuth } from 'firebase/auth'
 import { initializeFirestore, persistentLocalCache } from 'firebase/firestore'
 import { getAI, GoogleAIBackend } from 'firebase/ai'
 import { fetchAndActivate, getRemoteConfig, getString } from 'firebase/remote-config'
+import { deviceDebugToken } from '@/lib/appCheck'
 import { DEFAULT_CLOUD_MODEL, READ_PROMPT, REPAIR_PROMPT, TITLE_PROMPT } from '@/ai/prompts'
 
 const REQUIRED = ['VITE_FB_API_KEY', 'VITE_FB_AUTH_DOMAIN', 'VITE_FB_PROJECT_ID', 'VITE_FB_APP_ID', 'VITE_FB_MESSAGING_SENDER_ID']
@@ -12,8 +13,8 @@ export function missingConfig(env: Record<string, string | undefined>): string[]
   return REQUIRED.filter((k) => !env[k])
 }
 
-export function shouldInitAppCheck(env: Record<string, string | undefined>, hostname: string): boolean {
-  return !!env.VITE_RECAPTCHA_V3_SITE_KEY || (hostname === 'localhost' && !!env.VITE_APPCHECK_DEBUG_TOKEN)
+export function shouldInitAppCheck(env: Record<string, string | undefined>, hostname: string, deviceToken: string | null = null): boolean {
+  return !!env.VITE_RECAPTCHA_V3_SITE_KEY || !!deviceToken || (hostname === 'localhost' && !!env.VITE_APPCHECK_DEBUG_TOKEN)
 }
 
 /** Without a site key (localhost debug only) reCAPTCHA would log a sitekey error, so a debug-only provider stands in. */
@@ -22,6 +23,7 @@ export const appCheckProviderKind = (env: Record<string, string | undefined>): '
 const env = import.meta.env as Record<string, string | undefined>
 // The debug token exists only in dev (app/.env.development.local); `import.meta.env.DEV` is false in a build, so the read is dead code there.
 const debugToken = import.meta.env.DEV ? env.VITE_APPCHECK_DEBUG_TOKEN : undefined
+const deviceToken = location.hostname === 'localhost' ? null : deviceDebugToken(location.search, localStorage)
 const configured = missingConfig(env).length === 0
 
 // With no config, nothing initializes and these exports stay undefined; App renders SetupMessage and never touches them.
@@ -36,10 +38,9 @@ export const app = configured
     })
   : (undefined as never)
 
-if (configured && shouldInitAppCheck({ ...env, VITE_APPCHECK_DEBUG_TOKEN: debugToken }, location.hostname)) {
-  if (location.hostname === 'localhost' && debugToken) {
-    ;(self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN: string }).FIREBASE_APPCHECK_DEBUG_TOKEN = debugToken
-  }
+if (configured && shouldInitAppCheck({ ...env, VITE_APPCHECK_DEBUG_TOKEN: debugToken }, location.hostname, deviceToken)) {
+  const token = deviceToken ?? (location.hostname === 'localhost' ? debugToken : undefined)
+  if (token) (self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN: string }).FIREBASE_APPCHECK_DEBUG_TOKEN = token
   initializeAppCheck(app, { provider: appCheckProviderKind(env) === 'recaptcha' ? new ReCaptchaV3Provider(env.VITE_RECAPTCHA_V3_SITE_KEY!) : new CustomProvider({ getToken: () => Promise.reject(new Error('App Check debug mode only')) }), isTokenAutoRefreshEnabled: true })
 }
 

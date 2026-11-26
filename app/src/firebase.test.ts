@@ -13,6 +13,7 @@ describe('shouldInitAppCheck', () => {
   it('runs with a site key', () => expect(shouldInitAppCheck({ VITE_RECAPTCHA_V3_SITE_KEY: 'k' }, 'example.com')).toBe(true))
   it('runs on localhost with only a debug token', () => expect(shouldInitAppCheck({ VITE_APPCHECK_DEBUG_TOKEN: 't' }, 'localhost')).toBe(true))
   it('skips off localhost with only a debug token', () => expect(shouldInitAppCheck({ VITE_APPCHECK_DEBUG_TOKEN: 't' }, 'example.com')).toBe(false))
+  it('runs off localhost with a device token', () => expect(shouldInitAppCheck({}, 'example.com', 'tok')).toBe(true))
   it('skips with neither', () => expect(shouldInitAppCheck({}, 'localhost')).toBe(false))
 })
 
