@@ -17,7 +17,7 @@ export default function AddPage({ mode, onFile, onReject, className }: { mode: '
       <input
         ref={input}
         type="file"
-        accept="image/jpeg,image/png"
+        accept={mode === 'camera' ? 'image/*' : 'image/jpeg,image/png'}
         capture={mode === 'camera' ? 'environment' : undefined}
         className="sr-only"
         tabIndex={-1}

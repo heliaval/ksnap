@@ -11,13 +11,13 @@ export default function DeviceControl({ state, progress = 0, onTurnOn }: { state
       {state === 'unavailable' && (
         <>
           <CloudIcon className="size-4 shrink-0 text-muted-foreground" />
-          <p className="min-w-[14rem] flex-1 basis-64 text-muted-foreground">On-device AI is not available in this browser. Reading, titles and LaTeX fixes run in the cloud.</p>
+          <p className="min-w-[14rem] flex-1 basis-64 text-muted-foreground">On-device AI is not available in this browser. Filing, grouping, search and LaTeX fixes run in the cloud.</p>
         </>
       )}
       {state === 'ready' && (
         <>
           <CpuIcon className="size-4 shrink-0 text-muted-foreground" />
-          <p className="min-w-[14rem] flex-1 basis-64 text-muted-foreground">On-device AI is off. It fixes LaTeX and writes titles on this laptop, after a one-time download.</p>
+          <p className="min-w-[14rem] flex-1 basis-64 text-muted-foreground">On-device AI is off. Turn it on to file documents, suggest page groups, search and fix LaTeX on this laptop, after a one-time download.</p>
           <Button onClick={onTurnOn}>Turn on on-device AI</Button>
         </>
       )}
@@ -30,7 +30,7 @@ export default function DeviceControl({ state, progress = 0, onTurnOn }: { state
       {state === 'on' && (
         <>
           <WhereLabel where="device">On-device AI is on</WhereLabel>
-          <p className="min-w-[14rem] flex-1 basis-64 text-muted-foreground">LaTeX fixes and titles run on this laptop.</p>
+          <p className="min-w-[14rem] flex-1 basis-64 text-muted-foreground">Filing, grouping, search and LaTeX fixes run on this laptop.</p>
         </>
       )}
     </div>

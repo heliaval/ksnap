@@ -1,0 +1,134 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router'
+import { toast } from 'sonner'
+import AppHeader from '@/components/AppHeader'
+import type { DeviceState } from '@/components/DeviceControl'
+import { Button } from '@/components/ui/button'
+import DocumentScreen from '@/screens/DocumentScreen'
+import { acceptGroup, addPage, applyFix, dismissGroup, getImage, listenDoc, listenPages, retryPage, setTitle, updateLine } from '@/data/docs'
+import { repairLatex } from '@/ai/repair'
+import { deviceStatus, prepareDevice } from '@/ai/device'
+import { renderCheck } from '@/lib/latex'
+import type { Doc, Page } from '@/lib/types'
+
+const message = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback)
+const fail = (fallback: string) => (e: unknown) => void toast.error(message(e, fallback))
+const deviceStates = { unavailable: 'unavailable', downloadable: 'ready', downloading: 'downloading', available: 'on' } as const
+
+export default function Document({ uid, docId }: { uid: string; docId: string }) {
+  const navigate = useNavigate()
+  const [doc, setDoc] = useState<Doc | null | undefined>()
+  const [pages, setPages] = useState<Page[]>([])
+  const [photos, setPhotos] = useState<Record<string, string>>({})
+  const [arriveId, setArriveId] = useState<string>()
+  const [device, setDevice] = useState<DeviceState>('unavailable')
+  const [progress, setProgress] = useState(0)
+  const [pending, setPending] = useState(false)
+  const seen = useRef<Record<string, Page['status']>>({})
+  const asked = useRef(new Set<string>())
+  const alive = useRef(true)
+  useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
+
+  useEffect(() => listenDoc(uid, docId, setDoc), [uid, docId])
+  useEffect(() => {
+    seen.current = {}
+    asked.current = new Set()
+    return listenPages(uid, docId, (next) => {
+      // A page that was reading and is now done arrives with animation; pages present at first load do not.
+      const first = Object.keys(seen.current).length === 0
+      for (const p of next) {
+        if (!first && seen.current[p.id] === 'reading' && p.status === 'done') setArriveId(p.id)
+        seen.current[p.id] = p.status
+      }
+      setPages(next)
+    })
+  }, [uid, docId])
+  useEffect(() => {
+    if (!arriveId) return
+    const t = setTimeout(() => setArriveId(undefined), 2500)
+    return () => clearTimeout(t)
+  }, [arriveId])
+
+  // Photos load once per page, as the page appears; error pages with no stored photo stay as a placeholder.
+  useEffect(() => {
+    for (const p of pages) {
+      if (asked.current.has(p.id)) continue
+      asked.current.add(p.id)
+      getImage(uid, docId, p.id).then(
+        (jpeg) => { if (jpeg && alive.current) setPhotos((s) => ({ ...s, [p.id]: `data:image/jpeg;base64,${jpeg}` })) },
+        () => asked.current.delete(p.id),
+      )
+    }
+  }, [pages, uid, docId])
+
+  useEffect(() => { deviceStatus().then((s) => setDevice(deviceStates[s])) }, [])
+
+  const turnOn = useCallback(() => {
+    setProgress(0)
+    setDevice('downloading')
+    prepareDevice((p) => setProgress(Math.round(p <= 1 ? p * 100 : p))).then(
+      () => setDevice('on'),
+      (e) => { setDevice('ready'); toast.error(message(e, 'On-device AI did not download. Try again.')) },
+    )
+  }, [])
+
+  async function fix(pageId: string, i: number) {
+    const text = pages.find((p) => p.id === pageId)?.lines[i]?.text
+    if (text === undefined) return
+    try {
+      const check = renderCheck(text)
+      const r = await repairLatex(text, check.ok ? '' : check.error)
+      if (!r) return void toast.error('Could not fix this line. Edit it by hand.')
+      await applyFix(uid, docId, pageId, i, r.text, r.source)
+    } catch (e) {
+      toast.error(message(e, 'Could not fix this line. Edit it by hand.'))
+    }
+  }
+
+  async function group(accept: boolean, target: string) {
+    setPending(true)
+    try {
+      if (accept) {
+        await acceptGroup(uid, docId)
+        navigate(`/docs/${target}`)
+      } else await dismissGroup(uid, docId)
+    } catch (e) {
+      toast.error(message(e, 'That did not save. Try again.'))
+    } finally {
+      if (alive.current) setPending(false)
+    }
+  }
+
+  if (doc === undefined) return null
+  if (doc === null)
+    return (
+      <div className="min-h-screen">
+        <AppHeader />
+        <main className="mx-auto max-w-6xl px-4 py-16 md:px-6">
+          <h1 className="text-[1.5rem] font-semibold tracking-tight">This document is not here</h1>
+          <p className="mt-2 text-muted-foreground">It may have moved to another document, or the link is wrong.</p>
+          <Button nativeButton={false} render={<Link to="/docs" />} className="mt-6">Back to your library</Button>
+        </main>
+      </div>
+    )
+
+  const g = pages.find((p) => p.groupSuggestion)?.groupSuggestion
+  return (
+    <DocumentScreen
+      doc={doc}
+      pages={pages}
+      photos={photos}
+      device={device}
+      deviceProgress={progress}
+      arriveId={arriveId}
+      suggestion={g ? { into: g.title, pageNumber: g.pageNumber, pending, onAccept: () => void group(true, g.docId), onKeep: () => void group(false, g.docId) } : undefined}
+      onTurnOn={turnOn}
+      onTitle={(title, subject) => setTitle(uid, docId, title, subject, 'user').catch(fail('The title did not save. Try again.'))}
+      onAddFile={(f) => addPage(uid, docId, f).catch(fail('That page could not be added. Try again.'))}
+      onReject={(reason) => toast.error('File not added', { description: reason })}
+      onRetry={(id) => retryPage(uid, docId, id).catch(fail('That page could not be read again. Try again.'))}
+      onEditLine={(id, i, t) => updateLine(uid, docId, id, i, t).catch(fail('That edit did not save. Try again.'))}
+      onFixLine={(id, i) => void fix(id, i)}
+    />
+  )
+}

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import katex from 'katex'
 import { PencilSimpleIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
@@ -36,6 +36,8 @@ const fixLabel = (line: Line) =>
 export default function LineView({ line, defaultEditing = false, onSave, onFix }: { line: Line; defaultEditing?: boolean; onSave?: (text: string) => void; onFix?: () => void }) {
   const [editing, setEditing] = useState(defaultEditing)
   const [draft, setDraft] = useState(line.text)
+  // A line changed from another device shows its new text the next time editing starts.
+  useEffect(() => { if (!editing) setDraft(line.text) }, [line.text, editing])
   const check = line.render === 'failed' ? renderCheck(line.text) : null
   const printed = line.kind === 'printed'
 
