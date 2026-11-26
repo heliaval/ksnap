@@ -45,7 +45,7 @@ export default function DocumentScreen(p: DocumentScreenProps) {
   const save = () => { dirty.current = false; if (title !== doc.title || subject !== doc.subject) p.onTitle?.(title, subject) }
   const enter = (e: React.KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Enter') e.currentTarget.blur() }
   return (
-    <div className="min-h-screen pb-24">
+    <div className="min-h-screen pb-24 print:min-h-0 print:pb-0">
       <AppHeader back={{ to: '/docs', label: 'Library' }}>
         <Button variant="ghost" onClick={() => setPreview((v) => !v)} aria-pressed={preview}>
           {preview ? <XIcon data-icon="inline-start" /> : <EyeIcon data-icon="inline-start" />}
@@ -57,7 +57,7 @@ export default function DocumentScreen(p: DocumentScreenProps) {
         </Button>
       </AppHeader>
 
-      <PrintView doc={doc} pages={p.pages} className={cn('mx-auto', preview ? 'my-8 max-w-[44rem] border border-border bg-card px-6 py-10 md:px-16 md:py-14' : 'hidden print:block')} />
+      <PrintView doc={doc} pages={p.pages} className={cn('mx-auto', preview ? 'my-8 max-w-[44rem] border border-border bg-card px-6 py-10 md:px-16 md:py-14 print:m-0 print:max-w-none print:border-0 print:bg-transparent print:p-0 print:shadow-none' : 'hidden print:block')} />
 
       <main data-print="hide" className={cn('mx-auto max-w-6xl px-4 md:px-6', preview ? 'hidden' : 'print:hidden')}>
         <div className="pt-8 pb-6">

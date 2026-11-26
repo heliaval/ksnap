@@ -48,6 +48,14 @@ describe('print', () => {
     expect(container.querySelector('img')?.closest('[data-print="hide"]')).toBeTruthy()
     expect(container.querySelector('[role="group"][aria-label="Suggested grouping"]')?.closest('[data-print="hide"]')).toBeTruthy()
   })
+  it('resets min-height and the preview card in print', () => {
+    const { container } = show()
+    expect(container.firstElementChild?.className).toContain('print:min-h-0')
+    expect(container.firstElementChild?.className).toContain('print:pb-0')
+    fireEvent.click(screen.getByRole('button', { name: 'Preview print' }))
+    const card = container.querySelector('[class*="44rem"]')
+    for (const c of ['print:border-0', 'print:bg-transparent', 'print:p-0', 'print:shadow-none']) expect(card?.className).toContain(c)
+  })
   it('print view omits where-it-ran labels', () => {
     const { container } = show()
     const article = container.querySelector('article')!
