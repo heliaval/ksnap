@@ -8,7 +8,7 @@ import type { Doc, Line, Page } from '@/lib/types'
 export const MAX_LINES = 400 // firestore.rules limit on pages.lines
 
 type Source = 'device' | 'cloud'
-type TitleNext = { title: string; subject: string; tags?: string[] }
+type TitleNext = { title: string; subject: string; tags?: string[]; searchText?: string }
 
 export async function processPage(
   deps: { read: typeof readPage; repair: typeof repairLatex; savePage: (patch: Partial<Page>) => Promise<void> },
@@ -36,18 +36,29 @@ export function titlePatch(current: Doc, next: TitleNext, source: Source | 'user
   return { ...next, titleSource: source, ...(source === 'user' ? { titleUserSet: true } : {}) }
 }
 
+/** First 600 characters of every line, so search can see totals and other page text. */
+export const searchTextOf = (pages: Page[]): string => pages.flatMap((p) => p.lines.map((l) => l.text)).join(' ').slice(0, 600)
+
+/** What the viewing device still has to do: file a finished, untitled document; check a lone page for a group. */
+export function pendingWork(doc: Doc, pages: Page[]): { file: boolean; group: boolean } {
+  const done = pages.length > 0 && pages.every((p) => p.status === 'done')
+  return {
+    file: done && doc.titleSource === null && !doc.titleUserSet,
+    group: pages.length === 1 && pages[0].status === 'done' && !pages[0].groupSuggestion && !pages[0].groupChecked,
+  }
+}
+
+/** `save` must go through the setTitle transaction, which re-checks titleUserSet on fresh data. */
 export async function fileIfReady(deps: {
   doc: Doc
   pages: Page[]
   fileDoc: typeof fileDocAi
-  save: (patch: NonNullable<ReturnType<typeof titlePatch>>) => Promise<void>
+  save: (next: Required<TitleNext>, source: Source) => Promise<void>
 }): Promise<void> {
   const { doc, pages } = deps
   if (doc.titleUserSet || !pages.length || pages.some((p) => p.status !== 'done')) return
   const r = await deps.fileDoc(pages.flatMap((p) => p.lines)).catch(() => null) // no usable title: keep the existing one
-  if (!r) return
-  const patch = titlePatch(doc, { title: r.title, subject: r.subject, tags: r.tags }, r.source)
-  if (patch) await deps.save(patch)
+  if (r) await deps.save({ title: r.title, subject: r.subject, tags: r.tags, searchText: searchTextOf(pages) }, r.source)
 }
 
 export async function pickGroup(
@@ -79,9 +90,9 @@ export async function suggestGroup(uid: string, docId: string): Promise<void> {
   )
   const candidates = found.filter((c) => c !== null)
   const hit = await pickGroup(candidates, text(page.data().lines).slice(0, 300), continuesDoc)
-  if (!hit) return
+  if (!hit) return void (await updateDoc(page.ref, { groupChecked: true })) // checked: dismiss or no match must not loop
   const pageNumber = candidates.find((c) => c.docId === hit.docId)!.pageNumber
-  await updateDoc(page.ref, { groupSuggestion: { ...hit, pageNumber } })
+  await updateDoc(page.ref, { groupSuggestion: { ...hit, pageNumber }, groupChecked: true })
 }
 
 async function suggestedPage(uid: string, docId: string) {

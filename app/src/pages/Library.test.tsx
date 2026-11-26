@@ -32,6 +32,13 @@ beforeEach(() => { state.docs = []; state.pages = {}; state.unsub = vi.fn(); vi.
 afterEach(cleanup)
 
 describe('docSummary', () => {
+  it('carries the receipt total from the saved search text', () => {
+    const s = docSummary({ ...mk('a', 'Greenway Market receipt'), searchText: 'Greenway Market Total $47.30 Thank you' })
+    expect(s).toContain('Greenway Market receipt | Receipt | food | 2026-11-22 | Greenway Market Total $47.30')
+  })
+  it('caps the text snippet at 200 characters', () => {
+    expect(docSummary({ ...mk('a', 'T'), searchText: 'x'.repeat(500) }).split(' | ')[4].length).toBe(200)
+  })
   it('carries title, type, tags and the ISO date', () => {
     const s = docSummary(mk('a', 'Greenway Market receipt'))
     expect(s).toContain('Greenway Market receipt')

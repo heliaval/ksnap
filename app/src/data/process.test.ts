@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ReadParseError } from '@/lib/lines'
 import type { Doc, Line, Page } from '@/lib/types'
-import { acceptPlan, nextIndex, fileIfReady, pickGroup, processPage, titlePatch } from './process'
+import { acceptPlan, nextIndex, fileIfReady, pendingWork, pickGroup, processPage, searchTextOf, titlePatch } from './process'
 
 const line = (text: string, render: Line['render'] = 'ok'): Line => ({ label: 'Q1', kind: 'printed', text, render, fix: null, edited: false })
 const read = (lines: Line[]) => vi.fn(async () => ({ lines, ms: 12, model: 'm' })) as never
@@ -61,7 +61,8 @@ describe('fileIfReady', () => {
     const save = vi.fn(async () => {})
     await fileIfReady({ doc: doc(), pages: [page('done'), page('done')], fileDoc, save })
     expect(fileDoc).toHaveBeenCalledWith([line('hi'), line('hi')])
-    expect(save).toHaveBeenCalledWith({ title: 'T', subject: 'S', tags: ['a'], titleSource: 'cloud' })
+    // The caller saves through the setTitle transaction, which re-checks titleUserSet on fresh data.
+    expect(save).toHaveBeenCalledWith({ title: 'T', subject: 'S', tags: ['a'], searchText: 'hi hi' }, 'cloud')
   })
   it('keeps the existing title when filing throws', async () => {
     const save = vi.fn(async () => {})
@@ -113,5 +114,33 @@ describe('acceptPlan', () => {
   })
   it('is stale when the target page count changed since the index query', () => {
     expect(acceptPlan({ pageCount: 1 }, { pageCount: 4 }, seen)).toEqual({ action: 'stale' })
+  })
+})
+
+describe('searchTextOf', () => {
+  it('joins every line text with spaces and caps at 600 characters', () => {
+    const p = { ...page('done'), lines: [line('Total'), line('$42.10')] }
+    expect(searchTextOf([p])).toBe('Total $42.10')
+    expect(searchTextOf([{ ...p, lines: [line('x'.repeat(900))] }]).length).toBe(600)
+  })
+})
+
+describe('pendingWork', () => {
+  const done = (over: Partial<Page> = {}) => ({ ...page('done'), ...over })
+  it('files when all pages are done and no title was set', () => {
+    expect(pendingWork(doc({ titleSource: null }), [done(), done()])).toEqual({ file: true, group: false })
+  })
+  it('does not file once titled, user-titled, or while a page is reading', () => {
+    expect(pendingWork(doc({ titleSource: 'cloud' }), [done()]).file).toBe(false)
+    expect(pendingWork(doc({ titleSource: null, titleUserSet: true }), [done()]).file).toBe(false)
+    expect(pendingWork(doc({ titleSource: null }), [done(), page('reading')]).file).toBe(false)
+    expect(pendingWork(doc({ titleSource: null }), []).file).toBe(false)
+  })
+  it('groups one done, unchecked page without a suggestion', () => {
+    expect(pendingWork(doc({ titleSource: 'cloud' }), [done()]).group).toBe(true)
+    expect(pendingWork(doc(), [done({ groupChecked: true })]).group).toBe(false)
+    expect(pendingWork(doc(), [done({ groupSuggestion: { docId: 'x', title: 'X', pageNumber: 2, source: 'cloud' } })]).group).toBe(false)
+    expect(pendingWork(doc(), [done(), done()]).group).toBe(false)
+    expect(pendingWork(doc(), [page('reading')]).group).toBe(false)
   })
 })

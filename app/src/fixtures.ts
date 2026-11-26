@@ -77,26 +77,26 @@ const [chem, math, receipt] = docs
 const reading = { status: 'reading', model: null, readMs: null, groupSuggestion: null } as const
 
 export const scenarios: Record<string, Scenario> = {
-  done: { doc: chem, pages: [page('p1', 1, chemLines)], photos: { p1: '/fixtures/chem.jpg' } },
+  done: { doc: chem, pages: [page('p1', 0, chemLines)], photos: { p1: '/fixtures/chem.jpg' } },
   states: {
     doc: { ...chem, pageCount: 3 },
     pages: [
-      page('p1', 1, chemLines),
-      page('p2', 2, [], reading),
-      page('p3', 3, [], { status: 'error', error: 'The reading service did not respond. Check the connection and try again.', model: null, readMs: null }),
+      page('p1', 0, chemLines),
+      page('p2', 1, [], reading),
+      page('p3', 2, [], { status: 'error', error: 'The reading service did not respond. Check the connection and try again.', model: null, readMs: null }),
     ],
     photos: { p1: '/fixtures/chem.jpg' },
     arrival: chemLines.slice(4, 9),
   },
   capture: {
     doc: { ...chem, pageCount: 2 },
-    pages: [page('p1', 1, chemLines), page('p2', 2, [], reading)],
+    pages: [page('p1', 0, chemLines), page('p2', 1, [], reading)],
     photos: { p1: '/fixtures/chem.jpg' },
     arrival: chemLines.slice(8, 13),
   },
-  math: { doc: math, pages: [page('p1', 1, mathLines)], photos: { p1: '/fixtures/IMG_9212.jpg' }, editing: { page: 0, line: 6 } },
-  group: { doc: newDoc, pages: [page('p1', 1, chemLines.slice(4, 9))], photos: { p1: '/fixtures/chem.jpg' } },
-  receipt: { doc: receipt, pages: [page('p1', 1, receiptLines, { model: 'cloud' })], photos: {} },
+  math: { doc: math, pages: [page('p1', 0, mathLines)], photos: { p1: '/fixtures/IMG_9212.jpg' }, editing: { page: 0, line: 6 } },
+  group: { doc: newDoc, pages: [page('p1', 0, chemLines.slice(4, 9))], photos: { p1: '/fixtures/chem.jpg' } },
+  receipt: { doc: receipt, pages: [page('p1', 0, receiptLines, { model: 'cloud' })], photos: {} },
 }
 
 export const scenarioForDoc = (id: string) => (id === 'math' ? 'math' : id === 'receipt' ? 'receipt' : 'done')

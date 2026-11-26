@@ -20,6 +20,8 @@ export function shouldInitAppCheck(env: Record<string, string | undefined>, host
 export const appCheckProviderKind = (env: Record<string, string | undefined>): 'recaptcha' | 'debug' => (env.VITE_RECAPTCHA_V3_SITE_KEY ? 'recaptcha' : 'debug')
 
 const env = import.meta.env as Record<string, string | undefined>
+// The debug token exists only in dev (app/.env.development.local); `import.meta.env.DEV` is false in a build, so the read is dead code there.
+const debugToken = import.meta.env.DEV ? env.VITE_APPCHECK_DEBUG_TOKEN : undefined
 const configured = missingConfig(env).length === 0
 
 // With no config, nothing initializes and these exports stay undefined; App renders SetupMessage and never touches them.
@@ -34,9 +36,9 @@ export const app = configured
     })
   : (undefined as never)
 
-if (configured && shouldInitAppCheck(env, location.hostname)) {
-  if (location.hostname === 'localhost' && env.VITE_APPCHECK_DEBUG_TOKEN) {
-    ;(self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN: string }).FIREBASE_APPCHECK_DEBUG_TOKEN = env.VITE_APPCHECK_DEBUG_TOKEN
+if (configured && shouldInitAppCheck({ ...env, VITE_APPCHECK_DEBUG_TOKEN: debugToken }, location.hostname)) {
+  if (location.hostname === 'localhost' && debugToken) {
+    ;(self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN: string }).FIREBASE_APPCHECK_DEBUG_TOKEN = debugToken
   }
   initializeAppCheck(app, { provider: appCheckProviderKind(env) === 'recaptcha' ? new ReCaptchaV3Provider(env.VITE_RECAPTCHA_V3_SITE_KEY!) : new CustomProvider({ getToken: () => Promise.reject(new Error('App Check debug mode only')) }), isTokenAutoRefreshEnabled: true })
 }

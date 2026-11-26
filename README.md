@@ -54,9 +54,9 @@ npm install
 cp .env.example .env.local   # fill in the values from your Firebase web app
 ```
 
-`.env.example` lists the variables: `VITE_FB_API_KEY`, `VITE_FB_AUTH_DOMAIN`, `VITE_FB_PROJECT_ID`, `VITE_FB_APP_ID`, `VITE_FB_MESSAGING_SENDER_ID`, `VITE_RECAPTCHA_V3_SITE_KEY`, and `VITE_APPCHECK_DEBUG_TOKEN`.
+`.env.example` lists the variables: `VITE_FB_API_KEY`, `VITE_FB_AUTH_DOMAIN`, `VITE_FB_PROJECT_ID`, `VITE_FB_APP_ID`, `VITE_FB_MESSAGING_SENDER_ID`, and `VITE_RECAPTCHA_V3_SITE_KEY`. `VITE_APPCHECK_DEBUG_TOKEN` is dev only and lives in `.env.development.local`.
 
-**App Check on localhost.** Run the app once, copy the debug token it prints in the browser console, register it under App Check > Apps > Manage debug tokens, and put it in `VITE_APPCHECK_DEBUG_TOKEN`. Never commit it. The debug provider only activates on `localhost`.
+**App Check on localhost.** Run the app once, copy the debug token it prints in the browser console, register it under App Check > Apps > Manage debug tokens, and put it in `VITE_APPCHECK_DEBUG_TOKEN` inside `app/.env.development.local` (not `.env.local`). Vite does not load that file for `npm run build`, so the token can never reach the hosted bundle. Never commit it. The debug provider only activates on `localhost`.
 
 **On-device AI (optional).** Use desktop Chrome (I tested on Chrome 158). Set both of these flags to Enabled, then relaunch Chrome:
 
@@ -73,6 +73,10 @@ npm run dev      # local dev server
 npm test         # unit tests
 npm run build    # type-check and production build into app/dist
 ```
+
+Before you deploy, register a reCAPTCHA v3 key for your hosting domains in the Firebase console (App Check > Apps) and put it in `VITE_RECAPTCHA_V3_SITE_KEY`. Without it, App Check fails on the hosted site and every AI call from your phone is rejected.
+
+The build removes `dist/fixtures`, so private sample photos in `app/public/fixtures/` never ship.
 
 Deploy (log in once with `npx firebase-tools login`):
 

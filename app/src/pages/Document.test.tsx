@@ -17,19 +17,20 @@ vi.mock('@/data/docs', () => ({
   setTitle: vi.fn(async () => {}),
   acceptGroup: vi.fn(async () => {}),
   dismissGroup: vi.fn(async () => {}),
+  runPending: vi.fn(async () => {}),
 }))
 vi.mock('@/ai/repair', () => ({ repairLatex: vi.fn() }))
 vi.mock('@/ai/device', () => ({ deviceStatus: vi.fn(async () => 'downloadable'), prepareDevice: vi.fn(async () => {}) }))
 
 import DocumentPage from './Document'
-import { acceptGroup, addPage, applyFix, getImage, retryPage, setTitle, updateLine } from '@/data/docs'
+import { acceptGroup, addPage, applyFix, getImage, retryPage, runPending, setTitle, updateLine } from '@/data/docs'
 import { repairLatex } from '@/ai/repair'
 import { prepareDevice } from '@/ai/device'
 
 const broken = '$\\frac{1}{2$'
 const doc: Doc = { id: 'd1', title: 'Chemistry notes', subject: 'Notes', titleUserSet: false, titleSource: 'device', pageCount: 1, tags: [], updatedAt: new Date() }
 const page = (over: Partial<Page> = {}): Page => ({
-  id: 'p1', index: 1, status: 'done', error: null, model: 'cloud', readMs: 2000, groupSuggestion: null,
+  id: 'p1', index: 0, status: 'done', error: null, model: 'cloud', readMs: 2000, groupSuggestion: null,
   lines: [{ label: '1', kind: 'handwritten', text: broken, render: 'failed', fix: null, edited: false }], ...over,
 })
 const show = () => render(
@@ -124,5 +125,21 @@ describe('Document page', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Turn on on-device AI' }))
     expect(prepareDevice).toHaveBeenCalled()
     await waitFor(() => expect(screen.getByText('On-device AI is on')).toBeTruthy())
+  })
+})
+
+describe('pending work on the viewing device', () => {
+  it('files an untitled finished document when Nano is on here', async () => {
+    const { deviceStatus } = await import('@/ai/device')
+    vi.mocked(deviceStatus).mockResolvedValueOnce('available')
+    state.doc = { ...doc, titleSource: null }
+    show()
+    await waitFor(() => expect(runPending).toHaveBeenCalledWith('u1', 'd1'))
+  })
+  it('does nothing without on-device AI or when nothing is pending', async () => {
+    state.doc = { ...doc, titleSource: null }
+    show()
+    await new Promise((r) => setTimeout(r, 30))
+    expect(runPending).not.toHaveBeenCalled()
   })
 })

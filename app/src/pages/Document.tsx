@@ -5,10 +5,11 @@ import AppHeader from '@/components/AppHeader'
 import type { DeviceState } from '@/components/DeviceControl'
 import { Button } from '@/components/ui/button'
 import DocumentScreen from '@/screens/DocumentScreen'
-import { acceptGroup, addPage, applyFix, dismissGroup, getImage, listenDoc, listenPages, retryPage, setTitle, updateLine } from '@/data/docs'
+import { acceptGroup, addPage, applyFix, dismissGroup, getImage, listenDoc, listenPages, retryPage, runPending, setTitle, updateLine } from '@/data/docs'
 import { repairLatex } from '@/ai/repair'
 import { deviceStatus, prepareDevice } from '@/ai/device'
 import { renderCheck } from '@/lib/latex'
+import { pendingWork } from '@/data/process'
 import type { Doc, Page } from '@/lib/types'
 
 const message = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback)
@@ -61,6 +62,13 @@ export default function Document({ uid, docId }: { uid: string; docId: string })
       )
     }
   }, [pages, uid, docId])
+
+  // Filing and grouping run here, on the device that views the document, so phone snaps get filed by the laptop's Nano.
+  useEffect(() => {
+    if (!doc || device !== 'on') return
+    const work = pendingWork(doc, pages)
+    if (work.file || work.group) void runPending(uid, docId)
+  }, [doc, pages, device, uid, docId])
 
   useEffect(() => { deviceStatus().then((s) => setDevice(deviceStates[s])) }, [])
 
@@ -125,7 +133,7 @@ export default function Document({ uid, docId }: { uid: string; docId: string })
       device={device}
       deviceProgress={progress}
       arriveId={arriveId}
-      suggestion={g ? { into: g.title, pageNumber: g.pageNumber, pending, onAccept: () => void group(true, g.docId), onKeep: () => void group(false, g.docId) } : undefined}
+      suggestion={g ? { into: g.title, pageNumber: g.pageNumber, source: g.source, pending, onAccept: () => void group(true, g.docId), onKeep: () => void group(false, g.docId) } : undefined}
       onTurnOn={turnOn}
       onTitle={(title, subject) => setTitle(uid, docId, title, subject, 'user').catch(fail('The title did not save. Try again.'))}
       onAddFile={(f) => addPage(uid, docId, f).catch(fail('That page could not be added. Try again.'))}

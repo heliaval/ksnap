@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import { ImageIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { readIsStale } from '@/lib/stale'
 import type { Page } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import LineView from './LineView'
@@ -35,10 +36,17 @@ export default function PageBlock({
 }) {
   const [showPhoto, setShowPhoto] = useState(false)
   const still = useReducedMotion()
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    if (page.status !== 'reading') return
+    const t = setInterval(() => setNow(Date.now()), 15000)
+    return () => clearInterval(t)
+  }, [page.status])
+  const stuck = readIsStale(page, now)
   return (
-    <section id={page.id} aria-label={`Page ${page.index}`} className="scroll-mt-4 border-t border-border py-6 md:grid md:grid-cols-12 md:gap-x-10">
+    <section id={page.id} aria-label={`Page ${page.index + 1}`} className="scroll-mt-4 border-t border-border py-6 md:grid md:grid-cols-12 md:gap-x-10">
       <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 md:col-span-12 md:mb-5">
-        <h2 className="text-[1.125rem] font-medium">Page <span className="font-mono">{page.index}</span></h2>
+        <h2 className="text-[1.125rem] font-medium">Page <span className="font-mono">{page.index + 1}</span></h2>
         <motion.span key={page.status} initial={still ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} className="flex items-center gap-2 text-[0.8125rem] text-muted-foreground">
           {page.status === 'reading' && 'Reading'}
           {page.status === 'error' && <span className="text-destructive">Could not read</span>}
@@ -61,11 +69,17 @@ export default function PageBlock({
 
       <div className={cn('md:col-span-5 md:block', showPhoto ? 'mb-4 block' : 'hidden')}>
         <div className="md:sticky md:top-4">
-          <Photo src={photo} alt={`Photo of page ${page.index}`} />
+          <Photo src={photo} alt={`Photo of page ${page.index + 1}`} />
         </div>
       </div>
 
       <div className="md:col-span-7" aria-busy={page.status === 'reading'}>
+        {stuck && (
+          <div role="alert" className="mb-4 space-y-3 rounded-[6px] border border-border bg-card p-4">
+            <p className="text-[0.9375rem]">This is taking longer than it should. The phone may have gone to sleep.</p>
+            <Button variant="outline" onClick={onRetry}>Retry</Button>
+          </div>
+        )}
         {page.status === 'reading' && (
           <div className="space-y-3 py-1" aria-label="Reading this page">
             {widths.map((w, i) => (

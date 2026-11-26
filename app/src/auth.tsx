@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut as fbSignOut, type User } from 'firebase/auth'
+import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut as fbSignOut, type User } from 'firebase/auth'
 import { auth } from '@/firebase'
 
 /** undefined while Firebase restores the session, null when signed out. */
@@ -9,13 +9,7 @@ export function useUser(): User | null | undefined {
   return user
 }
 
-const isMobile = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
-
-/** Popup on desktop, redirect on phones where popups are blocked; the redirect result arrives through onAuthStateChanged. */
-export async function signIn(): Promise<void> {
-  const provider = new GoogleAuthProvider()
-  if (isMobile()) await signInWithRedirect(auth, provider)
-  else await signInWithPopup(auth, provider)
-}
+/** Popup everywhere: redirect sign-in loses its result on iPhone Safari when the auth domain differs from the host. */
+export const signIn = async (): Promise<void> => void (await signInWithPopup(auth, new GoogleAuthProvider()))
 
 export const signOut = () => fbSignOut(auth)

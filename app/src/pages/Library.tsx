@@ -10,15 +10,15 @@ import type { Doc } from '@/lib/types'
 
 const isoDay = (d: Date) => d.toLocaleDateString('en-CA')
 
-/** What the model sees per document. Page text loads per page, so summaries use title, type, tags and date only. */
+/** What the model sees per document: title, type, tags, date and the start of the saved page text (totals included). */
 export function docSummary(d: Doc): string {
-  return `${d.title || 'Untitled'}. Type: ${d.subject || 'unknown'}. Tags: ${d.tags.join(', ') || 'none'}. Date: ${isoDay(d.updatedAt)}.`
+  return [d.title || 'Untitled', d.subject || 'unknown', d.tags.join(', ') || 'none', isoDay(d.updatedAt), (d.searchText ?? '').slice(0, 200)].join(' | ')
 }
 
 export default function Library({ uid }: { uid: string }) {
   const navigate = useNavigate()
   const [docs, setDocs] = useState<Doc[]>([])
-  const [suggestions, setSuggestions] = useState<Record<string, { into: string; pageNumber: number }>>({})
+  const [suggestions, setSuggestions] = useState<Record<string, { into: string; pageNumber: number; source: 'device' | 'cloud' }>>({})
 
   useEffect(() => listenDocs(uid, setDocs), [uid])
   useEffect(() => { deviceStatus().then((s) => { if (s === 'available') void warmUp() }).catch(() => {}) }, [uid])
@@ -32,7 +32,7 @@ export default function Library({ uid }: { uid: string }) {
         setSuggestions((s) => {
           if (!g && !s[id]) return s
           const { [id]: _, ...rest } = s
-          return g ? { ...rest, [id]: { into: g.title, pageNumber: g.pageNumber } } : rest
+          return g ? { ...rest, [id]: { into: g.title, pageNumber: g.pageNumber, source: g.source } } : rest
         })
       }),
     )
@@ -50,7 +50,7 @@ export default function Library({ uid }: { uid: string }) {
       onNew={() => createDoc(uid).then((id) => navigate(`/docs/${id}`), fail)}
       onGroup={(id, accept) => (accept ? acceptGroup : dismissGroup)(uid, id)}
       runSearch={async (q) => {
-        const found = keywordCandidates(docs, {}, q) // ponytail: page text is not loaded, so keywords match title, type and tags only
+        const found = keywordCandidates(docs, Object.fromEntries(docs.map((d) => [d.id, d.searchText ?? ''])), q)
         const r = await searchDocs(q, isoDay(new Date()), found.map((d) => ({ id: d.id, summary: docSummary(d) })))
         return { hits: r.ids.flatMap((id) => (byId.has(id) ? [{ id }] : [])), source: r.source }
       }}

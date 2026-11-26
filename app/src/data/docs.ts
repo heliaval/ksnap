@@ -6,10 +6,11 @@ import { db } from '@/firebase'
 import { fileDoc } from '@/ai/library'
 import { readPage } from '@/ai/read'
 import { repairLatex } from '@/ai/repair'
+import { deviceStatus } from '@/ai/device'
 import { downscaleToJpeg } from '@/lib/image'
 import { renderCheck } from '@/lib/latex'
 import type { Doc, Line, Page } from '@/lib/types'
-import { fileIfReady, nextIndex, processPage, seenPages, suggestGroup, titlePatch } from './process'
+import { fileIfReady, nextIndex, pendingWork, processPage, seenPages, suggestGroup, titlePatch } from './process'
 
 export { acceptGroup, dismissGroup, titlePatch } from './process'
 
@@ -33,7 +34,7 @@ const pageRef = (uid: string, docId: string, pageId: string) => fdoc(pagesOf(uid
 const imageRef = (uid: string, docId: string, pageId: string) => fdoc(docRef(uid, docId), 'images', pageId)
 
 const toDoc = (id: string, d: DocumentData): Doc => ({ ...(d as Doc), id, updatedAt: d.updatedAt?.toDate?.() ?? new Date() })
-const toPage = (id: string, d: DocumentData): Page => ({ ...({ error: null, model: null, readMs: null, groupSuggestion: null, lines: [] } as Partial<Page>), ...d, id }) as Page
+const toPage = (id: string, d: DocumentData): Page => ({ ...({ error: null, model: null, readMs: null, groupSuggestion: null, lines: [] } as Partial<Page>), ...d, id, createdAt: d.createdAt?.toDate?.() ?? null }) as Page
 
 export async function createDoc(uid: string): Promise<string> {
   const ref = await addDoc(collection(db, 'users', uid, 'docs'), {
@@ -55,25 +56,35 @@ export async function getImage(uid: string, docId: string, pageId: string): Prom
   return (await getDoc(imageRef(uid, docId, pageId))).data()?.jpeg as string
 }
 
-/** Reads the page, then files the doc and looks for a group once everything is done. */
+/** Reads the page; filing and grouping happen on the device that views the document (runPending). */
 async function process(uid: string, docId: string, pageId: string, jpeg: string): Promise<void> {
   try {
-    await run(uid, docId, pageId, jpeg)
+    await processPage({ read: readPage, repair: repairLatex, savePage: (p) => updateDoc(pageRef(uid, docId, pageId), p) }, jpeg)
+    if ((await deviceStatus()) === 'available') await runPending(uid, docId)
   } catch (e) {
     console.error('Processing page failed', e)
   }
 }
 
-async function run(uid: string, docId: string, pageId: string, jpeg: string): Promise<void> {
-  await processPage({ read: readPage, repair: repairLatex, savePage: (p) => updateDoc(pageRef(uid, docId, pageId), p) }, jpeg)
+const busy = new Set<string>()
+
+/** Files and groups what is still pending, using this device's Nano. One run per document at a time; best effort. */
+export async function runPending(uid: string, docId: string): Promise<void> {
+  if (busy.has(docId)) return
+  busy.add(docId)
   try {
     const [d, ps] = await Promise.all([getDoc(docRef(uid, docId)), getDocs(query(pagesOf(uid, docId), orderBy('index')))])
+    if (!d.exists()) return
+    const doc = toDoc(d.id, d.data())
     const pages = ps.docs.map((p) => toPage(p.id, p.data()))
-    if (!d.exists() || !pages.length) return
-    await fileIfReady({ doc: toDoc(d.id, d.data()), pages, fileDoc, save: (p) => updateDoc(docRef(uid, docId), { ...p, updatedAt: serverTimestamp() }) })
-    if (pages.length === 1 && pages[0].status === 'done') await suggestGroup(uid, docId)
-  } catch {
-    // Filing and grouping are best-effort; the page itself is already saved.
+    const work = pendingWork(doc, pages)
+    // setTitle runs in a transaction that ignores an automatic title once the user has typed one.
+    if (work.file) await fileIfReady({ doc, pages, fileDoc, save: (next, source) => setTitle(uid, docId, next.title, next.subject, source, next) })
+    if (work.group) await suggestGroup(uid, docId)
+  } catch (e) {
+    console.error('Filing or grouping failed', e)
+  } finally {
+    busy.delete(docId)
   }
 }
 
@@ -106,7 +117,7 @@ export async function addPage(uid: string, docId: string, file: Blob): Promise<v
 export async function retryPage(uid: string, docId: string, pageId: string): Promise<void> {
   const jpeg = await getImage(uid, docId, pageId)
   if (!jpeg) return void (await updateDoc(pageRef(uid, docId, pageId), { status: 'error', error: TOO_BIG }))
-  await updateDoc(pageRef(uid, docId, pageId), { status: 'reading', error: null })
+  await updateDoc(pageRef(uid, docId, pageId), { status: 'reading', error: null, createdAt: serverTimestamp() }) // restarts the stuck-read clock
   await process(uid, docId, pageId, jpeg)
 }
 
@@ -126,10 +137,10 @@ export const updateLine = async (uid: string, docId: string, pageId: string, i: 
 export const applyFix = (uid: string, docId: string, pageId: string, i: number, text: string, source: Fixer, expectedText: string) =>
   editLine(uid, docId, pageId, i, text, source, expectedText)
 
-export async function setTitle(uid: string, docId: string, title: string, subject: string, source: Fixer | 'user'): Promise<void> {
+export async function setTitle(uid: string, docId: string, title: string, subject: string, source: Fixer | 'user', extra: { tags?: string[]; searchText?: string } = {}): Promise<void> {
   const ref = docRef(uid, docId)
   await runTransaction(db, async (tx) => {
-    const patch = titlePatch(toDoc(docId, (await tx.get(ref)).data()!), { title, subject }, source)
+    const patch = titlePatch(toDoc(docId, (await tx.get(ref)).data()!), { title, subject, ...extra }, source)
     if (patch) tx.update(ref, { ...patch, updatedAt: serverTimestamp() })
   })
 }

@@ -9,7 +9,7 @@ vi.mock('@/data/docs', () => ({
   listenDoc: vi.fn((_u: string, _d: string, cb: (d: Doc | null) => void) => { cb(state.doc); return () => {} }),
   listenPages: vi.fn((_u: string, _d: string, cb: (p: Page[]) => void) => { cb(state.pages); return () => {} }),
   getImage: vi.fn(async () => 'AAAA'),
-  addPage: vi.fn(), retryPage: vi.fn(), updateLine: vi.fn(), applyFix: vi.fn(), setTitle: vi.fn(), acceptGroup: vi.fn(), dismissGroup: vi.fn(),
+  addPage: vi.fn(), retryPage: vi.fn(), updateLine: vi.fn(), applyFix: vi.fn(), setTitle: vi.fn(), acceptGroup: vi.fn(), dismissGroup: vi.fn(), runPending: vi.fn(),
 }))
 vi.mock('@/ai/repair', () => ({ repairLatex: vi.fn() }))
 vi.mock('@/ai/device', () => ({ deviceStatus: vi.fn(async () => 'available'), prepareDevice: vi.fn() }))
@@ -18,7 +18,7 @@ import DocumentPage from './Document'
 
 const doc: Doc = { id: 'd1', title: 'Chemistry worksheet', subject: 'Worksheet', titleUserSet: false, titleSource: 'device', pageCount: 1, tags: [], updatedAt: new Date() }
 const pages: Page[] = [{
-  id: 'p1', index: 1, status: 'done', error: null, model: 'cloud', readMs: 2000,
+  id: 'p1', index: 0, status: 'done', error: null, model: 'cloud', readMs: 2000,
   groupSuggestion: { docId: 'd9', title: 'Other', pageNumber: 2, source: 'cloud' },
   lines: [
     { label: '1', kind: 'printed', text: 'Balance the equation.', render: 'ok', fix: 'device', edited: false },

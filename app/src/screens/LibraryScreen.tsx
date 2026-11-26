@@ -17,7 +17,7 @@ const startQuery: Record<SearchPhase, string> = { idle: '', searching: exampleQu
 
 export type Hit = { id: string; why?: string }
 type Where = 'device' | 'cloud'
-type Suggestion = { into: string; pageNumber: number }
+type Suggestion = { into: string; pageNumber: number; source?: 'device' | 'cloud' }
 
 /** Wireframes pass fixtures; the live library passes `runSearch`, `suggestions` and `onGroup`. */
 export default function LibraryScreen({ docs, onNew, onSignOut, initialSearch = 'idle', suggestFor, runSearch, suggestions, onGroup }: {

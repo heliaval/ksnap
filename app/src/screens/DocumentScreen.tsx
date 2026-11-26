@@ -22,7 +22,7 @@ export interface DocumentScreenProps {
   arriveId?: string
   editingAt?: { page: number; line: number }
   defaultPreview?: boolean
-  suggestion?: { into: string; pageNumber: number; onAccept?: () => void; onKeep?: () => void; pending?: boolean }
+  suggestion?: { into: string; pageNumber: number; source?: 'device' | 'cloud'; onAccept?: () => void; onKeep?: () => void; pending?: boolean }
   onTurnOn?: () => void
   onTitle?: (title: string, subject: string) => void
   onAddFile?: (f: File) => void
@@ -77,8 +77,8 @@ export default function DocumentScreen(p: DocumentScreenProps) {
         <nav aria-label="Pages" className="-mx-4 mt-6 flex gap-3 overflow-x-auto px-4 pb-1 md:hidden">
           {p.pages.map((pg) => (
             <a key={pg.id} href={`#${pg.id}`} className="w-16 shrink-0 text-[0.8125rem] text-muted-foreground">
-              <Photo small src={p.photos[pg.id]} alt={`Page ${pg.index} thumbnail`} className="h-[5.25rem] aspect-auto" />
-              <span className="mt-1 block font-mono">{pg.index}{pg.status === 'reading' ? ' Reading' : pg.status === 'error' ? ' Error' : ''}</span>
+              <Photo small src={p.photos[pg.id]} alt={`Page ${pg.index + 1} thumbnail`} className="h-[5.25rem] aspect-auto" />
+              <span className="mt-1 block font-mono">{pg.index + 1}{pg.status === 'reading' ? ' Reading' : pg.status === 'error' ? ' Error' : ''}</span>
             </a>
           ))}
           <AddPage mode="camera" onFile={p.onAddFile} onReject={p.onReject} className="h-[5.25rem] w-24 shrink-0 flex-col whitespace-normal" />
