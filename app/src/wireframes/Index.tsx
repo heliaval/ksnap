@@ -45,6 +45,7 @@ export default function Index() {
     <main className="mx-auto max-w-3xl px-4 py-10 md:px-6 md:py-14">
       <h1 className="text-[1.5rem] font-semibold tracking-tight">Wireframes</h1>
       <p className="mt-2 text-muted-foreground">Every screen and state, built from the real components with sample data.</p>
+      <Link to="/wireframes/board" className="mt-4 inline-block font-medium underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring">Board: every screen side by side</Link>
       <div className="mt-10 space-y-8">
         {groups.map((g, n) => (
           <section key={g.title} aria-labelledby={`g${n}`} className="grid gap-x-8 md:grid-cols-[11rem_1fr]">

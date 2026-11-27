@@ -10,6 +10,7 @@ import LiveLibrary from '@/pages/Library'
 import Document from '@/pages/Document'
 import { useUser } from '@/auth'
 import Index from '@/wireframes/Index'
+import Board from '@/wireframes/Board'
 import WireframeDocument from '@/wireframes/WireframeDocument'
 
 function Library() {
@@ -43,6 +44,7 @@ export default function App() {
         <Route path="/docs" element={<LiveDocs />} />
         <Route path="/docs/:id" element={<LiveDoc />} />
         <Route path="/wireframes" element={<Index />} />
+        <Route path="/wireframes/board" element={<Board />} />
         <Route path="/wireframes/sign-in" element={<SignInScreen />} />
         <Route path="/wireframes/library" element={<Library />} />
         <Route path="/wireframes/document" element={<WireframeDocument />} />

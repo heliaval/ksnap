@@ -61,7 +61,7 @@ export default function WireframeDocument({ scenario }: { scenario?: string }) {
         // demo fix: closes the missing brace; the live app asks Gemini Nano or the cloud
         onFixLine={(pid, i) => patchLine(pid, i, (l) => ({ ...l, text: l.text.replace(/\$$/, '}$'), render: 'ok', fix: 'device' }))}
       />
-      <div className="fixed right-3 bottom-3 z-10 flex items-center gap-1.5 rounded-[6px] border border-border bg-popover p-2 text-[0.8125rem] shadow-[0_2px_8px_color-mix(in_srgb,var(--foreground)_12%,transparent)] print:hidden">
+      {q.get('embed') !== '1' && <div className="fixed right-3 bottom-3 z-10 flex items-center gap-1.5 rounded-[6px] border border-border bg-popover p-2 text-[0.8125rem] shadow-[0_2px_8px_color-mix(in_srgb,var(--foreground)_12%,transparent)] print:hidden">
         <Link to="/wireframes" aria-label="All wireframes" className="flex items-center gap-1 px-1.5 text-muted-foreground hover:text-foreground">
           <ListIcon className="size-4 md:hidden" />
           <span className="hidden md:inline">All wireframes</span>
@@ -74,7 +74,7 @@ export default function WireframeDocument({ scenario }: { scenario?: string }) {
           <FileXIcon className="md:hidden" />
           <span className="hidden md:inline">Pick a HEIC file</span>
         </Button>
-      </div>
+      </div>}
     </>
   )
 }
