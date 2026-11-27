@@ -147,7 +147,7 @@ describe('pendingWork', () => {
 
 describe('pendingDelayMs', () => {
   it('is immediate when on-device AI is on', () => expect(pendingDelayMs('on', false)).toBe(0))
-  it('gives a laptop with Nano 60 s before the cloud files it', () => expect(pendingDelayMs('unavailable', true)).toBe(60_000))
+  it('gives a laptop with Nano 30 s before the cloud files it', () => expect(pendingDelayMs('unavailable', true)).toBe(30_000))
   it('is null while unresolved, downloadable or downloading', () => {
     expect(pendingDelayMs('unavailable', false)).toBeNull()
     expect(pendingDelayMs('ready', true)).toBeNull()

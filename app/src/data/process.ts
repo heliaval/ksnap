@@ -48,8 +48,8 @@ export function pendingWork(doc: Doc, pages: Page[]): { file: boolean; group: bo
   }
 }
 
-/** Delay before running pending work: now when Nano is on; 60 s when there is none, so a laptop with Nano can file a phone snap first; null means wait. */
-export const pendingDelayMs = (device: string, resolved: boolean): number | null => (device === 'on' ? 0 : resolved && device === 'unavailable' ? 60_000 : null)
+/** Delay before running pending work: now when Nano is on; 30 s when there is none, so a laptop with Nano can file a phone snap first; null means wait. */
+export const pendingDelayMs = (device: string, resolved: boolean): number | null => (device === 'on' ? 0 : resolved && device === 'unavailable' ? 30_000 : null)
 
 /** `save` must go through the setTitle transaction, which re-checks titleUserSet on fresh data. */
 export async function fileIfReady(deps: {

@@ -13,6 +13,7 @@ vi.mock('@/data/docs', () => ({
   createDoc: vi.fn(async () => 'abc'),
   acceptGroup: vi.fn(async () => {}),
   dismissGroup: vi.fn(async () => {}),
+  runPending: vi.fn(async () => {}),
 }))
 vi.mock('@/ai/library', () => ({
   keywordCandidates: vi.fn((docs: Doc[]) => docs),
@@ -21,9 +22,9 @@ vi.mock('@/ai/library', () => ({
 vi.mock('@/ai/device', () => ({ deviceStatus: vi.fn(async () => 'available'), warmUp: vi.fn(async () => {}) }))
 
 import Library, { docSummary } from './Library'
-import { acceptGroup, createDoc, listenDocs } from '@/data/docs'
+import { acceptGroup, createDoc, listenDocs, runPending } from '@/data/docs'
 import { searchDocs } from '@/ai/library'
-import { warmUp } from '@/ai/device'
+import { deviceStatus, warmUp } from '@/ai/device'
 
 const mk = (id: string, title: string, pageCount = 2): Doc => ({ id, title, subject: 'Receipt', titleUserSet: false, titleSource: 'device', pageCount, tags: ['food'], updatedAt: new Date('2026-11-22T15:00:00') })
 const show = () => render(<MemoryRouter><Routes><Route path="/" element={<Library uid="u1" />} /><Route path="/docs/:id" element={<p>doc page</p>} /></Routes></MemoryRouter>)
@@ -174,5 +175,32 @@ describe('LibraryScreen fixture search', () => {
     unmount()
     expect(vi.getTimerCount()).toBe(0)
     vi.useRealTimers()
+  })
+})
+
+describe('Library background filing', () => {
+  const unfiled = (id: string): Doc => ({ ...mk(id, ''), titleSource: null })
+  it('files each unfiled document once when Nano is on, and leaves filed ones alone', async () => {
+    state.docs = [unfiled('a'), unfiled('b'), mk('c', 'Done')]
+    show()
+    await waitFor(() => expect(runPending).toHaveBeenCalledTimes(2))
+    expect(runPending).toHaveBeenCalledWith('u1', 'a')
+    expect(runPending).toHaveBeenCalledWith('u1', 'b')
+  })
+  it('runs nothing when on-device AI is unavailable', async () => {
+    vi.mocked(deviceStatus).mockResolvedValueOnce('unavailable')
+    state.docs = [unfiled('a')]
+    show()
+    await act(async () => {})
+    expect(runPending).not.toHaveBeenCalled()
+  })
+  it('never runs more than 2 at a time', async () => {
+    const release: (() => void)[] = []
+    vi.mocked(runPending).mockImplementation(() => new Promise<void>((r) => { release.push(r) }))
+    state.docs = [unfiled('a'), unfiled('b'), unfiled('c')]
+    show()
+    await waitFor(() => expect(runPending).toHaveBeenCalledTimes(2))
+    release[0]()
+    await waitFor(() => expect(runPending).toHaveBeenCalledTimes(3))
   })
 })
