@@ -164,3 +164,7 @@ Nano preparation: the first time on a capable laptop, a "Turn on on-device AI" c
 
 - Phone model (the HEIC photos suggest an iPhone). Does not change the design; it decides which phone appears in the demo.
 - DESIGN.md questions (overview confirmation, dials, palette), asked in one batch.
+
+## 8. Next: document types with their own cards (direction agreed 2026-11-26, not yet designed)
+
+User direction: limit to sticky notes, receipts, homework, gift cards, passes/tickets, plus Other. Nano (text only, on the laptop) classifies the document into one of these and extracts per-type fields from the transcribed lines; each type gets its own card at the top of the document and a compact version in the library; extracted fields are editable and the transcription underneath never changes. Proposed fields: sticky note (note, date, to-dos); receipt (store, date, total, item count); homework (subject, assignment, questions answered); gift card (store, balance, expiry; never show card number or PIN on the card); pass/ticket (event or venue, date, time, seat or zone). Government IDs excluded (sensitive personal data, demo risk). User skipped the pre-build Nano extraction test ("entirely capable"); risk: extraction quality unverified. Next session: a UI-focused design pass before this is specified.
