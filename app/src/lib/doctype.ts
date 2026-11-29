@@ -99,6 +99,9 @@ const SUMMARY_ROW = /^\s*(sub\s*-?\s*total|total|tax|vat|tip|change|balance|cash
 /** Receipt: table rows that end in a price, not counting the totals rows. Computed, never from the model. */
 export const receiptItemCount = (lines: Line[]): number => lines.filter((l) => PRICE_ROW.test(l.text) && !SUMMARY_ROW.test(l.text)).length
 
+/** The receipt's item count as read-only text, like "3 items". */
+export const itemsText = (pages: Page[]): string => { const n = receiptItemCount(pages.flatMap((p) => p.lines)); return `${n} ${n === 1 ? 'item' : 'items'}` }
+
 const RUN = /\d(?:[ -]?\d){7,}/g // same shape as LONG_NUMBER
 const PIN_DIGITS = /(\bpin\b:?\s*)\d+/gi
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/

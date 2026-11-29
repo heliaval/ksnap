@@ -3,7 +3,7 @@ import { EyeIcon, EyeSlashIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cropRect, cropToDataUrl, frameAspect } from '@/lib/crop'
-import { FIELD_KEYS, maskDigits, questionsAnswered } from '@/lib/doctype'
+import { FIELD_KEYS, maskDigits, itemsText, questionsAnswered } from '@/lib/doctype'
 import { groupByLabel, stickyPages } from '@/lib/lines'
 import type { Box, Doc, DocType, Page } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -83,7 +83,7 @@ function HomeworkStrip({ doc, pages, onFields }: { doc: Doc; pages: Page[]; onFi
 }
 
 const SCAN_ALT: Partial<Record<DocType, string>> = { gift_card: 'Photo of the gift card', ticket_or_pass: 'Photo of the pass or ticket', receipt: 'Photo of the receipt' }
-const isScan = (t: DocType) => t === 'gift_card' || t === 'ticket_or_pass'
+const isScan = (t: DocType) => t === 'gift_card' || t === 'ticket_or_pass' || t === 'receipt'
 
 /** The first page's photo cropped to the item and drawn at the item's shape. Shows the full photo until the crop is ready, and when there is no usable box. */
 export function ScanFrame({ type, photo, box, blurred }: { type: DocType; photo?: string; box?: Box | null; blurred?: boolean }) {
@@ -109,8 +109,8 @@ export function ScanFrame({ type, photo, box, blurred }: { type: DocType; photo?
   return (
     <figure
       className={cn('w-full overflow-hidden rounded-[6px] border border-border', !crop && 'max-w-sm')}
-      // 28rem tall at most, so a portrait crop does not fill the screen
-      style={crop ? { aspectRatio: crop.aspect, maxWidth: `${28 * crop.aspect}rem` } : undefined}
+      // 28rem tall at most (32rem for a receipt), so a portrait crop does not fill the screen
+      style={crop ? { aspectRatio: crop.aspect, maxWidth: `${(type === 'receipt' ? 32 : 28) * crop.aspect}rem` } : undefined}
     >
       <img src={crop?.src ?? photo} alt={alt} draggable={blurred ? false : undefined} aria-hidden={blurred || undefined} className={cn(crop ? 'size-full object-fill' : 'w-full', blurred && 'blur-md select-none pointer-events-none')} />
     </figure>
@@ -121,9 +121,10 @@ export function ScanFrame({ type, photo, box, blurred }: { type: DocType; photo?
 export function ScanCard({ type, pages, photos, doc, revealed, onReveal, onFields }: { type: DocType; pages: Page[]; photos?: Record<string, string>; doc: Doc; revealed: boolean; onReveal: (v: boolean) => void; onFields?: (f: Record<string, string>) => void }) {
   const first = pages.reduce<Page | undefined>((a, p) => (!a || p.index < a.index ? p : a), undefined)
   const hidden = type === 'gift_card' && !revealed
+  const receipt = type === 'receipt' // tall image: a narrower column on a laptop
   return (
     <section aria-label="Scanned item" className="grid gap-6 md:grid-cols-12 md:gap-x-10">
-      <div className="md:col-span-7">
+      <div className={receipt ? 'md:col-span-4' : 'md:col-span-7'}>
         <ScanFrame type={type} photo={first && photos?.[first.id]} box={first?.box} blurred={hidden} />
         {type === 'gift_card' && (
           <Button variant="outline" aria-label={`${revealed ? 'Hide' : 'Show'} gift card details`} onClick={() => onReveal(!revealed)} className="mt-3">
@@ -132,8 +133,14 @@ export function ScanCard({ type, pages, photos, doc, revealed, onReveal, onField
           </Button>
         )}
       </div>
-      <div className="md:col-span-5">
+      <div className={receipt ? 'md:col-span-8' : 'md:col-span-5'}>
         <FieldList keys={FIELD_KEYS[type]} fields={doc.fields} onSave={onFields} masked={hidden} className="space-y-3" />
+        {receipt && (
+          <div className="mt-3">
+            <div className="text-[0.8125rem] text-muted-foreground">Items</div>
+            <div className="flex h-11 items-center px-1 font-mono text-[0.9375rem] tabular-nums md:h-8">{itemsText(pages)}</div>
+          </div>
+        )}
       </div>
     </section>
   )

@@ -134,7 +134,8 @@ export const scenarios: Record<string, Scenario> = {
   },
   math: { doc: math, pages: [page('p1', 0, mathLines)], photos: { p1: '/fixtures/IMG_9212.jpg' }, editing: { page: 0, line: 6 } },
   group: { doc: newDoc, pages: [page('p1', 0, chemLines.slice(4, 9))], photos: { p1: '/fixtures/chem.jpg' } },
-  receipt: { doc: { ...receipt, fields: { Store: 'Greenway Market', Date: 'Nov 22', Total: '$36.01' } }, pages: [page('p1', 0, receiptLines, { model: 'cloud', docType: 'receipt' })], photos: {} },
+  receipt: { doc: { ...receipt, fields: { Store: 'Greenway Market', Date: 'Nov 22', Total: '$36.01' } }, // the box is made up for this sample photo
+    pages: [page('p1', 0, receiptLines, { model: 'cloud', docType: 'receipt', box: [80, 280, 940, 640] })], photos: { p1: '/fixtures/chem.jpg' } },
   homework: {
     doc: { id: 'homework', title: 'Truth tables, set 2', subject: 'Homework', titleUserSet: false, titleSource: 'device', pageCount: 1, tags: ['homework', 'logic', 'truth tables'], fields: { Subject: 'Discrete mathematics', Assignment: 'Set 2, truth tables' }, updatedAt: hoursAgo(3) },
     pages: [page('p1', 0, homeworkLines, { docType: 'homework' })],

@@ -1,6 +1,6 @@
 import type { Doc, DocType, Page } from '@/lib/types'
 import { cn } from '@/lib/utils'
-import { FIELD_KEYS, maskDigits, questionsAnswered } from '@/lib/doctype'
+import { FIELD_KEYS, itemsText, maskDigits, questionsAnswered } from '@/lib/doctype'
 import { LineBody } from './LineView'
 import { ScanFrame, StickyNote } from './TypeView'
 import { stickyPages } from '@/lib/lines'
@@ -39,7 +39,7 @@ export default function PrintView({ type, doc, pages, photos, className }: { typ
         {doc.subject}, {doc.updatedAt.toLocaleDateString('en', { year: 'numeric', month: 'long', day: 'numeric' })}
       </p>
       {type === 'homework' && <HomeworkPrintStrip doc={doc} pages={pages} />}
-      {(type === 'gift_card' || type === 'ticket_or_pass') && (
+      {(type === 'gift_card' || type === 'ticket_or_pass' || type === 'receipt') && (
         <section aria-label="Scanned item" className="mt-6 break-inside-avoid">
           <ScanFrame type={type} photo={first && photos?.[first.id]} box={first?.box} blurred={hide} />
           <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2">
@@ -49,6 +49,12 @@ export default function PrintView({ type, doc, pages, photos, className }: { typ
                 <dd className="text-[0.9375rem]">{mask(doc.fields?.[k] ?? '')}</dd>
               </div>
             ))}
+            {type === 'receipt' && (
+              <div>
+                <dt className="text-[0.8125rem] text-muted-foreground">Items</dt>
+                <dd className="font-mono text-[0.9375rem] tabular-nums">{itemsText(pages)}</dd>
+              </div>
+            )}
           </dl>
         </section>
       )}

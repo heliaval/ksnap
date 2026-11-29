@@ -141,7 +141,7 @@ describe('TypeView homework strip', () => {
   it('uses 44px inputs on touch and renders only for homework', () => {
     const { container, rerender } = render(<TypeView type="homework" doc={hwDoc} pages={hwPages} />)
     expect(screen.getByLabelText('Subject').className).toContain('h-11')
-    for (const t of ['receipt', 'other'] as const) {
+    for (const t of ['other'] as const) {
       rerender(<TypeView type={t} doc={hwDoc} pages={hwPages} />)
       expect(container.firstChild).toBeNull()
     }
@@ -231,7 +231,7 @@ describe('TypeView scanned frame', () => {
     expect((screen.getByAltText('Photo of the gift card') as HTMLImageElement).src).toContain('FULL')
   })
   it('renders no frame for other types', () => {
-    for (const t of ['receipt', 'other', 'homework'] as const) {
+    for (const t of ['other', 'homework'] as const) {
       const { container, unmount } = render(<TypeView type={t} doc={scanDoc()} pages={scanPages(null)} photos={photos} />)
       expect(container.querySelector('img')).toBeNull()
       unmount()
@@ -347,5 +347,36 @@ describe('PrintView gift card privacy', () => {
     rerender(<PrintView type="ticket_or_pass" doc={scanDoc()} pages={pgs} photos={photos} />)
     expect(container.textContent).toContain('6006 4912 3456 7890')
     expect(container.querySelector('img')!.className).not.toContain('blur')
+  })
+})
+
+describe('TypeView receipt', () => {
+  const rLines = [ln('', 'printed', 'Greenway Market'), ln('', 'printed', 'Milk | 3.49'), ln('', 'printed', 'Eggs | 4.20'), ln('', 'printed', 'Total | 7.69')]
+  const rPages = (box: Page['box']) => [{ ...pg('p1', 0, rLines, 'receipt'), box }]
+  const rDoc = scanDoc({ Store: 'Greenway Market', Date: 'Nov 22', Total: '$7.69' })
+  it('crops to a tall narrow frame, image 4/12 and fields 8/12, with the item count', async () => {
+    loadable(1500, 2000)
+    render(<TypeView type="receipt" doc={rDoc} pages={rPages([50, 300, 950, 600])} photos={photos} />)
+    const img = (await screen.findByAltText('Photo of the receipt')) as HTMLImageElement
+    await waitFor(() => expect(img.src).toContain('CROP'))
+    const fig = img.closest('figure') as HTMLElement
+    expect(parseFloat(fig.style.aspectRatio)).toBeLessThanOrEqual(0.6)
+    expect(fig.parentElement!.className).toContain('md:col-span-4')
+    expect(screen.getByLabelText('Store').closest('[class*="md:col-span-8"]')).toBeTruthy()
+    for (const k of ['Store', 'Date', 'Total']) expect(screen.getByLabelText(k)).toBeTruthy()
+    expect(screen.getByText('2 items')).toBeTruthy()
+  })
+  it('shows the full photo when there is no box, and no Show button', () => {
+    render(<TypeView type="receipt" doc={rDoc} pages={rPages(null)} photos={photos} />)
+    const img = screen.getByAltText('Photo of the receipt') as HTMLImageElement
+    expect(img.src).toContain('FULL')
+    expect(img.className).not.toContain('blur')
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+  it('prints the image and fields above the lines', () => {
+    const { container } = render(<PrintView type="receipt" doc={rDoc} pages={rPages(null)} photos={photos} />)
+    expect(container.querySelector('img')).toBeTruthy()
+    expect(container.querySelector('dl')!.textContent).toContain('$7.69')
+    expect(container.querySelector('dl')!.textContent).toContain('2 items')
   })
 })
