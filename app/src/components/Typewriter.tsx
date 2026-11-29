@@ -6,11 +6,13 @@ export default function Typewriter({
   speed = 25,
   onDone,
   instant = false,
+  id,
 }: {
   text: string
   speed?: number
   onDone?: () => void
   instant?: boolean
+  id?: string
 }) {
   // Tagged with its text so a new text starts from zero without a reset effect.
   const [state, setState] = useState({ text, n: 0 })
@@ -39,7 +41,7 @@ export default function Typewriter({
   const n = instant ? text.length : state.text === text ? state.n : 0
   return (
     <>
-      <span className="sr-only">{text}</span>
+      <span id={id} className="sr-only">{text}</span>
       <span aria-hidden className="inline-grid">
         <span className="invisible col-start-1 row-start-1">{text}</span>
         <span className="col-start-1 row-start-1">

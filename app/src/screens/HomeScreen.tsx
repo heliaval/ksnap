@@ -40,17 +40,15 @@ export default function HomeScreen({ actions, defaultOpen = false }: { actions: 
   }, [walk, typed, reduced])
 
   useEffect(() => {
-    if (!walking) return
+    if (walk === null) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setWalk(null)
-      else if (e.key === 'ArrowRight') setWalk((w) => (w === null ? w : Math.min(w + 1, steps.length - 1)))
-      else if (e.key === 'ArrowLeft') setWalk((w) => (w === null ? w : Math.max(w - 1, 0)))
-      else return
-      setTyped(false)
+      if (e.key === 'Escape') close()
+      else if (e.key === 'ArrowRight' && walk < steps.length - 1) go(walk + 1)
+      else if (e.key === 'ArrowLeft' && walk > 0) go(walk - 1)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [walking])
+  }, [walk])
 
   useEffect(() => {
     if (walk !== null) {
@@ -125,13 +123,13 @@ export default function HomeScreen({ actions, defaultOpen = false }: { actions: 
                 </div>
                 <p className="mt-1 text-[0.9375rem] leading-relaxed text-muted-foreground">{s.text}</p>
                 {walk === i && (
-                  <div>
+                  <div role="dialog" aria-modal="true" aria-label="How kSnap works">
                     <div role="status" aria-live="polite" className="mt-3 max-w-[60ch] rounded-md border border-border bg-card px-3 py-2.5 font-page text-base leading-relaxed text-foreground">
-                      <Typewriter text={s.more} instant={reduced} onDone={() => setTyped(true)} />
+                      <Typewriter id={`more-${i}`} text={s.more} instant={reduced} onDone={() => setTyped(true)} />
                     </div>
                     <div className="mt-3 flex items-center gap-2">
                       <Button variant="outline" size="sm" className="rounded-full pointer-coarse:min-h-11 pointer-coarse:min-w-11" disabled={i === 0} onClick={() => go(i - 1)}>Back</Button>
-                      <Button ref={nextRef} size="sm" className="rounded-full pointer-coarse:min-h-11 pointer-coarse:min-w-11" onClick={() => (i === steps.length - 1 ? close() : go(i + 1))}>{i === steps.length - 1 ? 'Done' : 'Next'}</Button>
+                      <Button ref={nextRef} aria-describedby={`more-${i}`} size="sm" className="rounded-full pointer-coarse:min-h-11 pointer-coarse:min-w-11" onClick={() => (i === steps.length - 1 ? close() : go(i + 1))}>{i === steps.length - 1 ? 'Done' : 'Next'}</Button>
                       <Button variant="ghost" size="sm" aria-label="Close walkthrough" className="rounded-full pointer-coarse:min-h-11 pointer-coarse:min-w-11" onClick={close}>Close</Button>
                     </div>
                   </div>

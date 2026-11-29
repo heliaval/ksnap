@@ -242,4 +242,50 @@ describe('How it works walkthrough', () => {
     expect(content.contains(screen.getByTestId('walkthrough-overlay'))).toBe(false)
     expect(content.className).not.toMatch(/relative|z-|transform|filter/)
   })
+
+  it('edge arrows keep auto-advance alive and Done working', () => {
+    setup()
+    advance(typeTime(0))
+    fireEvent.keyDown(window, { key: 'ArrowLeft' })
+    advance(1500)
+    expect(active()).toBe(1)
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    expect(active()).toBe(2)
+    click('Done')
+    expect(screen.queryByTestId('walkthrough-overlay')).toBeNull()
+  })
+
+  it.each([0, 1, 2])('Next describes itself with the full explanation on step %i', (i) => {
+    setup()
+    for (let k = 0; k < i; k++) click('Next')
+    const next = screen.getByRole('button', { name: i === 2 ? 'Done' : 'Next' })
+    const el = document.getElementById(next.getAttribute('aria-describedby')!)
+    expect(el!.textContent).toBe(MORE[i])
+  })
+
+  it('is a named modal dialog only while walking', () => {
+    setup()
+    const d = screen.getByRole('dialog', { name: 'How kSnap works' })
+    expect(d.getAttribute('aria-modal')).toBe('true')
+    expect(d.contains(screen.getByRole('button', { name: 'Next' }))).toBe(true)
+    click('Close walkthrough')
+    expect(screen.queryByRole('dialog', { name: 'How kSnap works' })).toBeNull()
+  })
+
+  it('keeps Sign in and Get started inert while walking', () => {
+    setup()
+    const inert = (b: HTMLElement) => b.closest('[inert]') !== null
+    for (const name of ['Sign in', 'Get started']) {
+      for (const b of screen.getAllByRole('button', { name, hidden: true })) expect(inert(b)).toBe(true)
+    }
+  })
+
+  it('puts How it works inside an inert wrapper while the sign-in card is open', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    render(<HomeScreen actions={actions} />)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Sign in' })[0])
+    expect(screen.getByRole('button', { name: 'How it works', hidden: true }).closest('[inert]')).not.toBeNull()
+  })
 })
