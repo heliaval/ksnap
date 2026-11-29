@@ -35,3 +35,25 @@ describe('GroupSuggestion', () => {
     expect(screen.getByText('Suggested on device')).toBeTruthy()
   })
 })
+
+describe('PageBlock masked', () => {
+  const lines = [{ label: '', kind: 'printed' as const, text: '6006 4912 3456 7890', render: 'ok' as const, fix: null, edited: false }]
+  it('masks the number, offers no edit control and blurs the photo', () => {
+    render(<PageBlock page={page({ lines })} photo="data:image/jpeg;base64,AAAA" masked />)
+    expect(screen.getByText('•••• •••• •••• 7890')).toBeTruthy()
+    expect(screen.queryByText(/6006/)).toBeNull()
+    expect(screen.queryByRole('button', { name: /Edit line/ })).toBeNull()
+    expect(screen.getByAltText('Photo of page 1').className).toContain('blur-md')
+  })
+  it('shows the number and the edit control when not masked', () => {
+    render(<PageBlock page={page({ lines })} photo="data:image/jpeg;base64,AAAA" />)
+    expect(screen.getByText('6006 4912 3456 7890')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Edit line/ })).toBeTruthy()
+    expect(screen.getByAltText('Photo of page 1').className).not.toContain('blur-md')
+  })
+  it('does not open the editor on click while masked', () => {
+    render(<PageBlock page={page({ lines })} masked />)
+    fireEvent.click(screen.getByText('•••• •••• •••• 7890'))
+    expect(screen.queryByRole('textbox')).toBeNull()
+  })
+})

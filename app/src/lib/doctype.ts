@@ -98,3 +98,18 @@ const SUMMARY_ROW = /^\s*(sub\s*-?\s*total|total|tax|vat|tip|change|balance|cash
 
 /** Receipt: table rows that end in a price, not counting the totals rows. Computed, never from the model. */
 export const receiptItemCount = (lines: Line[]): number => lines.filter((l) => PRICE_ROW.test(l.text) && !SUMMARY_ROW.test(l.text)).length
+
+const RUN = /\d(?:[ -]?\d){7,}/g // same shape as LONG_NUMBER
+const PIN_DIGITS = /(\bpin\b:?\s*)\d+/gi
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
+
+/** Hides card numbers and PINs: a run of 8 or more digits keeps only its last 4, digits after "PIN" all go. Phone numbers of 8 or more digits are masked too. Pure. */
+export function maskDigits(text: string): string {
+  return text
+    .replace(PIN_DIGITS, (m, head: string) => head + '•'.repeat(m.length - head.length))
+    .replace(RUN, (m) => {
+      if (ISO_DATE.test(m)) return m
+      let hide = m.replace(/\D/g, '').length - 4
+      return m.replace(/\d/g, (d) => (hide-- > 0 ? '•' : d))
+    })
+}

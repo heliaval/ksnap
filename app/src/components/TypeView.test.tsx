@@ -254,3 +254,98 @@ describe('PrintView scanned', () => {
     expect(container.textContent).toContain('Greenway Market')
   })
 })
+
+describe('gift card privacy', () => {
+  const secret = [ln('', 'printed', 'Card 6006 4912 3456 7890'), ln('', 'printed', 'PIN 4821')]
+  const gcPages = [{ ...pg('p1', 0, secret, 'gift_card'), box: null }]
+  const gcDoc = scanDoc({ Store: 'Greenway' })
+  const img = () => screen.getByAltText('Photo of the gift card') as HTMLImageElement
+  it('blurs the photo until Show, and Hide blurs it again', () => {
+    render(<TypeView type="gift_card" doc={gcDoc} pages={gcPages} photos={photos} />)
+    expect(img().className).toContain('blur-md')
+    expect(img().className).toContain('select-none')
+    fireEvent.click(screen.getByRole('button', { name: 'Show gift card details' }))
+    expect(img().className).not.toContain('blur-md')
+    fireEvent.click(screen.getByRole('button', { name: 'Hide gift card details' }))
+    expect(img().className).toContain('blur-md')
+  })
+  it('labels the button Show and Hide', () => {
+    render(<TypeView type="gift_card" doc={gcDoc} pages={gcPages} photos={photos} />)
+    const b = screen.getByRole('button', { name: 'Show gift card details' })
+    expect(b.textContent).toBe('Show')
+    fireEvent.click(b)
+    expect(screen.getByRole('button', { name: 'Hide gift card details' }).textContent).toBe('Hide')
+  })
+  it('follows the revealed prop when the document owns the state', () => {
+    const onReveal = vi.fn()
+    const { rerender } = render(<TypeView type="gift_card" doc={gcDoc} pages={gcPages} photos={photos} revealed={false} onReveal={onReveal} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Show gift card details' }))
+    expect(onReveal).toHaveBeenCalledWith(true)
+    expect(img().className).toContain('blur-md')
+    rerender(<TypeView type="gift_card" doc={gcDoc} pages={gcPages} photos={photos} revealed onReveal={onReveal} />)
+    expect(img().className).not.toContain('blur-md')
+  })
+  it('masks a card number typed into a field and does not save the bullets', () => {
+    const onFields = vi.fn()
+    render(<TypeView type="gift_card" doc={scanDoc({ Store: '6006 4912 3456 7890' })} pages={gcPages} photos={photos} onFields={onFields} />)
+    const store = screen.getByLabelText('Store') as HTMLInputElement
+    expect(store.value).toBe('•••• •••• •••• 7890')
+    expect(store.readOnly).toBe(true)
+    fireEvent.blur(store)
+    expect(onFields).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Show gift card details' }))
+    expect((screen.getByLabelText('Store') as HTMLInputElement).value).toBe('6006 4912 3456 7890')
+  })
+  it('has no Show button and no blur for other types', () => {
+    render(<TypeView type="ticket_or_pass" doc={scanDoc()} pages={gcPages} photos={photos} />)
+    expect(screen.queryByRole('button', { name: /gift card details/ })).toBeNull()
+    expect(screen.getByAltText('Photo of the pass or ticket').className).not.toContain('blur')
+  })
+})
+
+describe('DocumentScreen gift card privacy', () => {
+  const gcPages = [{ ...pg('p1', 0, [ln('', 'printed', 'Card 6006 4912 3456 7890')], 'gift_card'), box: null }]
+  const open = () => render(<MemoryRouter><DocumentScreen doc={scanDoc()} pages={gcPages} photos={photos} device="unavailable" /></MemoryRouter>)
+  it('masks the page lines and the photos until Show, then shows them, then Hide masks again', () => {
+    const m = within(open().container.querySelector('main')!)
+    expect(m.getByText('Card •••• •••• •••• 7890')).toBeTruthy()
+    expect(m.getByAltText('Photo of page 1').className).toContain('blur-md')
+    expect(m.getByAltText('Page 1 thumbnail').className).toContain('blur-md')
+    fireEvent.click(m.getByRole('button', { name: 'Show gift card details' }))
+    expect(m.getByText('Card 6006 4912 3456 7890')).toBeTruthy()
+    expect(m.getByAltText('Photo of page 1').className).not.toContain('blur-md')
+    fireEvent.click(m.getByRole('button', { name: 'Hide gift card details' }))
+    expect(m.getByText('Card •••• •••• •••• 7890')).toBeTruthy()
+  })
+  it('prints masked and blurred even after Show', () => {
+    const { container } = open()
+    fireEvent.click(within(container.querySelector('main')!).getByRole('button', { name: 'Show gift card details' }))
+    const article = container.querySelector('article')!
+    expect(article.textContent).toContain('•••• •••• •••• 7890')
+    expect(article.textContent).not.toContain('6006')
+    expect(article.querySelector('img')!.className).toContain('blur-md')
+  })
+  it('never logs anything', () => {
+    const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((k) => vi.spyOn(console, k).mockImplementation(() => {}))
+    const m = within(open().container.querySelector('main')!)
+    fireEvent.click(m.getByRole('button', { name: 'Show gift card details' }))
+    fireEvent.click(m.getByRole('button', { name: 'Hide gift card details' }))
+    for (const s of spies) expect(s).not.toHaveBeenCalled()
+    spies.forEach((s) => s.mockRestore())
+  })
+})
+
+describe('PrintView gift card privacy', () => {
+  it('masks lines and blurs the image for a gift card, and does neither for a pass', () => {
+    const lines = [ln('', 'printed', 'Card 6006 4912 3456 7890'), ln('', 'printed', 'PIN 4821')]
+    const pgs = [{ ...pg('p1', 0, lines, 'gift_card'), box: null }]
+    const { container, rerender } = render(<PrintView type="gift_card" doc={scanDoc({ Store: 'Greenway' })} pages={pgs} photos={photos} />)
+    expect(container.textContent).toContain('Card •••• •••• •••• 7890')
+    expect(container.textContent).toContain('PIN ••••')
+    expect(container.textContent).not.toMatch(/6006|4821/)
+    expect(container.querySelector('img')!.className).toContain('blur-md')
+    rerender(<PrintView type="ticket_or_pass" doc={scanDoc()} pages={pgs} photos={photos} />)
+    expect(container.textContent).toContain('6006 4912 3456 7890')
+    expect(container.querySelector('img')!.className).not.toContain('blur')
+  })
+})

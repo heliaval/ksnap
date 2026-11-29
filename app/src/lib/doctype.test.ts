@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanFields, DOC_TYPES, detectedType, effectiveType, FIELD_KEYS, keywordType, parseReadMeta, questionsAnswered, receiptItemCount, TYPE_LABEL } from './doctype'
+import { cleanFields, DOC_TYPES, detectedType, effectiveType, FIELD_KEYS, keywordType, maskDigits, parseReadMeta, questionsAnswered, receiptItemCount, TYPE_LABEL } from './doctype'
 import type { Doc, DocType, Line, Page } from './types'
 
 const meta = (o: object) => parseReadMeta(JSON.stringify({ lines: [], ...o }))
@@ -150,5 +150,29 @@ describe('receiptItemCount', () => {
   })
   it('is 0 for no rows', () => {
     expect(receiptItemCount([])).toBe(0)
+  })
+})
+
+describe('maskDigits', () => {
+  it('keeps the last 4 digits of a long number and the separators', () => {
+    expect(maskDigits('6006491234567890')).toBe('••••••••••••7890')
+    expect(maskDigits('6006 4912 3456 7890')).toBe('•••• •••• •••• 7890')
+    expect(maskDigits('6006-4912-3456-7890')).toBe('••••-••••-••••-7890')
+    expect(maskDigits('Card 6006 4912 3456 7890 expires soon')).toBe('Card •••• •••• •••• 7890 expires soon')
+  })
+  it('replaces every digit after PIN', () => {
+    expect(maskDigits('PIN: 4821')).toBe('PIN: ••••')
+    expect(maskDigits('pin 48213')).toBe('pin •••••')
+    expect(maskDigits('Scratch PIN:4821')).toBe('Scratch PIN:••••')
+  })
+  it('leaves short numbers, amounts, dates and words alone', () => {
+    for (const t of ['Balance $25.00', '1234567', 'Total $1,250,000.00', 'Valid through Mar 2028', 'Nov 29, 2026', '11/29/2026', '2026-11-29', 'Spinning wheel 4821', ''])
+      expect(maskDigits(t)).toBe(t)
+  })
+  it('masks a 10-digit phone number too', () => {
+    expect(maskDigits('Call 555 123 4567')).toBe('Call ••• ••• 4567')
+  })
+  it('does not join two numbers a word apart into one run', () => {
+    expect(maskDigits('1234 5678 and 90')).toBe('•••• 5678 and 90')
   })
 })

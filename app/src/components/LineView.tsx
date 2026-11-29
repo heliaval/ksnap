@@ -3,6 +3,7 @@ import katex from 'katex'
 import { PencilSimpleIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
+import { maskDigits } from '@/lib/doctype'
 import { renderCheck, splitMath } from '@/lib/latex'
 import { cn } from '@/lib/utils'
 import type { Line } from '@/lib/types'
@@ -40,12 +41,14 @@ const repeatsLabel = (line: Line) => {
 const fixLabel = (line: Line) =>
   line.fix && <WhereLabel where={line.fix}>{line.fix === 'device' ? 'Fixed on device' : 'Fixed in cloud'}</WhereLabel>
 
-export default function LineView({ line, defaultEditing = false, onSave, onFix }: { line: Line; defaultEditing?: boolean; onSave?: (text: string) => void; onFix?: () => void }) {
-  const [editing, setEditing] = useState(defaultEditing)
+/** `masked` shows the line with its long numbers hidden and offers no way to edit it. */
+export default function LineView({ line, defaultEditing = false, masked = false, onSave, onFix }: { line: Line; defaultEditing?: boolean; masked?: boolean; onSave?: (text: string) => void; onFix?: () => void }) {
+  const [editingState, setEditing] = useState(defaultEditing)
+  const editing = editingState && !masked
   const [draft, setDraft] = useState(line.text)
   // A line changed from another device shows its new text the next time editing starts.
   useEffect(() => { if (!editing) setDraft(line.text) }, [line.text, editing])
-  const check = line.render === 'failed' ? renderCheck(line.text) : null
+  const check = line.render === 'failed' && !masked ? renderCheck(line.text) : null
   const printed = line.kind === 'printed'
 
   return (
@@ -77,18 +80,18 @@ export default function LineView({ line, defaultEditing = false, onSave, onFix }
           </div>
         ) : (
           <div className="flex items-start gap-1">
-            <p className={cn('min-w-0 max-w-full flex-1 cursor-text overflow-x-auto font-page text-[1rem] leading-[1.6]', printed ? 'font-normal text-muted-foreground' : 'font-medium text-foreground')} onClick={(e) => {
+            <p className={cn('min-w-0 max-w-full flex-1 overflow-x-auto', !masked && 'cursor-text', 'font-page text-[1rem] leading-[1.6]', printed ? 'font-normal text-muted-foreground' : 'font-medium text-foreground')} onClick={(e) => {
               // Drag-selecting text to copy it must not open the editor.
               const sel = window.getSelection()
-              if (sel && !sel.isCollapsed && e.currentTarget.contains(sel.anchorNode)) return
+              if (masked || (sel && !sel.isCollapsed && e.currentTarget.contains(sel.anchorNode))) return
               setEditing(true)
             }}>
               <span className="sr-only">{printed ? 'Printed: ' : 'Handwritten: '}</span>
-              <LineBody text={line.text} />
+              <LineBody text={masked ? maskDigits(line.text) : line.text} />
             </p>
-            <Button variant="ghost" size="icon-xs" aria-label={line.label ? `Edit line ${line.label}` : 'Edit line'} className="mt-1 pointer-coarse:-mt-2 pointer-coarse:-mb-2 opacity-0 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100 print:hidden" onClick={() => setEditing(true)}>
+            {!masked && <Button variant="ghost" size="icon-xs" aria-label={line.label ? `Edit line ${line.label}` : 'Edit line'} className="mt-1 pointer-coarse:-mt-2 pointer-coarse:-mb-2 opacity-0 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100 print:hidden" onClick={() => setEditing(true)}>
               <PencilSimpleIcon />
-            </Button>
+            </Button>}
           </div>
         )}
         {!editing && line.fix && <div className="mt-1 md:hidden">{fixLabel(line)}</div>}

@@ -43,6 +43,8 @@ export default function DocumentScreen(p: DocumentScreenProps) {
   const [preview, setPreview] = useState(p.defaultPreview ?? false)
   const { doc } = p
   const type = effectiveType(doc, p.pages)
+  const [revealed, setRevealed] = useState(false) // gift card Show, this view only, never saved
+  const masked = type === 'gift_card' && !revealed
   const [title, setTitle] = useState(doc.title)
   const [subject, setSubject] = useState(doc.subject)
   // Live updates from another device replace what is shown; a change typed here is saved on blur or Enter.
@@ -93,7 +95,7 @@ export default function DocumentScreen(p: DocumentScreenProps) {
           {type !== 'sticky_note' && <TagList tags={doc.tags} className="mt-2 px-1" />}
         </div>
 
-        <TypeView type={type} doc={doc} pages={p.pages} photos={p.photos} onFields={(f) => p.onFields?.(cleanFields(type, f))} />
+        <TypeView type={type} doc={doc} pages={p.pages} photos={p.photos} revealed={revealed} onReveal={setRevealed} onFields={(f) => p.onFields?.(cleanFields(type, f))} />
 
         {p.suggestion && <GroupSuggestion {...p.suggestion} className="mb-4" />}
 
@@ -102,7 +104,7 @@ export default function DocumentScreen(p: DocumentScreenProps) {
         <nav aria-label="Pages" className="-mx-4 mt-6 flex gap-3 overflow-x-auto px-4 pb-1 md:hidden">
           {p.pages.map((pg) => (
             <a key={pg.id} href={`#${pg.id}`} className="w-16 shrink-0 text-[0.8125rem] text-muted-foreground">
-              <Photo small src={p.photos[pg.id]} alt={`Page ${pg.index + 1} thumbnail`} className="h-[5.25rem] aspect-auto" />
+              <Photo small blurred={masked} src={p.photos[pg.id]} alt={`Page ${pg.index + 1} thumbnail`} className="h-[5.25rem] aspect-auto" />
               <span className="mt-1 block font-mono">{pg.index + 1}{pg.status === 'reading' ? ' Reading' : pg.status === 'error' ? ' Error' : ''}</span>
             </a>
           ))}
@@ -115,6 +117,7 @@ export default function DocumentScreen(p: DocumentScreenProps) {
               page={pg}
               photo={p.photos[pg.id]}
               arrive={p.arriveId === pg.id}
+              masked={masked}
               editing={p.editingAt?.page === pi ? p.editingAt.line : undefined}
               onRetry={() => p.onRetry?.(pg.id)}
               onEditLine={(i, t) => p.onEditLine?.(pg.id, i, t)}

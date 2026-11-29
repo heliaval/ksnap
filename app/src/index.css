@@ -6,6 +6,7 @@
 @font-face {
   font-family: "kSnap Optima";
   src: url("./assets/fonts/optima-400.ttf") format("truetype");
+  unicode-range: U+0000-2021, U+2023-10FFFF; /* the bullet in this font is blank, and it masks numbers */
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -13,6 +14,7 @@
 @font-face {
   font-family: "kSnap Optima";
   src: url("./assets/fonts/optima-500.ttf") format("truetype");
+  unicode-range: U+0000-2021, U+2023-10FFFF; /* the bullet in this font is blank, and it masks numbers */
   font-weight: 500;
   font-style: normal;
   font-display: swap;
@@ -20,6 +22,7 @@
 @font-face {
   font-family: "kSnap Optima";
   src: url("./assets/fonts/optima-700.ttf") format("truetype");
+  unicode-range: U+0000-2021, U+2023-10FFFF; /* the bullet in this font is blank, and it masks numbers */
   font-weight: 700;
   font-style: normal;
   font-display: swap;

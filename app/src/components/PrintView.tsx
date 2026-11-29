@@ -1,6 +1,6 @@
 import type { Doc, DocType, Page } from '@/lib/types'
 import { cn } from '@/lib/utils'
-import { FIELD_KEYS, questionsAnswered } from '@/lib/doctype'
+import { FIELD_KEYS, maskDigits, questionsAnswered } from '@/lib/doctype'
 import { LineBody } from './LineView'
 import { ScanFrame, StickyNote } from './TypeView'
 import { stickyPages } from '@/lib/lines'
@@ -23,6 +23,8 @@ function HomeworkPrintStrip({ doc, pages }: { doc: Doc; pages: Page[] }) {
 /** Print layout: title, subject, date, lines grouped by label. No photos, no where-it-ran labels. */
 export default function PrintView({ type, doc, pages, photos, className }: { type: DocType; doc: Doc; pages: Page[]; photos?: Record<string, string>; className?: string }) {
   const first = pages.reduce<Page | undefined>((a, p) => (!a || p.index < a.index ? p : a), undefined)
+  const hide = type === 'gift_card' // a gift card prints blurred and masked, whatever was shown on screen
+  const mask = (t: string) => (hide ? maskDigits(t) : t)
   const lines = pages.flatMap((p) => p.lines)
   const groups: { label: string; lines: typeof lines }[] = []
   for (const l of lines) {
@@ -39,12 +41,12 @@ export default function PrintView({ type, doc, pages, photos, className }: { typ
       {type === 'homework' && <HomeworkPrintStrip doc={doc} pages={pages} />}
       {(type === 'gift_card' || type === 'ticket_or_pass') && (
         <section aria-label="Scanned item" className="mt-6 break-inside-avoid">
-          <ScanFrame type={type} photo={first && photos?.[first.id]} box={first?.box} />
+          <ScanFrame type={type} photo={first && photos?.[first.id]} box={first?.box} blurred={hide} />
           <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2">
             {FIELD_KEYS[type].map((k) => (
               <div key={k}>
                 <dt className="text-[0.8125rem] text-muted-foreground">{k}</dt>
-                <dd className="text-[0.9375rem]">{doc.fields?.[k] ?? ''}</dd>
+                <dd className="text-[0.9375rem]">{mask(doc.fields?.[k] ?? '')}</dd>
               </div>
             ))}
           </dl>
@@ -59,7 +61,7 @@ export default function PrintView({ type, doc, pages, photos, className }: { typ
             <div className="space-y-1">
               {g.lines.map((l, j) => (
                 <p key={j} className={cn('break-inside-avoid font-page text-[1rem] leading-[1.6]', l.kind === 'printed' ? 'font-normal text-muted-foreground' : 'font-medium text-foreground')}>
-                  <LineBody text={l.text} />
+                  <LineBody text={mask(l.text)} />
                 </p>
               ))}
             </div>

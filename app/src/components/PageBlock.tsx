@@ -9,7 +9,10 @@ import { cn } from '@/lib/utils'
 import LineView from './LineView'
 import WhereLabel from './WhereLabel'
 
-export function Photo({ src, alt, className, small }: { src?: string; alt: string; className?: string; small?: boolean }) {
+const BLUR = 'blur-md select-none pointer-events-none'
+
+/** `blurred` hides the photo behind a CSS blur, clipped to its own box. */
+export function Photo({ src, alt, className, small, blurred }: { src?: string; alt: string; className?: string; small?: boolean; blurred?: boolean }) {
   const [failed, setFailed] = useState(false)
   if (!src || failed)
     return (
@@ -18,17 +21,19 @@ export function Photo({ src, alt, className, small }: { src?: string; alt: strin
         {!small && 'Photo not shown here'}
       </div>
     )
-  return <img data-print="hide" src={src} alt={alt} onError={() => setFailed(true)} className={cn('w-full rounded-[6px] border border-border object-cover print:hidden', className)} />
+  const img = <img data-print="hide" src={src} alt={alt} draggable={blurred ? false : undefined} aria-hidden={blurred || undefined} onError={() => setFailed(true)} className={cn('w-full rounded-[6px] border border-border object-cover print:hidden', className, blurred && BLUR)} />
+  return blurred ? <div className="overflow-hidden rounded-[6px]">{img}</div> : img
 }
 
 const widths = ['w-11/12', 'w-4/5', 'w-full', 'w-3/5', 'w-5/6', 'w-2/3']
 
 export default function PageBlock({
-  page, photo, arrive = false, editing, onEditLine, onFixLine, onRetry,
+  page, photo, arrive = false, masked = false, editing, onEditLine, onFixLine, onRetry,
 }: {
   page: Page
   photo?: string
   arrive?: boolean
+  masked?: boolean
   editing?: number
   onEditLine?: (line: number, text: string) => void
   onFixLine?: (line: number) => void
@@ -69,7 +74,7 @@ export default function PageBlock({
 
       <div className={cn('md:col-span-5 md:block', showPhoto ? 'mb-4 block' : 'hidden')}>
         <div className="md:sticky md:top-4">
-          <Photo src={photo} alt={`Photo of page ${page.index + 1}`} />
+          <Photo src={photo} alt={`Photo of page ${page.index + 1}`} blurred={masked} />
         </div>
       </div>
 
@@ -104,7 +109,7 @@ export default function PageBlock({
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.25, delay: arrive ? i * 0.04 : 0 }}
             >
-              <LineView line={line} defaultEditing={editing === i} onSave={(t) => onEditLine?.(i, t)} onFix={() => onFixLine?.(i)} />
+              <LineView line={line} masked={masked} defaultEditing={editing === i} onSave={(t) => onEditLine?.(i, t)} onFix={() => onFixLine?.(i)} />
             </motion.div>
           ))}
       </div>

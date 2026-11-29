@@ -65,6 +65,8 @@ export const giftCardLines: Line[] = [
   pr('', 'Gift card'),
   pr('', 'Balance $25.00'),
   pr('', 'Valid through Mar 2028'),
+  pr('', 'Card 6006 4912 3456 7890'),
+  pr('', 'PIN 4821'),
 ]
 export const passLines: Line[] = [
   pr('', 'Harbor Line Ferry'),

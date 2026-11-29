@@ -1,7 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { EyeIcon, EyeSlashIcon } from '@phosphor-icons/react'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cropRect, cropToDataUrl, frameAspect } from '@/lib/crop'
-import { FIELD_KEYS, questionsAnswered } from '@/lib/doctype'
+import { FIELD_KEYS, maskDigits, questionsAnswered } from '@/lib/doctype'
 import { groupByLabel, stickyPages } from '@/lib/lines'
 import type { Box, Doc, DocType, Page } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -29,7 +31,7 @@ export function StickyNote({ page }: { page: Page }) {
 const MONO_FIELDS = new Set(['Total', 'Balance', 'Date', 'Time', 'Seat'])
 
 /** One editable value per key, label over value. Typed text is never replaced by a live update; blur or Enter saves the whole map. */
-export function FieldList({ keys, fields, onSave, className }: { keys: string[]; fields?: Record<string, string>; onSave?: (next: Record<string, string>) => void; className?: string }) {
+export function FieldList({ keys, fields, onSave, masked, className }: { keys: string[]; fields?: Record<string, string>; onSave?: (next: Record<string, string>) => void; masked?: boolean; className?: string }) {
   const id = useId()
   const [vals, setVals] = useState<Record<string, string>>(fields ?? {})
   const dirty = useRef(false)
@@ -41,12 +43,16 @@ export function FieldList({ keys, fields, onSave, className }: { keys: string[];
   }
   return (
     <div className={className}>
-      {keys.map((k) => (
+      {keys.map((k) => {
+        const raw = vals[k] ?? ''
+        const shown = masked ? maskDigits(raw) : raw
+        return (
         <div key={k} className="min-w-0">
           <label htmlFor={`${id}-${k}`} className="block text-[0.8125rem] text-muted-foreground">{k}</label>
           <Input
             id={`${id}-${k}`}
-            value={vals[k] ?? ''}
+            value={shown}
+            readOnly={shown !== raw} // a masked value is never typed over or saved as bullets
             placeholder="Not found"
             onChange={(e) => { dirty.current = true; setVals((v) => ({ ...v, [k]: e.target.value })) }}
             onBlur={save}
@@ -54,7 +60,8 @@ export function FieldList({ keys, fields, onSave, className }: { keys: string[];
             className={cn('h-11 border-input px-1 text-base md:h-8 md:border-transparent md:text-[0.9375rem] md:hover:border-input', MONO_FIELDS.has(k) && 'font-mono tabular-nums')}
           />
         </div>
-      ))}
+        )
+      })}
     </div>
   )
 }
@@ -79,7 +86,7 @@ const SCAN_ALT: Partial<Record<DocType, string>> = { gift_card: 'Photo of the gi
 const isScan = (t: DocType) => t === 'gift_card' || t === 'ticket_or_pass'
 
 /** The first page's photo cropped to the item and drawn at the item's shape. Shows the full photo until the crop is ready, and when there is no usable box. */
-export function ScanFrame({ type, photo, box }: { type: DocType; photo?: string; box?: Box | null }) {
+export function ScanFrame({ type, photo, box, blurred }: { type: DocType; photo?: string; box?: Box | null; blurred?: boolean }) {
   const [done, setCrop] = useState<{ key: string; src: string; aspect: number } | null>(null)
   const boxKey = box?.join(',')
   const key = `${type}|${photo}|${boxKey}`
@@ -105,32 +112,39 @@ export function ScanFrame({ type, photo, box }: { type: DocType; photo?: string;
       // 28rem tall at most, so a portrait crop does not fill the screen
       style={crop ? { aspectRatio: crop.aspect, maxWidth: `${28 * crop.aspect}rem` } : undefined}
     >
-      <img src={crop?.src ?? photo} alt={alt} className={crop ? 'size-full object-fill' : 'w-full'} />
+      <img src={crop?.src ?? photo} alt={alt} draggable={blurred ? false : undefined} aria-hidden={blurred || undefined} className={cn(crop ? 'size-full object-fill' : 'w-full', blurred && 'blur-md select-none pointer-events-none')} />
     </figure>
   )
 }
 
-const firstPage = (pages: Page[]) => pages.reduce<Page | undefined>((a, p) => (!a || p.index < a.index ? p : a), undefined)
-
-/** The scanned shape: the cropped image about 7/12 and the type's fields 5/12 on a laptop, stacked on a phone. */
-export function ScanCard({ type, pages, photos, doc, onFields }: { type: DocType; pages: Page[]; photos?: Record<string, string>; doc: Doc; onFields?: (f: Record<string, string>) => void }) {
-  const first = firstPage(pages)
+/** The scanned shape: the cropped image about 7/12 and the type's fields 5/12 on a laptop, stacked on a phone. A gift card stays blurred and masked until Show. */
+export function ScanCard({ type, pages, photos, doc, revealed, onReveal, onFields }: { type: DocType; pages: Page[]; photos?: Record<string, string>; doc: Doc; revealed: boolean; onReveal: (v: boolean) => void; onFields?: (f: Record<string, string>) => void }) {
+  const first = pages.reduce<Page | undefined>((a, p) => (!a || p.index < a.index ? p : a), undefined)
+  const hidden = type === 'gift_card' && !revealed
   return (
     <section aria-label="Scanned item" className="grid gap-6 md:grid-cols-12 md:gap-x-10">
       <div className="md:col-span-7">
-        <ScanFrame type={type} photo={first && photos?.[first.id]} box={first?.box} />
+        <ScanFrame type={type} photo={first && photos?.[first.id]} box={first?.box} blurred={hidden} />
+        {type === 'gift_card' && (
+          <Button variant="outline" aria-label={`${revealed ? 'Hide' : 'Show'} gift card details`} onClick={() => onReveal(!revealed)} className="mt-3">
+            {revealed ? <EyeSlashIcon data-icon="inline-start" /> : <EyeIcon data-icon="inline-start" />}
+            {revealed ? 'Hide' : 'Show'}
+          </Button>
+        )}
       </div>
       <div className="md:col-span-5">
-        <FieldList keys={FIELD_KEYS[type]} fields={doc.fields} onSave={onFields} className="space-y-3" />
+        <FieldList keys={FIELD_KEYS[type]} fields={doc.fields} onSave={onFields} masked={hidden} className="space-y-3" />
       </div>
     </section>
   )
 }
 
 /** The view for the document's type, shown between the title block and the pages. Other types show nothing yet. */
-export default function TypeView({ type, doc, pages, photos, onFields }: { type: DocType; doc: Doc; pages: Page[]; photos?: Record<string, string>; onFields?: (f: Record<string, string>) => void }) {
+/** `revealed` and `onReveal` let the document own the gift card Show state; without them the view keeps its own. Never saved. */
+export default function TypeView({ type, doc, pages, photos, revealed, onReveal, onFields }: { type: DocType; doc: Doc; pages: Page[]; photos?: Record<string, string>; revealed?: boolean; onReveal?: (v: boolean) => void; onFields?: (f: Record<string, string>) => void }) {
+  const [own, setOwn] = useState(false)
   if (type === 'homework') return <div className="mb-2"><HomeworkStrip doc={doc} pages={pages} onFields={onFields} /></div>
-  if (isScan(type)) return <div className="mb-2"><ScanCard type={type} pages={pages} photos={photos} doc={doc} onFields={onFields} /></div>
+  if (isScan(type)) return <div className="mb-2"><ScanCard type={type} pages={pages} photos={photos} doc={doc} revealed={revealed ?? own} onReveal={onReveal ?? setOwn} onFields={onFields} /></div>
   const notes = type === 'sticky_note' ? stickyPages(pages) : []
   if (notes.length === 0) return null
   return (
