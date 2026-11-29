@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { EyeIcon, PrinterIcon, XIcon } from '@phosphor-icons/react'
+import { CaretDownIcon, EyeIcon, PrinterIcon, XIcon } from '@phosphor-icons/react'
 import AddPage from '@/components/AddPage'
 import AppHeader from '@/components/AppHeader'
 import type { Account } from '@/components/AccountMenu'
@@ -10,8 +10,10 @@ import GroupSuggestion from '@/components/GroupSuggestion'
 import TagList from '@/components/TagList'
 import WhereLabel from '@/components/WhereLabel'
 import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
-import type { Doc, Page } from '@/lib/types'
+import { DOC_TYPES, detectedType, effectiveType, TYPE_LABEL } from '@/lib/doctype'
+import type { Doc, DocType, Page } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 export interface DocumentScreenProps {
@@ -27,6 +29,7 @@ export interface DocumentScreenProps {
   suggestion?: { into: string; pageNumber: number; source?: 'device' | 'cloud'; onAccept?: () => void; onKeep?: () => void; pending?: boolean }
   onTurnOn?: () => void
   onTitle?: (title: string, subject: string) => void
+  onShowAs?: (t: DocType | null) => void
   onAddFile?: (f: File) => void
   onReject?: (reason: string) => void
   onRetry?: (pageId: string) => void
@@ -37,6 +40,7 @@ export interface DocumentScreenProps {
 export default function DocumentScreen(p: DocumentScreenProps) {
   const [preview, setPreview] = useState(p.defaultPreview ?? false)
   const { doc } = p
+  const type = effectiveType(doc, p.pages)
   const [title, setTitle] = useState(doc.title)
   const [subject, setSubject] = useState(doc.subject)
   // Live updates from another device replace what is shown; a change typed here is saved on blur or Enter.
@@ -68,7 +72,22 @@ export default function DocumentScreen(p: DocumentScreenProps) {
             {doc.titleSource === 'device' && <WhereLabel where="device">Filed on device</WhereLabel>}
             {doc.titleSource === 'cloud' && <WhereLabel where="cloud">Filed in cloud</WhereLabel>}
           </div>
-          <Input value={subject} onChange={(e) => { dirty.current = true; setSubject(e.target.value) }} onBlur={save} onKeyDown={enter} aria-label="Document type" className="mt-1 h-auto w-72 max-w-full border-transparent bg-transparent px-1 py-0.5 text-[0.9375rem] text-muted-foreground hover:border-input md:text-[0.9375rem]" />
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Input value={subject} onChange={(e) => { dirty.current = true; setSubject(e.target.value) }} onBlur={save} onKeyDown={enter} aria-label="Document type" className="h-auto w-72 max-w-full border-transparent bg-transparent px-1 py-0.5 text-[0.9375rem] text-muted-foreground hover:border-input md:text-[0.9375rem]" />
+            <DropdownMenu>
+              <DropdownMenuTrigger render={<Button variant="ghost" size="sm" className="text-[0.8125rem] text-muted-foreground" />}>
+                Show as: {TYPE_LABEL[type]}
+                <CaretDownIcon data-icon="inline-end" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-auto min-w-48 rounded-[6px] border border-border bg-card shadow-none ring-0 motion-reduce:animate-none!">
+                <DropdownMenuItem onClick={() => p.onShowAs?.(null)}>Automatic ({TYPE_LABEL[detectedType(p.pages, doc.subject)]})</DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuRadioGroup value={type} onValueChange={(v) => p.onShowAs?.(v as DocType)}>
+                  {DOC_TYPES.map((t) => <DropdownMenuRadioItem key={t} value={t}>{TYPE_LABEL[t]}</DropdownMenuRadioItem>)}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
           <TagList tags={doc.tags} className="mt-2 px-1" />
         </div>
 

@@ -9,7 +9,7 @@ import { repairLatex } from '@/ai/repair'
 import { deviceStatus } from '@/ai/device'
 import { downscaleToJpeg } from '@/lib/image'
 import { renderCheck } from '@/lib/latex'
-import type { Doc, Line, Page } from '@/lib/types'
+import type { Doc, DocType, Line, Page } from '@/lib/types'
 import { fileIfReady, nextIndex, pendingWork, processPage, seenPages, suggestGroup, titlePatch } from './process'
 
 export { acceptGroup, dismissGroup, titlePatch } from './process'
@@ -143,4 +143,9 @@ export async function setTitle(uid: string, docId: string, title: string, subjec
     const patch = titlePatch(toDoc(docId, (await tx.get(ref)).data()!), { title, subject, ...extra }, source)
     if (patch) tx.update(ref, { ...patch, updatedAt: serverTimestamp() })
   })
+}
+
+/** The user's "Show as" choice; null goes back to Automatic. */
+export async function setDocType(uid: string, docId: string, t: DocType | null): Promise<void> {
+  await updateDoc(docRef(uid, docId), { docTypeUser: t, updatedAt: serverTimestamp() })
 }

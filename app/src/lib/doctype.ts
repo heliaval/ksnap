@@ -1,4 +1,4 @@
-import type { Box, DocType } from './types'
+import type { Box, Doc, DocType, Page } from './types'
 
 export const DOC_TYPES: readonly DocType[] = ['sticky_note', 'receipt', 'homework', 'gift_card', 'ticket_or_pass', 'other']
 
@@ -30,3 +30,24 @@ export function parseReadMeta(json: string): { docType: DocType | null; box: Box
   }
   return { docType, box }
 }
+
+// Whole words, so "Passage" is not a pass. Order follows the spec.
+const KEYWORDS: [RegExp, DocType][] = [
+  [/\breceipts?\b/i, 'receipt'],
+  [/\b(worksheets?|homework)\b/i, 'homework'],
+  [/\bsticky\b/i, 'sticky_note'],
+  [/\bgift cards?\b/i, 'gift_card'],
+  [/\b(tickets?|pass(es)?)\b/i, 'ticket_or_pass'],
+]
+
+export const keywordType = (subject: string): DocType | null => KEYWORDS.find(([re]) => re.test(subject ?? ''))?.[1] ?? null
+
+/** Steps 2 to 4: the first page's type once it is read, else the subject keyword, else other. */
+export function detectedType(pages: Page[], subject: string): DocType {
+  const first = pages.reduce<Page | undefined>((a, p) => (!a || p.index < a.index ? p : a), undefined)
+  const fromPage = first?.status === 'done' ? DOC_TYPES.find((t) => t === first.docType) : undefined
+  return fromPage ?? keywordType(subject) ?? 'other'
+}
+
+/** The user's "Show as" choice wins; it is never overwritten by a page read. */
+export const effectiveType = (doc: Doc, pages: Page[]): DocType => doc.docTypeUser ?? detectedType(pages, doc.subject)

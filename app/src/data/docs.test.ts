@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+const fs = vi.hoisted(() => ({ updateDoc: vi.fn(async () => {}) }))
+vi.mock('firebase/firestore', async (orig) => ({ ...(await orig<object>()), updateDoc: fs.updateDoc, doc: vi.fn(() => 'ref'), serverTimestamp: () => 'ts' }))
+vi.mock('@/firebase', () => ({ db: {} }))
 import type { Line } from '@/lib/types'
-import { lineEditPatch } from './docs'
+import { lineEditPatch, setDocType } from './docs'
 
 const line = (text: string): Line => ({ label: 'Q1', kind: 'printed', text, render: 'ok', fix: null, edited: false })
 
@@ -26,5 +29,14 @@ describe('fixAllowed', () => {
     expect(fixAllowed(line('a'), 'a')).toBe(true)
     expect(fixAllowed(line('b'), 'a')).toBe(false)
     expect(fixAllowed(undefined, 'a')).toBe(false)
+  })
+})
+
+describe('setDocType', () => {
+  it('writes docTypeUser and updatedAt, and null for Automatic', async () => {
+    await setDocType('u', 'd', 'receipt')
+    expect(fs.updateDoc).toHaveBeenLastCalledWith('ref', { docTypeUser: 'receipt', updatedAt: 'ts' })
+    await setDocType('u', 'd', null)
+    expect(fs.updateDoc).toHaveBeenLastCalledWith('ref', { docTypeUser: null, updatedAt: 'ts' })
   })
 })

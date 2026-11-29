@@ -15,6 +15,7 @@ vi.mock('@/data/docs', () => ({
   updateLine: vi.fn(async () => {}),
   applyFix: vi.fn(async () => true),
   setTitle: vi.fn(async () => {}),
+  setDocType: vi.fn(async () => {}),
   acceptGroup: vi.fn(async () => {}),
   dismissGroup: vi.fn(async () => {}),
   runPending: vi.fn(async () => {}),
@@ -23,7 +24,7 @@ vi.mock('@/ai/repair', () => ({ repairLatex: vi.fn() }))
 vi.mock('@/ai/device', () => ({ deviceStatus: vi.fn(async () => 'downloadable'), prepareDevice: vi.fn(async () => {}) }))
 
 import DocumentPage from './Document'
-import { acceptGroup, addPage, applyFix, getImage, retryPage, runPending, setTitle, updateLine } from '@/data/docs'
+import { acceptGroup, addPage, applyFix, getImage, retryPage, runPending, setDocType, setTitle, updateLine } from '@/data/docs'
 import { repairLatex } from '@/ai/repair'
 import { deviceStatus, prepareDevice } from '@/ai/device'
 
@@ -179,5 +180,43 @@ describe('pending work on the viewing device', () => {
     show()
     await new Promise((r) => setTimeout(r, 30))
     expect(runPending).not.toHaveBeenCalled()
+  })
+})
+
+describe('Show as', () => {
+  const trigger = () => screen.getByRole('button', { name: /show as/i })
+  it('shows the effective type, with the manual choice beating the page type', () => {
+    state.doc = { ...doc, docTypeUser: 'gift_card' }
+    state.pages = [page({ docType: 'receipt' })]
+    show()
+    expect(trigger().textContent).toContain('Gift card')
+  })
+  it('lists the six types plus Automatic with the detected type', async () => {
+    state.pages = [page({ docType: 'homework' })]
+    show()
+    fireEvent.click(trigger())
+    await screen.findByRole('menuitem', { name: 'Automatic (Homework)' })
+    for (const l of ['Sticky note', 'Receipt', 'Homework', 'Gift card', 'Pass or ticket', 'Other']) expect(screen.getByRole('menuitemradio', { name: l })).toBeTruthy()
+  })
+  it('saves the chosen type', async () => {
+    show()
+    fireEvent.click(trigger())
+    fireEvent.click(await screen.findByRole('menuitemradio', { name: 'Gift card' }))
+    await waitFor(() => expect(setDocType).toHaveBeenCalledWith('u1', 'd1', 'gift_card'))
+  })
+  it('Automatic clears the choice', async () => {
+    state.doc = { ...doc, docTypeUser: 'gift_card' }
+    state.pages = [page({ docType: 'receipt' })]
+    show()
+    fireEvent.click(trigger())
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Automatic (Receipt)' }))
+    await waitFor(() => expect(setDocType).toHaveBeenCalledWith('u1', 'd1', null))
+  })
+  it('says so when the choice did not save', async () => {
+    vi.mocked(setDocType).mockRejectedValueOnce(new Error(''))
+    show()
+    fireEvent.click(trigger())
+    fireEvent.click(await screen.findByRole('menuitemradio', { name: 'Receipt' }))
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('The view did not change. Try again.'))
   })
 })
