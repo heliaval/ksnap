@@ -9,6 +9,7 @@ import { repairLatex } from '@/ai/repair'
 import { deviceStatus } from '@/ai/device'
 import { cleanFields } from '@/lib/doctype'
 import { downscaleToJpeg } from '@/lib/image'
+import { makeThumb } from '@/lib/thumb'
 import { renderCheck } from '@/lib/latex'
 import type { Doc, DocType, Line, Page } from '@/lib/types'
 import { fileIfReady, nextIndex, pendingWork, processPage, seenPages, suggestGroup, titlePatch } from './process'
@@ -58,9 +59,15 @@ export async function getImage(uid: string, docId: string, pageId: string): Prom
 }
 
 /** Reads the page; filing and grouping happen on the device that views the document (runPending). */
-async function process(uid: string, docId: string, pageId: string, jpeg: string): Promise<void> {
+async function process(uid: string, docId: string, pageId: string, jpeg: string, index: number): Promise<void> {
+  // Page 1 gives the document its Library thumbnail; gift cards never get a picture. updatedAt is left alone.
+  const saveThumb: Parameters<typeof processPage>[0]['saveThumb'] = async (b64, meta) => {
+    if (meta.docType === 'gift_card') return
+    const thumb = await makeThumb('data:image/jpeg;base64,' + b64, meta.box, meta.quad)
+    if (thumb) await updateDoc(docRef(uid, docId), { thumb })
+  }
   try {
-    await processPage({ read: readPage, repair: repairLatex, savePage: (p) => updateDoc(pageRef(uid, docId, pageId), p) }, jpeg)
+    await processPage({ read: readPage, repair: repairLatex, savePage: (p) => updateDoc(pageRef(uid, docId, pageId), p), ...(index === 0 ? { saveThumb } : {}) }, jpeg)
     if ((await deviceStatus()) === 'available') await runPending(uid, docId)
   } catch (e) {
     console.error('Processing page failed', e)
@@ -94,15 +101,17 @@ export async function addPage(uid: string, docId: string, file: Blob): Promise<v
   if (jpeg.length >= MAX_JPEG) jpeg = await downscaleToJpeg(file, 1024, 0.7)
   const tooBig = jpeg.length >= MAX_JPEG
   const pRef = fdoc(pagesOf(uid, docId))
+  let index = 0
   for (let attempt = 0; ; attempt++) {
     const count = ((await getDoc(docRef(uid, docId))).data()?.pageCount as number | undefined) ?? 0
     const seen = await seenPages(uid, docId, count)
+    index = nextIndex(seen.maxIndex)
     // The index is highest + 1 (pageCount can lag behind after a page moves out); retry once if a page was added meanwhile.
     const stale = await runTransaction(db, async (tx) => {
       const current = (await tx.get(docRef(uid, docId))).data()!.pageCount as number
       if (current !== count) return true
       tx.set(pRef, {
-        index: nextIndex(seen.maxIndex), status: tooBig ? 'error' : 'reading', error: tooBig ? TOO_BIG : null,
+        index, status: tooBig ? 'error' : 'reading', error: tooBig ? TOO_BIG : null,
         groupSuggestion: null, lines: [], model: null, readMs: null, createdAt: serverTimestamp(),
       })
       if (!tooBig) tx.set(imageRef(uid, docId, pRef.id), { jpeg })
@@ -112,14 +121,14 @@ export async function addPage(uid: string, docId: string, file: Blob): Promise<v
     if (!stale) break
     if (attempt === 1) throw new Error('The document changed while adding the page. Try again.')
   }
-  if (!tooBig) await process(uid, docId, pRef.id, jpeg)
+  if (!tooBig) await process(uid, docId, pRef.id, jpeg, index)
 }
 
 export async function retryPage(uid: string, docId: string, pageId: string): Promise<void> {
   const jpeg = await getImage(uid, docId, pageId)
   if (!jpeg) return void (await updateDoc(pageRef(uid, docId, pageId), { status: 'error', error: TOO_BIG }))
   await updateDoc(pageRef(uid, docId, pageId), { status: 'reading', error: null, createdAt: serverTimestamp() }) // restarts the stuck-read clock
-  await process(uid, docId, pageId, jpeg)
+  await process(uid, docId, pageId, jpeg, ((await getDoc(pageRef(uid, docId, pageId))).data()?.index as number | undefined) ?? 1)
 }
 
 // Edits go by array index inside a transaction so a page added from the phone can't lose a laptop edit.

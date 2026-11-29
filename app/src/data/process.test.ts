@@ -6,6 +6,30 @@ import { acceptPlan, nextIndex, fileIfReady, paperOf, pendingWork, pendingDelayM
 const line = (text: string, render: Line['render'] = 'ok'): Line => ({ label: 'Q1', kind: 'printed', text, render, fix: null, edited: false })
 const read = (lines: Line[]) => vi.fn(async () => ({ lines, ms: 12, model: 'm' })) as never
 
+describe('processPage saveThumb', () => {
+  const meta = { lines: [line('a')], ms: 1, model: 'm', docType: 'receipt', box: [0, 0, 500, 500], quad: null }
+  it('is called once after a successful read with the read traits', async () => {
+    const savePage = vi.fn(async (_p: Partial<Page>) => {})
+    const saveThumb = vi.fn(async () => {})
+    await processPage({ read: vi.fn(async () => meta) as never, repair: async () => null, savePage, saveThumb }, 'jpeg')
+    expect(saveThumb).toHaveBeenCalledTimes(1)
+    expect(saveThumb).toHaveBeenCalledWith('jpeg', { docType: 'receipt', box: [0, 0, 500, 500], quad: null })
+    expect(savePage.mock.invocationCallOrder[0]).toBeLessThan(saveThumb.mock.invocationCallOrder[0])
+  })
+  it('is not called when the read fails', async () => {
+    const savePage = vi.fn(async (_p: Partial<Page>) => {})
+    const saveThumb = vi.fn(async () => {})
+    await processPage({ read: vi.fn(async () => { throw new Error('no') }) as never, repair: async () => null, savePage, saveThumb }, 'jpeg')
+    expect(saveThumb).not.toHaveBeenCalled()
+  })
+  it('a rejecting saveThumb leaves the page saved as done', async () => {
+    const savePage = vi.fn(async (_p: Partial<Page>) => {})
+    await processPage({ read: vi.fn(async () => meta) as never, repair: async () => null, savePage, saveThumb: async () => { throw new Error('x') } }, 'jpeg')
+    expect(savePage).toHaveBeenCalledTimes(1)
+    expect(savePage.mock.calls[0][0]).toMatchObject({ status: 'done' })
+  })
+})
+
 describe('processPage', () => {
   it('repairs failed lines and saves done', async () => {
     const savePage = vi.fn(async (_p: Partial<Page>) => {})

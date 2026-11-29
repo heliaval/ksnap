@@ -4,7 +4,7 @@ import { continuesDoc, type fileDoc as fileDocAi } from '@/ai/library'
 import type { readPage } from '@/ai/read'
 import type { repairLatex } from '@/ai/repair'
 import { effectiveType, maskDigits } from '@/lib/doctype'
-import type { Doc, Line, Page } from '@/lib/types'
+import type { Box, Doc, DocType, Line, Page, Quad } from '@/lib/types'
 
 export const MAX_LINES = 400 // firestore.rules limit on pages.lines
 
@@ -12,7 +12,7 @@ type Source = 'device' | 'cloud'
 type TitleNext = { title: string; subject: string; tags?: string[]; searchText?: string; fields?: Record<string, string>; paper?: Doc['paper'] }
 
 export async function processPage(
-  deps: { read: typeof readPage; repair: typeof repairLatex; savePage: (patch: Partial<Page>) => Promise<void> },
+  deps: { read: typeof readPage; repair: typeof repairLatex; savePage: (patch: Partial<Page>) => Promise<void>; saveThumb?: (photoBase64: string, meta: { docType: DocType | null; box: Box | null; quad: Quad | null }) => Promise<void> },
   jpegBase64: string,
 ): Promise<void> {
   try {
@@ -26,6 +26,7 @@ export async function processPage(
       }),
     )
     await deps.savePage({ status: 'done', lines: fixed, model, readMs: ms, ...(docType ? { docType } : {}), ...(box ? { box } : {}), ...(quad ? { quad } : {}), ...(paperColor ? { paperColor } : {}), ...(ruling ? { ruling } : {}) })
+    await deps.saveThumb?.(jpegBase64, { docType: docType ?? null, box: box ?? null, quad: quad ?? null }).catch(() => {}) // a missing thumbnail never fails the read
   } catch (e) {
     await deps.savePage({ status: 'error', error: e instanceof Error ? e.message : String(e) })
   }
