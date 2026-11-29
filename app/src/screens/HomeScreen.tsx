@@ -29,15 +29,15 @@ export default function HomeScreen({ actions, defaultOpen = false }: { actions: 
         {/* color and glintColor mirror DESIGN.md palette #92 tokens (sage, mint) */}
         <MicroSlats
           preset="swell"
-          color="#d6e6c3"
+          color="#cdd8b5"
           glintColor="#e9ffe1"
           backgroundColor="transparent"
           slatWidth={12}
           slatHeight={34}
           gap={4}
-          glint={0.45}
-          contrast={still ? 1.8 : 1.1}
-          fog={0.8}
+          glint={0.7}
+          contrast={still ? 2.8 : 2.3}
+          fog={0.35}
           cursorStrength={1.6}
           cursorSize={60}
           roundness={0.75}
@@ -70,7 +70,7 @@ export default function HomeScreen({ actions, defaultOpen = false }: { actions: 
             </div>
           </div>
 
-          <ol id="steps" className="mt-16 scroll-mt-6 grid rounded-md bg-background/80 px-4 md:px-6 divide-y divide-border border-y border-border md:mt-24 md:grid-cols-3 md:divide-x md:divide-y-0">
+          <ol id="steps" className="mt-16 scroll-mt-6 grid rounded-md border border-border/60 bg-background/90 supports-[backdrop-filter]:bg-background/55 supports-[backdrop-filter]:backdrop-blur-lg px-4 md:px-6 divide-y divide-border/60 md:mt-24 md:grid-cols-3 md:divide-x md:divide-y-0">
             {steps.map((s, i) => (
               <li key={s.name} className="py-5 md:px-6 md:first:pl-0 md:last:pr-0">
                 <div className="flex items-center gap-3">
