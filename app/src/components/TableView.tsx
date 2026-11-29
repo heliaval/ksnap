@@ -91,8 +91,10 @@ function PageSpread({ page, i, photo, masked, layers, onOpen }: { page: Page; i:
       className="group/pg pointer-events-none relative z-0 mt-16 grid w-full grid-cols-12 text-left outline-none first:mt-0 hover:z-30 focus-visible:z-30 [&>*]:pointer-events-auto [&>*]:cursor-pointer"
     >
       <div className={cn('relative row-start-1', at.photo, at.lift, lift, ring)}>
-        <motion.div style={layers.sheets} className="max-w-[20rem]"><PhotoSheet page={page} src={photo} masked={masked} /></motion.div>
-        <motion.span style={layers.labels} className="absolute -top-3 left-3 rounded-[6px] border border-border bg-muted px-1.5 py-0.5 font-mono text-[0.8125rem] leading-4 text-foreground">Page {n}</motion.span>
+        <div className="relative ml-auto max-w-[20rem]">
+          <motion.div style={layers.sheets}><PhotoSheet page={page} src={photo} masked={masked} /></motion.div>
+          <motion.span style={layers.labels} className="absolute -top-3 left-3 rounded-[6px] border border-border bg-muted px-1.5 py-0.5 font-mono text-[0.8125rem] leading-4 text-foreground">Page {n}</motion.span>
+        </div>
       </div>
       <div className={cn('relative row-start-1 z-10', at.note, lift, ring)}>
         <motion.div style={layers.sheets}><Transcript page={page} masked={masked} /></motion.div>
