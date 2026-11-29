@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import HomeScreen from './HomeScreen'
 
-vi.mock('@/components/CursorGrid', () => ({ default: () => null }))
+vi.mock('@/components/MicroSlats', () => ({ default: () => null }))
 
 const actions = { google: vi.fn(), signIn: vi.fn(), signUp: vi.fn(), reset: vi.fn() }
 
@@ -23,13 +23,6 @@ describe('HomeScreen', () => {
     expect(screen.getByRole('dialog', { name: 'Sign in to kSnap' })).toBeTruthy()
   })
 
-  it('keeps the sample panel inert and button-free', () => {
-    render(<HomeScreen actions={actions} />)
-    const panel = screen.getByTestId('home-sample')
-    expect(panel.hasAttribute('inert')).toBe(true)
-    expect(panel.className).toContain('[&_button]:hidden')
-  })
-
   it('passes actions to the card', async () => {
     render(<HomeScreen actions={actions} />)
     fireEvent.click(screen.getAllByRole('button', { name: 'Sign in' })[0])
@@ -44,11 +37,30 @@ describe('HomeScreen', () => {
     expect(screen.getByTestId('home-content').hasAttribute('inert')).toBe(true)
   })
 
-  it('shows three sample lines with distinct labels and no drop shadow', () => {
+  it('has no sample before-and-after', () => {
     render(<HomeScreen actions={actions} />)
-    const panel = screen.getByTestId('home-sample')
-    expect(panel.className).not.toContain('shadow')
-    const labels = ['15', '16', '17'].filter((n) => panel.textContent!.includes(n))
-    expect(labels).toHaveLength(3)
+    expect(screen.queryByRole('img', { name: /worksheet/i })).toBeNull()
+    expect(screen.queryByTestId('home-sample')).toBeNull()
+  })
+
+  it('has no eyebrow above the headline', () => {
+    render(<HomeScreen actions={actions} />)
+    const main = screen.getByRole('main')
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(main.querySelector('h1')!.closest('div')!.firstElementChild!.tagName).toBe('H1')
+  })
+
+  it.each([
+    [true, 'auto'],
+    [false, 'smooth'],
+  ])('How it works scrolls to the steps (reduced motion %s)', (reduced, behavior) => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: reduced && q.includes('reduced-motion') }))
+    const spy = vi.fn()
+    Element.prototype.scrollIntoView = spy
+    render(<HomeScreen actions={actions} />)
+    fireEvent.click(screen.getByRole('button', { name: 'How it works' }))
+    expect(spy).toHaveBeenCalledWith({ behavior })
+    expect(spy.mock.contexts[0]).toBe(document.getElementById('steps'))
+    vi.unstubAllGlobals()
   })
 })

@@ -10,7 +10,7 @@ vi.mock('@/auth', () => ({
   resetPassword: vi.fn(),
   useUser: () => a.user,
 }))
-vi.mock('@/components/CursorGrid', () => ({ default: () => null }))
+vi.mock('@/components/MicroSlats', () => ({ default: () => null }))
 
 import SignIn from './SignIn'
 
