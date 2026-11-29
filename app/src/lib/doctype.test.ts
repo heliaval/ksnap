@@ -6,12 +6,20 @@ const meta = (o: object) => parseReadMeta(JSON.stringify({ lines: [], ...o }))
 
 describe('parseReadMeta', () => {
   it('keeps a valid type and box', () => {
-    expect(meta({ docType: 'receipt', box: [10, 20, 900, 800] })).toEqual({ docType: 'receipt', box: [10, 20, 900, 800], quad: null })
+    expect(meta({ docType: 'receipt', box: [10, 20, 900, 800] })).toEqual({ docType: 'receipt', box: [10, 20, 900, 800], quad: null, paperColor: null, ruling: null })
   })
   it('keeps a valid quad and drops an invalid one', () => {
     expect(meta({ quad: [100, 100, 900, 120, 880, 900, 120, 880] }).quad).toEqual([100, 100, 900, 120, 880, 900, 120, 880])
     expect(meta({ quad: [100, 100, 900, 120] }).quad).toBeNull()
     expect(meta({}).quad).toBeNull()
+  })
+  it('keeps a valid paper colour and ruling', () => {
+    expect(meta({ paperColor: 'kraft', ruling: 'dotted' })).toMatchObject({ paperColor: 'kraft', ruling: 'dotted' })
+    expect(parseReadMeta('{"paperColor":"kraft","ruling":"dotted"}')).toMatchObject({ paperColor: 'kraft', ruling: 'dotted' })
+  })
+  it('drops an invalid, mis-cased, missing or non-string paper colour and ruling', () => {
+    for (const o of [{ paperColor: 'Yellow', ruling: 'ruled' }, {}, { paperColor: 5, ruling: null }]) expect(meta(o)).toMatchObject({ paperColor: null, ruling: null })
+    expect(parseReadMeta('nope')).toMatchObject({ paperColor: null, ruling: null })
   })
   it.each(DOC_TYPES)('accepts %s', (t) => expect(meta({ docType: t }).docType).toBe(t))
   it('drops an unknown, missing or non-string type', () => {
@@ -31,7 +39,7 @@ describe('parseReadMeta', () => {
     expect(meta({ box: [-20, 10.4, 1200, 999.6] }).box).toEqual([0, 10, 1000, 1000])
   })
   it('never throws on bad JSON or a non-object', () => {
-    for (const j of ['nope', 'null', '[]', '5', '']) expect(parseReadMeta(j)).toEqual({ docType: null, box: null, quad: null })
+    for (const j of ['nope', 'null', '[]', '5', '']) expect(parseReadMeta(j)).toEqual({ docType: null, box: null, quad: null, paperColor: null, ruling: null })
   })
   it('has a label for every type', () => {
     expect(TYPE_LABEL.ticket_or_pass).toBe('Pass or ticket')

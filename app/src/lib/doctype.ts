@@ -1,3 +1,4 @@
+import { PAPER_COLORS, RULINGS, type PaperColor, type Ruling } from './paper'
 import { parseQuad } from './quad'
 import type { Box, Doc, DocType, Line, Page, Quad } from './types'
 
@@ -15,21 +16,27 @@ export const TYPE_LABEL: Record<DocType, string> = {
 const clamp = (n: number) => Math.round(Math.min(1000, Math.max(0, n)))
 
 /** The page type, item box and page corners from the cloud read reply. Never throws; anything unusable is null. */
-export function parseReadMeta(json: string): { docType: DocType | null; box: Box | null; quad: Quad | null } {
+export function parseReadMeta(json: string): { docType: DocType | null; box: Box | null; quad: Quad | null; paperColor: PaperColor | null; ruling: Ruling | null } {
   let o: unknown
   try {
     o = JSON.parse(json)
   } catch {
-    return { docType: null, box: null, quad: null }
+    return { docType: null, box: null, quad: null, paperColor: null, ruling: null }
   }
-  const r = (o && typeof o === 'object' ? o : {}) as { docType?: unknown; box?: unknown; quad?: unknown }
+  const r = (o && typeof o === 'object' ? o : {}) as { docType?: unknown; box?: unknown; quad?: unknown; paperColor?: unknown; ruling?: unknown }
   const docType = DOC_TYPES.find((t) => t === r.docType) ?? null
   let box: Box | null = null
   if (Array.isArray(r.box) && r.box.length === 4 && r.box.every((n) => typeof n === 'number' && Number.isFinite(n))) {
     const [a, b, c, d] = r.box.map(clamp)
     if (a < c && b < d) box = [a, b, c, d]
   }
-  return { docType, box, quad: parseQuad(r.quad) }
+  return {
+    docType,
+    box,
+    quad: parseQuad(r.quad),
+    paperColor: PAPER_COLORS.find((c) => c === r.paperColor) ?? null,
+    ruling: RULINGS.find((x) => x === r.ruling) ?? null,
+  }
 }
 
 // Whole words, so "Passage" is not a pass. Order follows the spec.
