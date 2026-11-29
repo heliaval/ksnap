@@ -44,6 +44,13 @@ const cancel = (key: string) => {
   if (queue.length < n) memo.delete(key)
 }
 
+/** Drops a deleted document's queued job and remembered result. */
+export function forgetThumb(scope: string, docId: string) {
+  const key = `${scope}/${docId}`
+  cancel(key)
+  memo.delete(key)
+}
+
 /** The Library thumbnail: doc.thumb when stored, else made once when the row scrolls into view (at most 2 at a time). `scope` is the uid. */
 export function useThumb(doc: Doc, enabled: boolean, load?: (doc: Doc) => Promise<string | null>, scope = '') {
   const [el, setEl] = useState<Element | null>(null)

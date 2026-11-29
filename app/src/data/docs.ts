@@ -1,5 +1,5 @@
 import {
-  addDoc, collection, doc as fdoc, getDoc, getDocs, onSnapshot, orderBy, query, runTransaction, serverTimestamp, updateDoc,
+  addDoc, collection, deleteDoc, doc as fdoc, getDoc, getDocs, onSnapshot, orderBy, query, runTransaction, serverTimestamp, updateDoc, writeBatch,
   type DocumentData, type Unsubscribe,
 } from 'firebase/firestore'
 import { db } from '@/firebase'
@@ -10,6 +10,7 @@ import { deviceStatus } from '@/ai/device'
 import { cleanFields } from '@/lib/doctype'
 import { downscaleToJpeg } from '@/lib/image'
 import { makeThumb } from '@/lib/thumb'
+import { forgetThumb } from '@/lib/useThumb'
 import { renderCheck } from '@/lib/latex'
 import type { Doc, DocType, Line, Page } from '@/lib/types'
 import { fileIfReady, nextIndex, pendingWork, processPage, seenPages, suggestGroup, titlePatch } from './process'
@@ -163,4 +164,18 @@ export async function setDocType(uid: string, docId: string, t: DocType | null):
 /** The user's edit of the type fields; filing never overwrites them after this. */
 export async function setFields(uid: string, docId: string, fields: Record<string, string>): Promise<void> {
   await updateDoc(docRef(uid, docId), { fields: cleanFields('other', fields), fieldsUserSet: true, updatedAt: serverTimestamp() })
+}
+
+const BATCH = 400 // Firestore allows 500 writes per batch
+
+/** Deletes the pages and photos first, the document last: if a batch fails this rejects and the document is still there to retry. */
+export async function deleteDocument(uid: string, docId: string): Promise<void> {
+  const kids = (await Promise.all([getDocs(pagesOf(uid, docId)), getDocs(collection(docRef(uid, docId), 'images'))])).flatMap((s) => s.docs.map((d) => d.ref))
+  for (let i = 0; i < kids.length; i += BATCH) {
+    const batch = writeBatch(db)
+    kids.slice(i, i + BATCH).forEach((r) => batch.delete(r))
+    await batch.commit()
+  }
+  await deleteDoc(docRef(uid, docId))
+  forgetThumb(uid, docId)
 }

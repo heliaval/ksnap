@@ -2,7 +2,7 @@
 // Runs only inside the Firestore emulator (needs Java):
 //   npx --yes firebase-tools emulators:exec --only firestore --project demo-ksnap "cd app && npx vitest run src/rules.emulator.test.ts"
 import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app'
-import { connectFirestoreEmulator, doc, getDoc, getFirestore, setDoc } from 'firebase/firestore'
+import { connectFirestoreEmulator, doc, getDoc, getFirestore, setDoc, deleteDoc } from 'firebase/firestore'
 import { afterAll, describe, expect, it } from 'vitest'
 
 const emu = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.FIRESTORE_EMULATOR_HOST
@@ -86,5 +86,20 @@ describe.skipIf(!emu)('firestore.rules for document types', () => {
   it('denies another user reading the doc', async () => {
     await setDoc(docRef(as('alice'), 'f'), { title: 't' })
     await expect(getDoc(docRef(as('bob'), 'f'))).rejects.toThrow()
+  })
+  it('lets the owner delete a doc, its page and its image, and denies another user', async () => {
+    const img = (db: Db) => doc(db, 'users', 'alice', 'docs', 'del', 'images', 'p')
+    const pg = (db: Db) => doc(db, 'users', 'alice', 'docs', 'del', 'pages', 'p')
+    await setDoc(docRef(as('alice'), 'del'), { title: 't' })
+    await setDoc(pg(as('alice')), page({}))
+    await setDoc(img(as('alice')), { jpeg: 'x' })
+    const bob = as('bob')
+    await expect(deleteDoc(pg(bob))).rejects.toThrow()
+    await expect(deleteDoc(img(bob))).rejects.toThrow()
+    await expect(deleteDoc(docRef(bob, 'del'))).rejects.toThrow()
+    const alice = as('alice')
+    await expect(deleteDoc(pg(alice))).resolves.toBeUndefined()
+    await expect(deleteDoc(img(alice))).resolves.toBeUndefined()
+    await expect(deleteDoc(docRef(alice, 'del'))).resolves.toBeUndefined()
   })
 })

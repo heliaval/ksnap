@@ -1,9 +1,29 @@
-import { describe, expect, it, vi } from 'vitest'
-const fs = vi.hoisted(() => ({ updateDoc: vi.fn(async () => {}) }))
-vi.mock('firebase/firestore', async (orig) => ({ ...(await orig<object>()), updateDoc: fs.updateDoc, doc: vi.fn(() => 'ref'), serverTimestamp: () => 'ts' }))
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+const fs = vi.hoisted(() => ({
+  updateDoc: vi.fn(async () => {}),
+  deleteDoc: vi.fn(async () => {}),
+  getDocs: vi.fn(),
+  commit: vi.fn(async () => {}),
+  batches: [] as string[][],
+  log: [] as string[],
+}))
+vi.mock('firebase/firestore', async (orig) => ({
+  ...(await orig<object>()),
+  updateDoc: fs.updateDoc,
+  deleteDoc: fs.deleteDoc,
+  getDocs: fs.getDocs,
+  collection: (_p: unknown, name: string) => name,
+  writeBatch: () => {
+    const ops: string[] = []
+    fs.batches.push(ops)
+    return { delete: (r: string) => ops.push(r), commit: () => { fs.log.push('batch'); return fs.commit() } }
+  },
+  doc: vi.fn(() => 'ref'),
+  serverTimestamp: () => 'ts',
+}))
 vi.mock('@/firebase', () => ({ db: {} }))
 import type { Line } from '@/lib/types'
-import { lineEditPatch, setDocType, setFields } from './docs'
+import { deleteDocument, lineEditPatch, setDocType, setFields } from './docs'
 
 const line = (text: string): Line => ({ label: 'Q1', kind: 'printed', text, render: 'ok', fix: null, edited: false })
 
@@ -49,5 +69,43 @@ describe('setFields', () => {
   it('an empty map still marks it user set, so filing does not refill it', async () => {
     await setFields('u', 'd', {})
     expect(fs.updateDoc).toHaveBeenLastCalledWith('ref', { fields: {}, fieldsUserSet: true, updatedAt: 'ts' })
+  })
+})
+
+describe('deleteDocument', () => {
+  const snap = (n: number, name: string) => ({ docs: Array.from({ length: n }, (_, i) => ({ ref: `${name}${i}` })) })
+  const kids = (pages: number, images: number) =>
+    fs.getDocs.mockImplementation(async (c: string) => (c === 'pages' ? snap(pages, 'p') : snap(images, 'i')))
+  beforeEach(() => {
+    fs.batches.length = 0
+    fs.log.length = 0
+    fs.commit.mockClear()
+    fs.deleteDoc.mockReset()
+    fs.deleteDoc.mockImplementation(async () => { fs.log.push('doc') })
+  })
+
+  it('deletes the pages and photos before the document', async () => {
+    kids(2, 2)
+    await deleteDocument('u', 'd')
+    expect(fs.batches).toEqual([['p0', 'p1', 'i0', 'i1']])
+    expect(fs.log).toEqual(['batch', 'doc'])
+  })
+  it('splits more than 400 children into batches of at most 400', async () => {
+    kids(500, 300)
+    await deleteDocument('u', 'd')
+    expect(fs.batches.map((b) => b.length)).toEqual([400, 400])
+    expect(fs.log).toEqual(['batch', 'batch', 'doc'])
+  })
+  it('keeps the document and rejects when a child batch fails', async () => {
+    kids(500, 0)
+    fs.commit.mockRejectedValueOnce(new Error('offline'))
+    await expect(deleteDocument('u', 'd')).rejects.toThrow('offline')
+    expect(fs.deleteDoc).not.toHaveBeenCalled()
+  })
+  it('deletes an empty document without any batch', async () => {
+    kids(0, 0)
+    await deleteDocument('u', 'd')
+    expect(fs.batches).toEqual([])
+    expect(fs.deleteDoc).toHaveBeenCalledTimes(1)
   })
 })
