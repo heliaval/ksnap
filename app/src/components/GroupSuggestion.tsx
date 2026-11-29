@@ -10,7 +10,7 @@ export default function GroupSuggestion({ into, pageNumber, source = 'device', o
       <p className="min-w-0 flex-1 basis-56 text-[0.9375rem]">
         Looks like page <span className="font-mono">{pageNumber}</span> of <span className="font-medium">{into}</span>
       </p>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button size="sm" onClick={onAccept} disabled={pending}>Add to that document</Button>
         <Button size="sm" variant="ghost" onClick={onKeep} disabled={pending}>Keep separate</Button>
       </div>

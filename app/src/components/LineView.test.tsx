@@ -61,4 +61,8 @@ describe('LineView', () => {
     fireEvent.click(container.querySelector('.katex')!)
     expect(screen.getByRole('textbox', { name: 'Edit line 3' })).toBeTruthy()
   })
+  it('names the edit button without a number when the line has no label', () => {
+    render(<LineView line={{ ...base, label: '' }} />)
+    expect(screen.getByRole('button', { name: 'Edit line' })).toBeTruthy()
+  })
 })

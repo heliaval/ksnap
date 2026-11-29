@@ -18,7 +18,7 @@ export default function SignInScreen({ onSignIn }: { onSignIn?: () => void }) {
         <p className="mt-3 text-[1.0625rem] leading-relaxed text-muted-foreground">
           Photograph a paper page on your phone. The text appears on your laptop, ready to edit and save as a PDF.
         </p>
-        <Button size="lg" onClick={onSignIn} className="mt-8 h-10 px-4 text-[0.9375rem]">
+        <Button size="lg" onClick={onSignIn} className="mt-8 h-auto min-h-10 max-w-full whitespace-normal px-4 py-2 text-[0.9375rem]">
           <GoogleLogoIcon data-icon="inline-start" />
           Sign in with Google
         </Button>

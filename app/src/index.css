@@ -111,6 +111,12 @@
   }
 }
 
+/* Keyboard focus: a solid 2 px ring on links and buttons (the 50% ring on its own is under 3:1). */
+:is(a, button, [role="button"], summary):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
 @page {
   margin: 20mm 18mm;
 }

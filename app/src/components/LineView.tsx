@@ -20,7 +20,7 @@ export function LineBody({ text }: { text: string }) {
   if (CELL.test(text)) {
     const cells = text.split(CELL)
     return (
-      <span className="grid gap-x-4" style={{ gridTemplateColumns: `minmax(0,1fr) repeat(${cells.length - 1}, 5.5rem)` }}>
+      <span className="grid gap-x-4 overflow-x-auto" style={{ gridTemplateColumns: `minmax(0,1fr) repeat(${cells.length - 1}, 5.5rem)` }}>
         {cells.map((c, i) => (
           <span key={i} className={cn(i > 0 && 'text-right font-mono tabular-nums')}>{c}</span>
         ))}
@@ -61,7 +61,7 @@ export default function LineView({ line, defaultEditing = false, onSave, onFix }
               aria-label={`Edit line ${line.label}`}
               className="min-h-16 rounded-[6px] bg-card font-mono text-[0.9375rem] leading-[1.6]"
             />
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button size="sm" onClick={() => { onSave?.(draft); setEditing(false) }}>Save line</Button>
               <Button size="sm" variant="ghost" onClick={() => { setDraft(line.text); setEditing(false) }}>Cancel</Button>
             </div>
@@ -70,14 +70,14 @@ export default function LineView({ line, defaultEditing = false, onSave, onFix }
           <div className="space-y-1.5 border-l-2 border-destructive pl-3">
             <code className="block break-words font-mono text-[0.9375rem] leading-[1.6]">{line.text}</code>
             <p className="text-[0.8125rem] text-destructive">This line will not render: {check.error}</p>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {!line.edited && <Button size="sm" variant="outline" onClick={onFix}>Fix LaTeX</Button>}
               <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>Edit line</Button>
             </div>
           </div>
         ) : (
           <div className="flex items-start gap-1">
-            <p className={cn('flex-1 cursor-text font-page text-[1rem] leading-[1.6]', printed ? 'font-normal text-muted-foreground' : 'font-medium text-foreground')} onClick={(e) => {
+            <p className={cn('min-w-0 flex-1 cursor-text font-page text-[1rem] leading-[1.6]', printed ? 'font-normal text-muted-foreground' : 'font-medium text-foreground')} onClick={(e) => {
               // Drag-selecting text to copy it must not open the editor.
               const sel = window.getSelection()
               if (sel && !sel.isCollapsed && e.currentTarget.contains(sel.anchorNode)) return
@@ -86,7 +86,7 @@ export default function LineView({ line, defaultEditing = false, onSave, onFix }
               <span className="sr-only">{printed ? 'Printed: ' : 'Handwritten: '}</span>
               <LineBody text={line.text} />
             </p>
-            <Button variant="ghost" size="icon-xs" aria-label={`Edit line ${line.label}`} className="mt-1 opacity-0 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100 print:hidden" onClick={() => setEditing(true)}>
+            <Button variant="ghost" size="icon-xs" aria-label={line.label ? `Edit line ${line.label}` : 'Edit line'} className="mt-1 opacity-0 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100 print:hidden" onClick={() => setEditing(true)}>
               <PencilSimpleIcon />
             </Button>
           </div>
