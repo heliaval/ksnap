@@ -3,7 +3,7 @@ import { motion, useReducedMotion } from 'motion/react'
 import { ImageIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { coversPage } from '@/lib/quad'
+import { coversPage, parseQuad } from '@/lib/quad'
 import { readIsStale } from '@/lib/stale'
 import type { Page } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -43,7 +43,7 @@ export default function PageBlock({
 }) {
   const [showPhoto, setShowPhoto] = useState(false)
   const [view, setView] = useState<'straightened' | 'original'>('straightened')
-  const straight = useStraightened(page.id, photo, page.quad && coversPage(page.quad) ? page.quad : null)
+  const straight = useStraightened(page.id, photo, ((q) => (q && coversPage(q) ? q : null))(parseQuad(page.quad)))
   const still = useReducedMotion()
   const [now, setNow] = useState(Date.now)
   useEffect(() => {

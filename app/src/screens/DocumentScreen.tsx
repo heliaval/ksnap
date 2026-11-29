@@ -15,7 +15,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioG
 import { Input } from '@/components/ui/input'
 import { cleanFields, DOC_TYPES, detectedType, effectiveType, TYPE_LABEL } from '@/lib/doctype'
 import type { Doc, DocType, Page } from '@/lib/types'
-import { coversPage } from '@/lib/quad'
+import { coversPage, parseQuad } from '@/lib/quad'
 import { useStraightened } from '@/lib/useStraightened'
 import { cn } from '@/lib/utils'
 
@@ -43,7 +43,7 @@ export interface DocumentScreenProps {
 
 /** Thumbnail in the page strip: the straightened photo when the page photo shows it (same cache, no second warp). */
 function Thumb({ page, src, masked }: { page: Page; src?: string; masked: boolean }) {
-  const straight = useStraightened(page.id, src, page.quad && coversPage(page.quad) ? page.quad : null)
+  const straight = useStraightened(page.id, src, ((q) => (q && coversPage(q) ? q : null))(parseQuad(page.quad)))
   return <Photo small blurred={masked} src={straight ?? src} alt={`Page ${page.index + 1} thumbnail`} className="h-[5.25rem] aspect-auto" />
 }
 
