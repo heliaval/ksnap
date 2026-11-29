@@ -9,14 +9,14 @@ import type { Doc, Line, Page } from '@/lib/types'
 export const MAX_LINES = 400 // firestore.rules limit on pages.lines
 
 type Source = 'device' | 'cloud'
-type TitleNext = { title: string; subject: string; tags?: string[]; searchText?: string; fields?: Record<string, string> }
+type TitleNext = { title: string; subject: string; tags?: string[]; searchText?: string; fields?: Record<string, string>; paper?: Doc['paper'] }
 
 export async function processPage(
   deps: { read: typeof readPage; repair: typeof repairLatex; savePage: (patch: Partial<Page>) => Promise<void> },
   jpegBase64: string,
 ): Promise<void> {
   try {
-    const { lines, ms, model, docType, box, quad } = await deps.read(jpegBase64)
+    const { lines, ms, model, docType, box, quad, paperColor, ruling } = await deps.read(jpegBase64)
     if (lines.length > MAX_LINES) throw new Error(`The page has ${lines.length} lines; the limit is ${MAX_LINES}.`)
     const fixed = await Promise.all(
       lines.map(async (l) => {
@@ -25,7 +25,7 @@ export async function processPage(
         return r ? { ...l, text: r.text, render: 'ok' as const, fix: r.source } : l
       }),
     )
-    await deps.savePage({ status: 'done', lines: fixed, model, readMs: ms, ...(docType ? { docType } : {}), ...(box ? { box } : {}), ...(quad ? { quad } : {}) })
+    await deps.savePage({ status: 'done', lines: fixed, model, readMs: ms, ...(docType ? { docType } : {}), ...(box ? { box } : {}), ...(quad ? { quad } : {}), ...(paperColor ? { paperColor } : {}), ...(ruling ? { ruling } : {}) })
   } catch (e) {
     await deps.savePage({ status: 'error', error: e instanceof Error ? e.message : String(e) })
   }
@@ -40,6 +40,13 @@ export function titlePatch(current: Doc, next: TitleNext, source: Source | 'user
 
 /** First 600 characters of every line, so search can see totals and other page text. Card numbers and PINs are masked before they are stored. */
 export const searchTextOf = (pages: Page[]): string => maskDigits(pages.flatMap((p) => p.lines.map((l) => l.text)).join(' ')).slice(0, 600)
+
+/** Paper traits of the lowest-index done page, null fields dropped; undefined when it has none. Copied onto the doc at filing. */
+export function paperOf(pages: Page[]): Doc['paper'] | undefined {
+  const first = pages.filter((p) => p.status === 'done').sort((a, b) => a.index - b.index)[0]
+  const paper = { ...(first?.paperColor ? { color: first.paperColor } : {}), ...(first?.ruling ? { ruling: first.ruling } : {}) }
+  return paper.color || paper.ruling ? paper : undefined
+}
 
 /** What the viewing device still has to do: file a finished, untitled document; check a lone page for a group. */
 export function pendingWork(doc: Doc, pages: Page[]): { file: boolean; group: boolean } {
@@ -58,12 +65,13 @@ export async function fileIfReady(deps: {
   doc: Doc
   pages: Page[]
   fileDoc: typeof fileDocAi
-  save: (next: Required<TitleNext>, source: Source) => Promise<void>
+  save: (next: Required<Omit<TitleNext, 'paper'>> & Pick<TitleNext, 'paper'>, source: Source) => Promise<void>
 }): Promise<void> {
   const { doc, pages } = deps
   if (doc.titleUserSet || !pages.length || pages.some((p) => p.status !== 'done')) return
   const r = await deps.fileDoc(pages.flatMap((p) => p.lines), effectiveType(doc, pages)).catch(() => null) // no usable title: keep the existing one
-  if (r) await deps.save({ title: r.title, subject: r.subject, tags: r.tags, fields: r.fields, searchText: searchTextOf(pages) }, r.source)
+  const paper = paperOf(pages)
+  if (r) await deps.save({ title: r.title, subject: r.subject, tags: r.tags, fields: r.fields, searchText: searchTextOf(pages), ...(paper ? { paper } : {}) }, r.source)
 }
 
 export async function pickGroup(

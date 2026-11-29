@@ -57,6 +57,24 @@ describe.skipIf(!emu)('firestore.rules for document types', () => {
   it('allows a page with an eight-number quad', async () => {
     await expect(setDoc(pageRef(as('alice'), 'p7'), page({ quad: [100, 100, 900, 120, 880, 900, 120, 880] }))).resolves.toBeUndefined()
   })
+  it('allows a page with valid paperColor and ruling, denies unknown or null ones', async () => {
+    await expect(setDoc(pageRef(as('alice'), 'p8'), page({ paperColor: 'kraft', ruling: 'grid' }))).resolves.toBeUndefined()
+    await expect(setDoc(pageRef(as('alice'), 'p9'), page({ paperColor: 'purple' }))).rejects.toThrow()
+    await expect(setDoc(pageRef(as('alice'), 'p10'), page({ ruling: 'wavy' }))).rejects.toThrow()
+    await expect(setDoc(pageRef(as('alice'), 'p11'), page({ paperColor: null }))).rejects.toThrow()
+  })
+  it('allows a doc paper map with known keys and values, denies the rest', async () => {
+    await expect(setDoc(docRef(as('alice'), 'g'), { paper: { color: 'cream', ruling: 'lined' } })).resolves.toBeUndefined()
+    await expect(setDoc(docRef(as('alice'), 'h'), { paper: { color: 'cream' } })).resolves.toBeUndefined()
+    await expect(setDoc(docRef(as('alice'), 'i'), { paper: { color: 'purple' } })).rejects.toThrow()
+    await expect(setDoc(docRef(as('alice'), 'j'), { paper: { extra: 'x' } })).rejects.toThrow()
+    await expect(setDoc(docRef(as('alice'), 'k'), { paper: 'cream' })).rejects.toThrow()
+  })
+  it('allows a doc thumb under 40000 characters, denies one at or over', async () => {
+    await expect(setDoc(docRef(as('alice'), 'l'), { thumb: 'x'.repeat(39999) })).resolves.toBeUndefined()
+    await expect(setDoc(docRef(as('alice'), 'm'), { thumb: 'x'.repeat(40000) })).rejects.toThrow()
+    await expect(setDoc(docRef(as('alice'), 'n'), { thumb: 5 })).rejects.toThrow()
+  })
   it('denies another user reading the doc', async () => {
     await setDoc(docRef(as('alice'), 'f'), { title: 't' })
     await expect(getDoc(docRef(as('bob'), 'f'))).rejects.toThrow()

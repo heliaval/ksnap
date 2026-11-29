@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ReadParseError } from '@/lib/lines'
 import type { Doc, Line, Page } from '@/lib/types'
-import { acceptPlan, nextIndex, fileIfReady, pendingWork, pendingDelayMs, pickGroup, processPage, searchTextOf, titlePatch } from './process'
+import { acceptPlan, nextIndex, fileIfReady, paperOf, pendingWork, pendingDelayMs, pickGroup, processPage, searchTextOf, titlePatch } from './process'
 
 const line = (text: string, render: Line['render'] = 'ok'): Line => ({ label: 'Q1', kind: 'printed', text, render, fix: null, edited: false })
 const read = (lines: Line[]) => vi.fn(async () => ({ lines, ms: 12, model: 'm' })) as never
@@ -40,6 +40,18 @@ describe('processPage', () => {
     const none = vi.fn(async () => ({ lines: [line('a')], ms: 1, model: 'm', docType: null, box: null, quad: null })) as never
     await processPage({ read: none, repair: async () => null, savePage }, 'jpeg')
     expect(savePage.mock.calls[1][0]).not.toHaveProperty('quad')
+  })
+
+  it('saves paperColor and ruling only when non-null', async () => {
+    const savePage = vi.fn(async (_p: Partial<Page>) => {})
+    const r = vi.fn(async () => ({ lines: [line('a')], ms: 1, model: 'm', docType: null, box: null, quad: null, paperColor: 'yellow', ruling: null })) as never
+    await processPage({ read: r, repair: async () => null, savePage }, 'jpeg')
+    expect(savePage.mock.calls[0][0]).toMatchObject({ paperColor: 'yellow' })
+    expect(savePage.mock.calls[0][0]).not.toHaveProperty('ruling')
+    const none = vi.fn(async () => ({ lines: [line('a')], ms: 1, model: 'm', docType: null, box: null, quad: null, paperColor: null, ruling: null })) as never
+    await processPage({ read: none, repair: async () => null, savePage }, 'jpeg')
+    expect(savePage.mock.calls[1][0]).not.toHaveProperty('paperColor')
+    expect(savePage.mock.calls[1][0]).not.toHaveProperty('ruling')
   })
 
   it('keeps the line failed when repair returns null', async () => {
@@ -113,6 +125,34 @@ describe('fileIfReady', () => {
     await fileIfReady({ doc: doc({ titleUserSet: true }), pages: [page('done')], fileDoc, save })
     expect(fileDoc).not.toHaveBeenCalled()
     expect(save).not.toHaveBeenCalled()
+  })
+})
+
+describe('paperOf', () => {
+  const pg = (index: number, over: Partial<Page> = {}): Page => ({ ...page('done'), index, ...over })
+  it('takes the lowest-index done page in any array order', () => {
+    const a = pg(0, { paperColor: 'cream', ruling: 'lined' })
+    const b = pg(1, { paperColor: 'pink' })
+    expect(paperOf([b, a])).toEqual({ color: 'cream', ruling: 'lined' })
+    expect(paperOf([a, b])).toEqual({ color: 'cream', ruling: 'lined' })
+  })
+  it('skips pages still reading and drops null fields', () => {
+    expect(paperOf([pg(0, { status: 'reading', paperColor: 'pink' }), pg(1, { paperColor: 'blue', ruling: null })])).toEqual({ color: 'blue' })
+  })
+  it('is undefined without traits', () => {
+    expect(paperOf([pg(0, { paperColor: null, ruling: null }), pg(1)])).toBeUndefined()
+    expect(paperOf([])).toBeUndefined()
+  })
+})
+
+describe('fileIfReady paper', () => {
+  const fileDoc = vi.fn(async (_l: Line[], _t?: string) => ({ title: 'T', subject: 'S', tags: [], fields: {}, source: 'cloud' as const }))
+  it('adds paper to the save only when present', async () => {
+    const save = vi.fn(async (_n: unknown, _s: unknown) => {})
+    await fileIfReady({ doc: doc(), pages: [{ ...page('done'), paperColor: 'kraft' }], fileDoc, save })
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ paper: { color: 'kraft' } }), 'cloud')
+    await fileIfReady({ doc: doc(), pages: [page('done')], fileDoc, save })
+    expect(save.mock.calls[1][0]).not.toHaveProperty('paper')
   })
 })
 
