@@ -2,15 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 import mark from '@/assets/brand/ksnap-mark.svg'
 import wordmark from '@/assets/brand/ksnap-wordmark.svg'
 import MicroSlats from '@/components/MicroSlats'
-import Typewriter from '@/components/Typewriter'
+import Typewriter, { Marked } from '@/components/Typewriter'
 import SignInDialog, { type AuthActions } from '@/components/SignInDialog'
 import { Button } from '@/components/ui/button'
 import WhereLabel from '@/components/WhereLabel'
 
 const steps = [
-  { name: 'Snap', text: 'Photograph a page with your phone.', more: 'Open kSnap on your phone and photograph a page. Homework, a receipt, a sticky note: anything on paper.' },
-  { name: 'Read', text: 'Handwriting and math are read in the cloud.', more: 'The photo goes to Gemini in the cloud, which reads handwriting, cursive and math and sends back the text.', where: 'cloud' as const, label: 'In cloud' },
-  { name: 'Finish', text: 'On-device AI names the document and fixes lines.', more: 'Back on your laptop, Gemini Nano runs on your device. It names the document, files it, groups related pages and repairs broken math. Then you edit, print or save a PDF.', where: 'device' as const, label: 'On device' },
+  { name: 'Snap', text: 'Photograph a page with your phone.', more: 'kSnap is a {firebase}Firebase hybrid AI project for #BuildHybridAI. Photograph a page and Firebase AI Logic sends it to {gemini}Gemini in the cloud.' },
+  { name: 'Read', text: 'Handwriting and math are read in the cloud.', more: 'Gemini reads the page exactly as written, handwriting and math included. The photo never goes to the model on your device.', where: 'cloud' as const, label: 'In cloud' },
+  { name: 'Finish', text: 'On-device AI names the document and fixes lines.', more: 'Back on your laptop, {gemini}Gemini Nano titles and files it on this device, with cloud fallback. The document is saved in {firebase}Firestore, ready to print.', where: 'device' as const, label: 'On device' },
 ]
 
 const matches = (q: string) => !!window.matchMedia?.(q)?.matches
@@ -118,8 +118,8 @@ export default function HomeScreen({ actions, defaultOpen = false, signedIn = fa
           <div ref={dialogRef} {...(walking && { role: 'dialog', 'aria-modal': true, 'aria-label': 'How kSnap works' })} onClick={walking ? cont : undefined} className="relative mt-16 md:mt-24">
             {walking && (
               <>
-                <div role="status" aria-live="polite" data-testid="walkthrough-caption" className="absolute inset-x-0 bottom-full z-50 mx-auto mb-8 grid w-full max-w-3xl text-center font-page text-[1.75rem] leading-[1.35] text-foreground md:text-[2.25rem]">
-                  {steps.map((s) => <span key={s.name} aria-hidden className="invisible col-start-1 row-start-1">{s.more}</span>)}
+                <div role="status" aria-live="polite" data-testid="walkthrough-caption" className="absolute inset-x-0 bottom-full z-50 mx-auto mb-16 grid w-full max-w-3xl text-center font-page text-[1.5rem] leading-[1.35] text-foreground md:mb-24 md:text-[1.875rem]">
+                  {steps.map((s) => <span key={s.name} aria-hidden className="invisible col-start-1 row-start-1"><Marked text={s.more} /></span>)}
                   <div className="col-start-1 row-start-1 self-center">
                     <Typewriter id={`more-${walk}`} text={steps[walk].more} instant={reduced || typed} onDone={() => setTyped(true)} />
                   </div>

@@ -79,9 +79,9 @@ describe('HomeScreen', () => {
 })
 
 const MORE = [
-  'Open kSnap on your phone and photograph a page. Homework, a receipt, a sticky note: anything on paper.',
-  'The photo goes to Gemini in the cloud, which reads handwriting, cursive and math and sends back the text.',
-  'Back on your laptop, Gemini Nano runs on your device. It names the document, files it, groups related pages and repairs broken math. Then you edit, print or save a PDF.',
+  'kSnap is a Firebase hybrid AI project for #BuildHybridAI. Photograph a page and Firebase AI Logic sends it to Gemini in the cloud.',
+  'Gemini reads the page exactly as written, handwriting and math included. The photo never goes to the model on your device.',
+  'Back on your laptop, Gemini Nano titles and files it on this device, with cloud fallback. The document is saved in Firestore, ready to print.',
 ]
 const typeTime = (i: number) => MORE[i].length * 25
 
@@ -186,8 +186,8 @@ describe('How it works walkthrough', () => {
     setup()
     const c = screen.getByTestId('walkthrough-caption')
     expect(c.className).not.toMatch(/bg-card|border|rounded|shadow|(^|\s)p[xy]?-/)
-    expect(c.className).toContain('text-[1.75rem]')
-    expect(c.className).toContain('md:text-[2.25rem]')
+    expect(c.className).toContain('text-[1.5rem]')
+    expect(c.className).toContain('md:text-[1.875rem]')
   })
 
   it('shows the continue control as plain text, not a pill', () => {

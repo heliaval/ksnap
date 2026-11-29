@@ -34,7 +34,7 @@ Links: Home → sign-in card → Library → Document; Document has a back link 
 ## 2. Dials
 
 - `DESIGN_VARIANCE: 6`: considered, offset layout (photo and text side by side with unequal widths), never experimental; it is a weekly tool.
-- `MOTION_INTENSITY: 4`: motion only where it says something: lines arriving live, status changes, the download progress, and on the home page only, the slat background rippling and lighting under a fine pointer, and the How it works walkthrough (blur overlay and a one-shot typewriter caption; no typing under reduced motion). Everything else still.
+- `MOTION_INTENSITY: 4`: motion only where it says something: lines arriving live, status changes, the download progress, and on the home page only, the slat background rippling and lighting under a fine pointer, and the How it works walkthrough (blur overlay and a one-shot typewriter caption; no typing under reduced motion). Everything else still. Brand marks (Firebase in its official colours, Gemini in the foreground colour) are an exception to the no-colour-outside-palette rule and appear only inline in the walkthrough caption.
 - `VISUAL_DENSITY: 5`: daily-app spacing; a transcription page carries a lot of text and must stay readable next to the photo.
 
 ## 3. Color scheme

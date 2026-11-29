@@ -83,4 +83,25 @@ describe('Typewriter', () => {
     const { container } = render(<Typewriter text="abc" />)
     expect(container.querySelector('.sr-only')?.textContent).toBe('abc')
   })
+
+  it('shows a {mark} logo when typing reaches its position, and keeps it out of the text', () => {
+    const { container } = render(<Typewriter text="ab {firebase}cd {gemini}ef" />)
+    const logos = () => container.querySelectorAll('[data-testid="typewriter-typed"] [data-mark]')
+    advance(25 * 3)
+    expect(typed()).toBe('ab ')
+    expect(logos().length).toBe(0)
+    advance(25)
+    expect(typed()).toBe('ab c')
+    expect([...logos()].map((l) => l.getAttribute('data-mark'))).toEqual(['firebase'])
+    advance(1000)
+    expect(typed()).toBe('ab cd ef')
+    expect(logos().length).toBe(2)
+    expect(container.querySelector('.sr-only')!.textContent).toBe('ab cd ef')
+    for (const l of logos()) expect(l.getAttribute('aria-hidden')).toBe('true')
+  })
+
+  it('instant shows every logo, and the sizing copy has them too', () => {
+    const { container } = render(<Typewriter text="a {gemini}b" instant />)
+    expect(container.querySelectorAll('[data-mark]').length).toBe(2)
+  })
 })
