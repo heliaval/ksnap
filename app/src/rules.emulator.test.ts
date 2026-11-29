@@ -1,0 +1,57 @@
+// @vitest-environment node
+// Runs only inside the Firestore emulator (needs Java):
+//   npx --yes firebase-tools emulators:exec --only firestore --project demo-ksnap "cd app && npx vitest run src/rules.emulator.test.ts"
+import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app'
+import { connectFirestoreEmulator, doc, getDoc, getFirestore, setDoc } from 'firebase/firestore'
+import { afterAll, describe, expect, it } from 'vitest'
+
+const emu = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.FIRESTORE_EMULATOR_HOST
+const apps: FirebaseApp[] = []
+function as(uid: string) {
+  const app = initializeApp({ projectId: 'demo-ksnap' }, `${uid}-${apps.length}`)
+  apps.push(app)
+  const db = getFirestore(app)
+  const [host, port] = emu!.split(':')
+  connectFirestoreEmulator(db, host, Number(port), { mockUserToken: { user_id: uid } })
+  return db
+}
+type Db = ReturnType<typeof as>
+const docRef = (db: Db, id: string) => doc(db, 'users', 'alice', 'docs', id)
+const pageRef = (db: Db, id: string) => doc(db, 'users', 'alice', 'docs', 'd1', 'pages', id)
+const page = (o: object) => ({ lines: [], ...o })
+
+describe.skipIf(!emu)('firestore.rules for document types', () => {
+  afterAll(() => Promise.all(apps.map(deleteApp)))
+
+  it('allows a valid docTypeUser', async () => {
+    await expect(setDoc(docRef(as('alice'), 'a'), { title: 't', docTypeUser: 'receipt' })).resolves.toBeUndefined()
+  })
+  it('denies an unknown docTypeUser', async () => {
+    await expect(setDoc(docRef(as('alice'), 'b'), { docTypeUser: 'passport' })).rejects.toThrow()
+  })
+  it('denies fields with 9 keys', async () => {
+    const fields = Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`k${i}`, 'v']))
+    await expect(setDoc(docRef(as('alice'), 'c'), { fields })).rejects.toThrow()
+  })
+  it('allows fields with 8 keys and a boolean fieldsUserSet', async () => {
+    const fields = Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`k${i}`, 'v']))
+    await expect(setDoc(docRef(as('alice'), 'd'), { fields, fieldsUserSet: true })).resolves.toBeUndefined()
+  })
+  it('denies a non-boolean fieldsUserSet', async () => {
+    await expect(setDoc(docRef(as('alice'), 'e'), { fieldsUserSet: 'yes' })).rejects.toThrow()
+  })
+  it('denies a page box that is not four numbers', async () => {
+    await expect(setDoc(pageRef(as('alice'), 'p1'), page({ box: [1, 2, 3] }))).rejects.toThrow()
+  })
+  it('denies an unknown page docType', async () => {
+    await expect(setDoc(pageRef(as('alice'), 'p2'), page({ docType: 'invoice' }))).rejects.toThrow()
+  })
+  it('allows a page with docType and box, and a page with neither', async () => {
+    await expect(setDoc(pageRef(as('alice'), 'p3'), page({ docType: 'gift_card', box: [0, 0, 10, 10] }))).resolves.toBeUndefined()
+    await expect(setDoc(pageRef(as('alice'), 'p4'), page({}))).resolves.toBeUndefined()
+  })
+  it('denies another user reading the doc', async () => {
+    await setDoc(docRef(as('alice'), 'f'), { title: 't' })
+    await expect(getDoc(docRef(as('bob'), 'f'))).rejects.toThrow()
+  })
+})

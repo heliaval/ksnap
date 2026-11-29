@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { GROUP_PROMPT, READ_PROMPT, REPAIR_PROMPT, SEARCH_PROMPT, TITLE_PROMPT } from './prompts'
+import { DOC_TYPES } from '@/lib/doctype'
+import { GROUP_PROMPT, READ_PROMPT, READ_SCHEMA, REPAIR_PROMPT, SEARCH_PROMPT, TITLE_PROMPT } from './prompts'
 
 describe('prompts', () => {
   it('READ_PROMPT asks for a verbatim read of any document', () => {
@@ -7,6 +8,26 @@ describe('prompts', () => {
     expect(READ_PROMPT).toContain('never correct')
     for (const w of ['printed', 'handwritten', 'cursive', 'receipts']) expect(READ_PROMPT).toContain(w)
     expect(READ_PROMPT.toLowerCase()).not.toContain('student')
+  })
+  it('READ_PROMPT keeps the previous text and appends the type and box sentence', () => {
+    const previous =
+      'Transcribe this document page exactly as written, in reading order: printed text and handwritten text. ' +
+      'It can be any document: worksheet, notes, receipts, forms. ' +
+      'For each line give kind = printed or handwritten. The handwriting may be cursive. ' +
+      'Copy every word and number verbatim even if wrong, misspelled, or inconsistent; never correct, complete, total, or improve anything. ' +
+      'Keep table rows (for example receipt items) as one line each, with columns separated by " | ". ' +
+      'label is the item number or heading when there is one, else an empty string. ' +
+      'Use LaTeX only for formulas, inside $...$.'
+    expect(READ_PROMPT.startsWith(previous)).toBe(true)
+    expect(READ_PROMPT.slice(previous.length)).toBe(
+      ' Also give docType: sticky_note, receipt, homework (worksheets and homework), gift_card, ticket_or_pass, or other; and box: the outline of the paper, note or card in the photo as [ymin, xmin, ymax, xmax] scaled 0 to 1000.',
+    )
+  })
+  it('READ_SCHEMA has optional docType and box', () => {
+    const s = (READ_SCHEMA as unknown as { toJSON(): { properties: Record<string, { enum?: string[]; items?: { type: string } }>; required?: string[] } }).toJSON()
+    expect(s.properties.docType.enum).toEqual([...DOC_TYPES])
+    expect(s.properties.box.items?.type).toBe('integer')
+    expect(s.required).toEqual(['lines']) // docType and box are optional
   })
   it('REPAIR_PROMPT changes syntax only', () => {
     expect(REPAIR_PROMPT).toMatch(/syntax/)

@@ -20,6 +20,17 @@ describe('processPage', () => {
     })
   })
 
+  it('saves docType and box with done, and omits them when the read has none', async () => {
+    const savePage = vi.fn(async (_p: Partial<Page>) => {})
+    const withMeta = vi.fn(async () => ({ lines: [line('a')], ms: 1, model: 'm', docType: 'gift_card', box: [0, 0, 500, 500] })) as never
+    await processPage({ read: withMeta, repair: async () => null, savePage }, 'jpeg')
+    expect(savePage).toHaveBeenCalledWith(expect.objectContaining({ status: 'done', docType: 'gift_card', box: [0, 0, 500, 500] }))
+    const none = vi.fn(async () => ({ lines: [line('a')], ms: 1, model: 'm', docType: null, box: null })) as never
+    await processPage({ read: none, repair: async () => null, savePage }, 'jpeg')
+    expect(savePage.mock.calls[1][0]).not.toHaveProperty('docType')
+    expect(savePage.mock.calls[1][0]).not.toHaveProperty('box')
+  })
+
   it('keeps the line failed when repair returns null', async () => {
     const savePage = vi.fn(async (_p: Partial<Page>) => {})
     await processPage({ read: read([line('$x', 'failed')]), repair: async () => null, savePage }, 'jpeg')

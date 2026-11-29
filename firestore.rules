@@ -4,16 +4,28 @@ service cloud.firestore {
     function owner(uid) {
       return request.auth != null && request.auth.uid == uid;
     }
+    function docType(v) {
+      return v in ['sticky_note', 'receipt', 'homework', 'gift_card', 'ticket_or_pass', 'other'];
+    }
+    function validDoc(d) {
+      return (!('docTypeUser' in d) || d.docTypeUser == null || docType(d.docTypeUser))
+        && (!('fields' in d) || (d.fields is map && d.fields.size() <= 8))
+        && (!('fieldsUserSet' in d) || d.fieldsUserSet is bool);
+    }
     // Explicit matches, not users/{uid}/{document=**}: Firestore ORs matching rules, so a recursive
     // owner-write rule would bypass the size limits below.
     match /users/{uid}/docs/{docId} {
-      allow read, write: if owner(uid);
+      allow read, delete: if owner(uid);
+      allow create, update: if owner(uid) && validDoc(request.resource.data);
     }
     match /users/{uid}/docs/{docId}/pages/{pageId} {
       allow read, delete: if owner(uid);
       allow create, update: if owner(uid)
         && request.resource.data.lines is list
-        && request.resource.data.lines.size() <= 400;
+        && request.resource.data.lines.size() <= 400
+        && (!('docType' in request.resource.data) || docType(request.resource.data.docType))
+        && (!('box' in request.resource.data) || request.resource.data.box == null
+            || (request.resource.data.box is list && request.resource.data.box.size() == 4));
     }
     match /users/{uid}/docs/{docId}/images/{pageId} {
       allow read, delete: if owner(uid);

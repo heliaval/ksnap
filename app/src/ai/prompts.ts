@@ -1,4 +1,5 @@
 import { Schema } from 'firebase/ai'
+import { DOC_TYPES } from '@/lib/doctype'
 
 export const DEFAULT_CLOUD_MODEL = 'gemini-3.5-flash-lite'
 
@@ -10,14 +11,18 @@ export const READ_PROMPT =
   'Copy every word and number verbatim even if wrong, misspelled, or inconsistent; never correct, complete, total, or improve anything. ' +
   'Keep table rows (for example receipt items) as one line each, with columns separated by " | ". ' +
   'label is the item number or heading when there is one, else an empty string. ' +
-  'Use LaTeX only for formulas, inside $...$.'
+  'Use LaTeX only for formulas, inside $...$.' +
+  ' Also give docType: sticky_note, receipt, homework (worksheets and homework), gift_card, ticket_or_pass, or other; and box: the outline of the paper, note or card in the photo as [ymin, xmin, ymax, xmax] scaled 0 to 1000.'
 
 export const READ_SCHEMA = Schema.object({
   properties: {
     lines: Schema.array({
       items: Schema.object({ properties: { label: Schema.string(), kind: Schema.string(), text: Schema.string() } }),
     }),
+    docType: Schema.enumString({ enum: [...DOC_TYPES] }),
+    box: Schema.array({ items: Schema.integer() }),
   },
+  optionalProperties: ['docType', 'box'],
 })
 
 // Remote Config key repair_prompt; the failing LaTeX and error are appended.
