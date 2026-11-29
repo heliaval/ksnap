@@ -4,7 +4,7 @@ import { Toaster } from '@/components/ui/sonner'
 import SetupMessage from '@/components/SetupMessage'
 import { missingConfig } from '@/firebase'
 import LibraryScreen from '@/screens/LibraryScreen'
-import SignInScreen from '@/screens/SignInScreen'
+import HomeScreen from '@/screens/HomeScreen'
 import SignIn from '@/pages/SignIn'
 import LiveLibrary from '@/pages/Library'
 import Document from '@/pages/Document'
@@ -19,6 +19,13 @@ function Library() {
   const phase = search === 'searching' || search === 'results' || search === 'none' ? search : 'idle'
   const grouping = q.get('state') === 'grouping'
   return <LibraryScreen key={q.toString()} docs={q.get('state') === 'empty' ? [] : grouping ? [newDoc, ...docs] : docs} initialSearch={phase} suggestFor={grouping ? newDoc.id : undefined} />
+}
+
+const wait = () => new Promise<void>((r) => setTimeout(r, 600))
+
+function WireHome() {
+  const [q] = useSearchParams()
+  return <HomeScreen defaultOpen={q.get('dialog') === 'open'} actions={{ google: wait, signIn: wait, signUp: wait, reset: wait }} />
 }
 
 function LiveDocs() {
@@ -45,7 +52,7 @@ export default function App() {
         <Route path="/docs/:id" element={<LiveDoc />} />
         <Route path="/wireframes" element={<Index />} />
         <Route path="/wireframes/board" element={<Board />} />
-        <Route path="/wireframes/sign-in" element={<SignInScreen />} />
+        <Route path="/wireframes/home" element={<WireHome />} />
         <Route path="/wireframes/library" element={<Library />} />
         <Route path="/wireframes/document" element={<WireframeDocument />} />
         <Route path="/wireframes/setup" element={<SetupMessage />} />

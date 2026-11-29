@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 interface Group { title: string; links: { to: string; label: string; note: string }[] }
 
 export const groups: Group[] = [
-  { title: 'Sign in', links: [{ to: '/wireframes/sign-in', label: 'Sign in', note: 'One heading, one sentence, one button. Open at 390 px and 1440 px.' }] },
+  { title: 'Home', links: [{ to: '/wireframes/home', label: 'Home', note: 'Home. Open at 375 px and 1280 px.' }, { to: '/wireframes/home?dialog=open', label: 'Sign-in card', note: 'Sign-in card open.' }] },
   {
     title: 'Library',
     links: [
