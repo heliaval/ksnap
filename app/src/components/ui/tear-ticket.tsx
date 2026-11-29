@@ -51,6 +51,7 @@ export interface TearTicketProps {
   stubBackground?: string;
   recenter?: boolean;
   disabled?: boolean;
+  keyboard?: boolean;
   ariaLabel?: string;
   className?: string;
 }
@@ -241,7 +242,8 @@ const TearTicket: React.FC<TearTicketProps> = ({
   stubBackground = '',
   recenter = true,
   disabled = false,
-  ariaLabel = 'Tear off the stub',
+  keyboard = true,
+  ariaLabel ='Tear off the stub',
   className = ''
 }) => {
   const reduce = useReducedMotion();
@@ -296,7 +298,6 @@ const TearTicket: React.FC<TearTicketProps> = ({
 
   const tiltX = useSpring(0, TILT_SPRING);
   const tiltY = useSpring(0, TILT_SPRING);
-  const plane = useMotionTemplate`perspective(${perspective}px) rotate(${rotate}deg) rotateX(${tiltX}deg) rotateY(${tiltY}deg)`;
   const depth = tiltMax > 0 ? parallax / tiltMax : 0;
   const artX = useTransform(tiltY, v => -v * depth);
   const artY = useTransform(tiltX, v => v * depth);
@@ -671,7 +672,7 @@ const TearTicket: React.FC<TearTicketProps> = ({
         ref={stageRef}
         className="absolute top-0 left-0 origin-top-left [width:var(--tt-w)] [height:var(--tt-h)] [transform:scale(var(--tt-fit))] [transition:transform_650ms_cubic-bezier(0.22,1,0.36,1)] group-data-[shift=x]:[transform:translateX(calc(var(--tt-stub)*var(--tt-fit)/2))_scale(var(--tt-fit))] group-data-[shift=y]:[transform:translateY(calc(var(--tt-stub)*var(--tt-fit)/2))_scale(var(--tt-fit))] group-data-[instant]:[transition-duration:0ms] motion-reduce:[transition:none]"
       >
-        <motion.div className="absolute inset-0" style={{ transform: plane }}>
+        <motion.div className="absolute inset-0" style={{ transformPerspective: perspective, rotate, rotateX: tiltX, rotateY: tiltY }}>
           <div ref={bodyRef} className="pointer-events-none absolute inset-0">
             {border ? (
               <svg
@@ -731,9 +732,9 @@ const TearTicket: React.FC<TearTicketProps> = ({
             ref={stubRef}
             className="pointer-events-none absolute inset-0 outline-none will-change-transform"
             role="button"
-            tabIndex={disabled || used ? -1 : 0}
+            tabIndex={disabled || used || !keyboard ? -1 : 0}
             aria-label={ariaLabel}
-            aria-hidden={used || undefined}
+            aria-hidden={used || !keyboard || undefined}
             aria-disabled={disabled || undefined}
             onPointerDown={onStubDown}
             onPointerMove={onStubMove}

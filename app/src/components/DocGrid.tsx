@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import DocCard from '@/components/DocCard'
+import DocCard, { cardShape } from '@/components/DocCard'
+import TicketCard from '@/components/TicketCard'
 import type { Doc } from '@/lib/types'
 
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000)
@@ -21,5 +22,8 @@ export default function DocGrid({ docs, below, loadThumb, scope }: {
   if (docs.length === 0) {
     return <div inert data-testid="doc-grid" className={grid}>{SAMPLES.map((d) => <DocCard key={d.id} doc={d} sample />)}</div>
   }
-  return <div data-testid="doc-grid" className={grid}>{docs.map((d) => <DocCard key={d.id} doc={d} below={below?.(d.id)} loadThumb={loadThumb} scope={scope} />)}</div>
+  const big = new Set(docs.filter((d) => cardShape(d) === 'ticket_or_pass').slice(0, 4).map((d) => d.id)) // the 3D card is costly: four at most, the rest stay flat
+  return <div data-testid="doc-grid" className={grid}>{docs.map((d) => big.has(d.id)
+    ? <TicketCard key={d.id} doc={d} below={below?.(d.id)} loadThumb={loadThumb} scope={scope} />
+    : <DocCard key={d.id} doc={d} below={below?.(d.id)} loadThumb={loadThumb} scope={scope} />)}</div>
 }

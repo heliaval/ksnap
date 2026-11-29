@@ -1,0 +1,65 @@
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
+
+const seen = vi.hoisted(() => ({ props: [] as Record<string, unknown>[] }))
+vi.mock('@/components/ui/tear-ticket', async () => {
+  const actual = await vi.importActual<typeof import('@/components/ui/tear-ticket')>('@/components/ui/tear-ticket')
+  const Real = actual.default
+  return { default: (p: Record<string, unknown>) => { seen.props.push(p); return <Real {...p} /> } }
+})
+import TicketCard from './TicketCard'
+import type { Doc } from '@/lib/types'
+
+const doc = (extra: Partial<Doc> = {}): Doc => ({ id: 't1', title: 'Harbor Line day pass', subject: 'Ticket', titleUserSet: false, titleSource: 'device', pageCount: 1, tags: [], docTypeUser: 'ticket_or_pass', fields: { Date: 'Dec 6', Time: '9:30 AM', Seat: 'B14' }, updatedAt: new Date('2026-11-22T15:00:00'), ...extra })
+const show = (d: Doc) => render(<MemoryRouter><TicketCard doc={d} /></MemoryRouter>)
+const media = (fine: boolean, reduce: boolean) => Object.defineProperty(window, 'matchMedia', {
+  value: (q: string) => ({ matches: q.includes('pointer: fine') ? fine : q.includes('reduce') ? reduce : false, addEventListener() {}, removeEventListener() {} }),
+  configurable: true,
+})
+const lastProps = () => seen.props[seen.props.length - 1]
+
+beforeAll(() => { vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} }) })
+beforeEach(() => { seen.props = []; media(true, false) })
+afterEach(cleanup)
+
+describe('TicketCard', () => {
+  it('links the body to its document', () => {
+    show(doc())
+    expect(screen.getByRole('link', { name: 'Open Harbor Line day pass' }).getAttribute('href')).toBe('/docs/t1')
+  })
+  it('keeps the stub out of the tab order and the accessibility tree', () => {
+    show(doc())
+    const stub = document.querySelector('[role="button"]')!
+    expect(stub.getAttribute('tabindex')).toBe('-1')
+    expect(stub.getAttribute('aria-hidden')).toBe('true')
+    expect(lastProps().keyboard).toBe(false)
+  })
+  it('tilts with shadow and sheen layers on a fine pointer', () => {
+    show(doc())
+    expect(lastProps().tilt).toBe(true)
+    expect(document.querySelectorAll('[data-depth]').length).toBeGreaterThan(0)
+  })
+  it.each([['coarse pointer', false, false], ['reduced motion', true, true]])('is flat with %s', (_n, fine, reduce) => {
+    media(fine, reduce)
+    show(doc())
+    expect(lastProps().tilt).toBe(false)
+    expect(document.querySelector('[data-depth]')).toBeNull()
+  })
+  it('puts the thumbnail in the photo area, else the K mark', () => {
+    show(doc({ thumb: 'data:image/jpeg;base64,AA' }))
+    expect(lastProps().image).toBe('data:image/jpeg;base64,AA')
+    cleanup()
+    show(doc())
+    expect(lastProps().image).toBeFalsy()
+    expect(document.querySelector('img[src*="svg"]')).toBeTruthy()
+  })
+  it('sets date and seat in mono, and shows nothing for missing fields', () => {
+    show(doc())
+    expect(screen.getAllByText('Dec 6').some((e) => e.className.includes('font-mono'))).toBe(true)
+    expect(screen.getByText(/Seat B14/).className).toContain('font-mono')
+    cleanup()
+    show(doc({ fields: undefined }))
+    expect(screen.queryByText(/Seat/)).toBeNull()
+  })
+})

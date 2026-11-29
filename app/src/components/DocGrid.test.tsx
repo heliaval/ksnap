@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import DocGrid from './DocGrid'
@@ -9,6 +9,7 @@ const show = (docs: Doc[], below: (id: string) => React.ReactNode = () => undefi
   render(<MemoryRouter><DocGrid docs={docs} below={below} /></MemoryRouter>)
 const shape = (s: string) => document.querySelector(`[data-shape="${s}"]`)!
 
+beforeAll(() => { vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} }) })
 afterEach(cleanup)
 
 describe('DocGrid', () => {

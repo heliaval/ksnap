@@ -28,7 +28,7 @@ function stubImage(outcome: 'load' | 'error') {
   vi.stubGlobal('Image', Img)
 }
 
-beforeEach(() => vi.unstubAllGlobals())
+beforeEach(() => { vi.unstubAllGlobals(); vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} }) }) // the ticket card in the library fixtures needs it
 afterEach(cleanup)
 
 describe('initials', () => {
