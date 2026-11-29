@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router'
 import { toast } from 'sonner'
 import AppHeader from '@/components/AppHeader'
 import type { Account } from '@/components/AccountMenu'
@@ -8,7 +9,6 @@ import DocList from '@/components/DocList'
 import LibraryBackground from '@/components/LibraryBackground'
 import GroupSuggestion from '@/components/GroupSuggestion'
 import mark from '@/assets/brand/ksnap-mark.svg'
-import PaperObjects from '@/components/PaperObjects'
 import PromptBar from '@/components/PromptBar'
 import SampleNote, { type SamplePhase } from '@/components/walkthrough/SampleNote'
 import WhereLabel from '@/components/WhereLabel'
@@ -31,8 +31,6 @@ export const LIBRARY_STEPS: { target: 'add' | 'sample' | 'status' | 'bar'; capti
   { target: 'bar', caption: 'Ask for anything in plain words, like "receipts from last week". The results say where the search ran.' },
 ]
 const CAPTIONS = LIBRARY_STEPS.map((s) => s.caption)
-
-const EXAMPLES = ['receipts from last week over $30', 'my chemistry notes', 'anything about derivatives']
 
 export type SearchPhase = 'idle' | 'searching' | 'results' | 'none'
 
@@ -127,24 +125,19 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
     <div ref={root} className="min-h-screen" {...(walking && { role: 'dialog', 'aria-modal': true, 'aria-label': 'How the library works', onClick: cont })}>
       <LibraryBackground />
       <div inert={walking}>
-      <AppHeader account={account} />
+      <AppHeader account={account}>
+        <Link to="/docs?tour=1" className="rounded-sm text-[0.8125rem] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:items-center">
+          <span className="md:hidden">Tutorial</span>
+          <span className="max-md:hidden">Replay tutorial</span>
+        </Link>
+      </AppHeader>
       <DebugStrip />
       <main className="mx-auto max-w-6xl px-4 pb-56 md:px-6 md:pb-10">
-        <div className="relative mx-auto w-full max-w-[640px] pt-12 md:pt-20">
-          <h1 className="pb-5 text-center font-page text-[1.375rem] font-semibold">What are you looking for?</h1>
+        <div className="relative mx-auto w-full max-w-[640px] pt-[8vh] md:pt-[16vh]">
+          <h1 className="pb-6 text-center font-page text-[1.375rem] font-semibold md:text-[1.75rem]">What are you looking for?</h1>
           <div className={cn('fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background px-4 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] md:static md:z-auto md:border-0 md:bg-transparent md:p-0', walking && 'z-50 max-md:pb-[4.5rem] border-transparent bg-background/60 backdrop-blur-xl md:z-auto md:bg-transparent md:backdrop-blur-none')}>
             <PromptBar key={phase === 'idle' ? 'idle' : query} value={phase === 'idle' ? '' : query} busy={phase === 'searching'} status={status} onAddFiles={onAddFiles} onSearch={search} onClear={clear} walkTarget={target} />
           </div>
-          {phase === 'idle' && (
-            <div className="mt-4 flex flex-wrap justify-center gap-2">
-              {EXAMPLES.map((e) => (
-                <button key={e} type="button" onClick={() => search(e)} className="rounded-full border border-border px-3.5 py-2 text-[0.875rem] text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11">
-                  {e}
-                </button>
-              ))}
-            </div>
-          )}
-          {phase === 'idle' && <PaperObjects docs={docs} />}
           {sample && (
             <div data-walk="sample" data-active="true" className={cn(LIFTED, 'mx-auto mt-8 w-fit max-w-full rounded-[6px] p-4')}>
               <SampleNote phase={sample} />
@@ -152,9 +145,9 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
           )}
         </div>
             {phase === 'idle' ? (empty ? (
-              <section className="pt-10 md:pt-14"><DocGrid docs={[]} /><p className="mt-6 text-center text-[0.9375rem] text-muted-foreground">Add a page with the + button.</p></section>
+              <section className="pt-10 md:pt-20"><DocGrid docs={[]} /><p className="mt-6 text-center text-[0.9375rem] text-muted-foreground">Add a page with the + button.</p></section>
             ) : (
-              <section className="pt-10 md:pt-14">
+              <section className="pt-10 md:pt-20">
                 <div className="flex items-center justify-between pb-3">
                   <h2 className="text-[0.9375rem] font-semibold">Your documents</h2>
                   <div className="flex gap-1.5">
