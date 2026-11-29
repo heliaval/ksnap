@@ -8,11 +8,12 @@ import { MODEL_NAME, statusTexts, statusSentence, useModelStatus, useOnline } fr
 afterEach(() => { cleanup(); vi.clearAllMocks() })
 
 describe('statusTexts', () => {
-  it('device online: connected first, model, online', () => {
-    expect(statusTexts({ model: MODEL_NAME, where: 'device', online: true })).toEqual(['Connected to External PC', 'Gemini 4 Nano on this device', 'Online'])
+  it('device online: connected with the model, then online', () => {
+    expect(MODEL_NAME).toBe('Gemini Nano 4')
+    expect(statusTexts({ model: MODEL_NAME, where: 'device', online: true })).toEqual(['Connected to PC, Gemini Nano 4', 'Online'])
   })
   it('device offline starts with Offline', () => {
-    expect(statusTexts({ model: MODEL_NAME, where: 'device', online: false })).toEqual(['Offline', 'Gemini 4 Nano on this device'])
+    expect(statusTexts({ model: MODEL_NAME, where: 'device', online: false })).toEqual(['Offline', 'Gemini Nano 4 on this device'])
   })
   it('cloud: cloud model, reason, connection', () => {
     expect(statusTexts({ model: MODEL_NAME, where: 'cloud', detail: 'Model not downloaded', online: true })).toEqual(['Using the cloud model', 'Model not downloaded', 'Online'])
@@ -22,7 +23,8 @@ describe('statusTexts', () => {
 
 describe('statusSentence', () => {
   it('describes the whole status', () => {
-    expect(statusSentence({ model: MODEL_NAME, where: 'device', online: true })).toBe('Gemini 4 Nano, running on this device, online')
+    expect(statusSentence({ model: MODEL_NAME, where: 'device', online: true })).toBe('Connected to PC, Gemini Nano 4, online')
+    expect(statusSentence({ model: MODEL_NAME, where: 'device', online: false })).toBe('Gemini Nano 4, running on this device, offline')
     expect(statusSentence({ model: MODEL_NAME, where: 'cloud', detail: 'Model not downloaded', online: false })).toBe('Using the cloud model, Model not downloaded, offline')
   })
 })

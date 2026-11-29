@@ -1,8 +1,11 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { act } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import PromptBar from './PromptBar'
 
-afterEach(cleanup)
+const mm = (matches: (q: string) => boolean) => Object.defineProperty(window, 'matchMedia', { value: (q: string) => ({ matches: matches(q) }), configurable: true })
+beforeEach(() => mm(() => false))
+afterEach(() => { cleanup(); vi.useRealTimers() })
 
 function setup(props: Partial<Parameters<typeof PromptBar>[0]> = {}) {
   const onSearch = vi.fn()
@@ -75,7 +78,6 @@ describe('PromptBar', () => {
     const { box } = setup()
     expect(box.tagName).toBe('TEXTAREA')
     expect(box.rows).toBe(1)
-    expect(box.placeholder).toBe('Ask your documents, like "receipts from last week over $30"')
   })
 
   it('has no border at rest and shows a ring only on focus', () => {
@@ -87,10 +89,10 @@ describe('PromptBar', () => {
   })
 
   it('status line follows the status prop', () => {
-    setup({ status: { model: 'Gemini 4 Nano', where: 'device', online: true } })
-    expect(screen.getByText('Gemini 4 Nano, running on this device, online')).toBeTruthy()
+    setup({ status: { model: 'Gemini Nano 4', where: 'device', online: true } })
+    expect(screen.getByText('Connected to PC, Gemini Nano 4, online')).toBeTruthy()
     cleanup()
-    setup({ status: { model: 'Gemini 4 Nano', where: 'cloud', detail: 'Model not downloaded', online: false } })
+    setup({ status: { model: 'Gemini Nano 4', where: 'cloud', detail: 'Model not downloaded', online: false } })
     expect(screen.getByText('Using the cloud model, Model not downloaded, offline')).toBeTruthy()
     cleanup()
     setup()
@@ -117,12 +119,66 @@ describe('PromptBar', () => {
     expect(box.className).toContain('text-base')
   })
 
-  it('uses a short placeholder on narrow screens and the full one otherwise', () => {
-    const mm = (matches: boolean) => Object.defineProperty(window, 'matchMedia', { value: () => ({ matches }), configurable: true })
-    mm(true)
-    expect(setup().box.placeholder).toBe('Ask your documents')
+  it('shows the model in the status line', () => {
+    setup({ status: { model: 'Gemini Nano 4', where: 'device', online: true } })
+    expect(screen.getByText('Connected to PC, Gemini Nano 4', { selector: '[data-active="true"]' })).toBeTruthy()
+  })
+})
+
+describe('PromptBar example prompts', () => {
+  const hint = () => document.querySelector('[data-hint]') as HTMLElement | null
+  const run = (ms: number) => { for (let t = 0; t < ms; t += 5) act(() => { vi.advanceTimersByTime(5) }) }
+
+  it('types, holds, deletes and moves on, inside an aria-hidden overlay with no placeholder', () => {
+    vi.useFakeTimers()
+    const { box } = setup()
+    expect(box.getAttribute('placeholder')).toBeNull()
+    expect(hint()!.getAttribute('aria-hidden')).toBe('true')
+    expect(hint()!.className).toContain('text-muted-foreground')
+    expect(hint()!.textContent).toBe('Ask your documents, like ""')
+    run(50 * 5)
+    expect(hint()!.textContent).toBe('Ask your documents, like "recei"')
+    run(50 * 28)
+    expect(hint()!.textContent).toBe('Ask your documents, like "receipts from last week over $30"')
+    run(1800 + 25 * 32 + 5)
+    expect(hint()!.textContent).toBe('Ask your documents, like ""')
+    run(50 * 8)
+    expect(hint()!.textContent).toMatch(/^Ask your documents, like "my chem/)
+    expect(vi.getTimerCount()).toBe(1)
+  })
+
+  it('hides and stops when the user types, resumes when emptied', () => {
+    vi.useFakeTimers()
+    const { box } = setup()
+    type(box, 'x')
+    expect(hint()).toBeNull()
+    expect(vi.getTimerCount()).toBe(0)
+    type(box, '')
+    expect(hint()).not.toBeNull()
+  })
+
+  it('clears its timer on unmount', () => {
+    vi.useFakeTimers()
+    setup()
     cleanup()
-    mm(false)
-    expect(setup().box.placeholder).toBe('Ask your documents, like "receipts from last week over $30"')
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('reduced motion shows the first example statically', () => {
+    vi.useFakeTimers()
+    mm((q) => q.includes('reduce'))
+    const { box } = setup()
+    expect(hint()).toBeNull()
+    expect(box.placeholder).toBe('Ask your documents, like "receipts from last week over $30"')
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('phones show the short form with no animation', () => {
+    vi.useFakeTimers()
+    mm((q) => q.includes('767'))
+    const { box } = setup()
+    expect(hint()).toBeNull()
+    expect(box.placeholder).toBe('Ask your documents')
+    expect(vi.getTimerCount()).toBe(0)
   })
 })
