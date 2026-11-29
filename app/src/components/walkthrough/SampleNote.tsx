@@ -9,14 +9,14 @@ const NOTE_LINES = ['Milk, eggs, rice', 'Call the dentist', 'Stamps']
 /** The one sticky note: the dropped-in artwork when it exists, else a square in the accent colour. */
 function Note({ className }: { className?: string }) {
   const src = tutorialAsset('sticky-note.svg')
-  const size = 'size-40 sm:size-44'
+  const size = 'size-28 sm:size-44'
   if (src) return <img src={src} alt="" className={cn(size, 'object-contain', className)} />
   return (
     <div
       data-testid="note-placeholder"
-      className={cn('flex shrink-0 flex-col justify-center gap-2 rounded-[6px] border border-border bg-accent px-4 text-accent-foreground', size, className)}
+      className={cn('flex shrink-0 flex-col justify-center gap-2 rounded-[6px] border border-border bg-accent px-2 text-accent-foreground sm:px-4', size, className)}
     >
-      {NOTE_LINES.map((l) => <span key={l} className="font-page text-[0.9375rem] leading-tight">{l}</span>)}
+      {NOTE_LINES.map((l) => <span key={l} className="font-page text-[0.75rem] leading-tight sm:text-[0.9375rem]">{l}</span>)}
     </div>
   )
 }
@@ -31,7 +31,7 @@ export default function SampleNote({ phase }: { phase: SamplePhase }) {
   const read = phase !== 'arrive'
   const filed = phase === 'filed' || phase === 'open'
   return (
-    <div className="flex flex-wrap items-center justify-center gap-6">
+    <div className="flex items-center justify-center gap-3 sm:flex-wrap sm:gap-6">
       <div className="flex flex-col items-center gap-1">
         <motion.div initial={from({ x: -12, opacity: 0 })} animate={{ x: 0, opacity: 1 }} transition={ease(0, 0.4)}>
           <Note />
@@ -45,7 +45,7 @@ export default function SampleNote({ phase }: { phase: SamplePhase }) {
             <TagList tags={['to do', 'shopping']} />
           </motion.div>
         )}
-        <div className="w-52 rounded-[6px] border border-border bg-card p-3">
+        <div className="w-44 rounded-[6px] sm:w-52 border border-border bg-card p-3">
           {read ? NOTE_LINES.map((l, i) => (
             <motion.span
               key={l}

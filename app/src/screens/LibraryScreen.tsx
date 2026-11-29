@@ -124,7 +124,7 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
       <main className="mx-auto max-w-6xl px-4 pb-56 md:px-6 md:pb-10">
         <div className="mx-auto w-full max-w-[640px] pt-12 md:pt-20">
           <h1 className="pb-5 text-center font-page text-[1.375rem] font-semibold">What are you looking for?</h1>
-          <div className={cn('fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background px-4 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] md:static md:z-auto md:border-0 md:bg-transparent md:p-0', walking && 'z-50 border-transparent bg-background/60 backdrop-blur-xl md:z-auto md:bg-transparent md:backdrop-blur-none')}>
+          <div className={cn('fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background px-4 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] md:static md:z-auto md:border-0 md:bg-transparent md:p-0', walking && 'z-50 max-md:pb-[4.5rem] border-transparent bg-background/60 backdrop-blur-xl md:z-auto md:bg-transparent md:backdrop-blur-none')}>
             <PromptBar key={phase === 'idle' ? 'idle' : query} value={phase === 'idle' ? '' : query} busy={phase === 'searching'} status={status} onAddFiles={onAddFiles} onSearch={search} onClear={clear} walkTarget={target} />
           </div>
           {phase === 'idle' && (
@@ -192,7 +192,7 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
       {walking && (
         <>
           <WalkthroughOverlay />
-          <WalkthroughChrome step={step} count={LIBRARY_STEPS.length} captions={CAPTIONS} typed={typed} onTyped={() => setTyped(true)} onContinue={cont} onClose={close} captionClassName="fixed inset-x-0 top-[12vh] px-4 md:top-[18vh]" />
+          <WalkthroughChrome step={step} count={LIBRARY_STEPS.length} captions={CAPTIONS} typed={typed} onTyped={() => setTyped(true)} onContinue={cont} onClose={close} captionClassName="fixed inset-x-0 top-[8vh] px-4 md:top-[9vh]" />
         </>
       )}
     </div>
