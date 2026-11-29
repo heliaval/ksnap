@@ -201,7 +201,7 @@ void main() {
         y += across * (uBendStrength < 0.0 ? min(-push, 2.5) : -min(push, 0.9));
       }
       float m = level - y;
-      float slope = length(vec2(dFdx(m), dFdy(m)));
+      float slope = (2.0 / uResolution.y) * length(vec2(1.0, (cx * line.x - sx * line.y) * line.z));
       float d = abs(m) / max(slope, 1e-5);
       if (d < cut) {
         float gap = d;

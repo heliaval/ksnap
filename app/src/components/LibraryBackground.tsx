@@ -2,7 +2,7 @@ import FloatingLines from '@/components/ui/floating-lines'
 
 const LINES = ['#000000']
 
-/** Faint black strands behind the Library. Decoration only: no pointer input, still under reduced motion. */
+/** Calm black strands behind the Library. Decoration only: no pointer input, still under reduced motion. */
 export default function LibraryBackground() {
   const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
   return (
@@ -11,10 +11,12 @@ export default function LibraryBackground() {
         lightMode
         linesGradient={LINES}
         lineCount={5}
+        lineWidth={2}
         animationSpeed={0.25}
-        opacity={0.08}
-        glow={0}
-        edgeFade={0.9}
+        opacity={0.17}
+        glow={0.4}
+        depthOfField={0.1}
+        edgeFade={0.3}
         interactive={false}
         clickSwirl={false}
         parallax={false}
