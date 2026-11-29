@@ -9,6 +9,7 @@ vi.mock('@/auth', () => ({
   signUpWithEmail: vi.fn(),
   resetPassword: a.resetPassword,
   useUser: () => a.user,
+  authMessage: (code?: string) => (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request' ? null : "Sign-in didn't work. Try again."),
 }))
 vi.mock('@/components/MicroSlats', () => ({ default: () => null }))
 

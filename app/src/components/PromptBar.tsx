@@ -1,17 +1,20 @@
 import { useRef, useState } from 'react'
-import { ArrowUpIcon, XIcon } from '@phosphor-icons/react'
+import { ArrowUpIcon, PlusIcon, XIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
-import { statusParts, type ModelStatus } from '@/ai/status'
+import StatusLine from '@/components/StatusLine'
+import type { ModelStatus } from '@/ai/status'
 
-export default function PromptBar({ value, busy = false, status, onSearch, onClear }: {
+export default function PromptBar({ value, busy = false, status, onAddFiles, onSearch, onClear }: {
   value: string
   busy?: boolean
   status?: ModelStatus | null
+  onAddFiles?: (files: File[]) => void
   onSearch: (q: string) => void
   onClear: () => void
 }) {
   const [text, setText] = useState(value)
   const form = useRef<HTMLFormElement>(null)
+  const picker = useRef<HTMLInputElement>(null)
   const trimmed = text.trim()
   const canSend = trimmed !== '' && !busy
   return (
@@ -33,7 +36,21 @@ export default function PromptBar({ value, busy = false, status, onSearch, onCle
         className="field-sizing-content block max-h-[4lh] w-full resize-none overflow-y-auto bg-transparent p-0 text-base leading-normal outline-none placeholder:text-muted-foreground"
       />
       <div className="mt-3 flex items-center justify-between gap-2">
-        <span className="min-h-5 min-w-0 text-xs leading-5 text-muted-foreground">{status && statusParts(status).join(' · ')}</span>
+        <div className="flex min-w-0 items-center gap-2">
+          <input
+            ref={picker}
+            type="file"
+            multiple
+            accept="image/jpeg,image/png"
+            className="sr-only"
+            tabIndex={-1}
+            onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ''; if (f.length) onAddFiles?.(f) }}
+          />
+          <Button type="button" variant="outline" size="icon" aria-label="Add a document" onClick={() => picker.current?.click()} className="size-9 shrink-0 rounded-md pointer-coarse:size-11">
+            <PlusIcon weight="bold" />
+          </Button>
+          {status && <StatusLine status={status} />}
+        </div>
         <div className="flex items-center gap-1">
           {value && (
             <Button type="button" variant="ghost" onClick={() => { setText(''); onClear() }}>

@@ -12,11 +12,17 @@ const reason: Record<Exclude<DeviceStatus, 'available'>, string> = {
   unavailable: 'Not supported here',
 }
 
-/** The parts of the status line, in order. */
-export const statusParts = (s: ModelStatus): string[] => [
-  ...(s.where === 'device' ? [s.model, 'On this device', ...(s.hardware ? [s.hardware] : [])] : ['Cloud only', ...(s.detail ? [s.detail] : [])]),
-  s.online ? 'Online' : 'Offline',
-]
+/** The texts the status line rotates through; the first is the resting one. */
+export const statusTexts = (s: ModelStatus): string[] => {
+  const net = s.online ? 'Online' : 'Offline'
+  if (s.where === 'cloud') return ['Using the cloud model', ...(s.detail ? [s.detail] : []), net]
+  const mid = [`${s.model} on this device`, ...(s.hardware ? [s.hardware] : [])]
+  return s.online ? ['Connected to External PC', ...mid, net] : [net, ...mid]
+}
+
+/** One static sentence for screen readers. */
+export const statusSentence = (s: ModelStatus): string =>
+  [...(s.where === 'cloud' ? ['Using the cloud model', ...(s.detail ? [s.detail] : [])] : [s.model, 'running on this device', ...(s.hardware ? [s.hardware] : [])]), s.online ? 'online' : 'offline'].join(', ')
 
 const cap = (s: string) => (s.length > 28 ? `${s.slice(0, 27)}…` : s)
 

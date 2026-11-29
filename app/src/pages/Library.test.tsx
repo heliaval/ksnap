@@ -11,6 +11,7 @@ vi.mock('@/data/docs', () => ({
   listenDocs: vi.fn((_uid: string, cb: (d: Doc[]) => void) => { cb(state.docs); return state.unsub }),
   listenPages: vi.fn((_uid: string, id: string, cb: (p: Page[]) => void) => { cb((state.pages[id] ?? []) as Page[]); return () => {} }),
   createDoc: vi.fn(async () => 'abc'),
+  addPage: vi.fn(async () => {}),
   acceptGroup: vi.fn(async () => {}),
   dismissGroup: vi.fn(async () => {}),
   runPending: vi.fn(async () => {}),
@@ -22,7 +23,7 @@ vi.mock('@/ai/library', () => ({
 vi.mock('@/ai/device', () => ({ deviceStatus: vi.fn(async () => 'available'), warmUp: vi.fn(async () => {}) }))
 
 import Library, { docSummary } from './Library'
-import { acceptGroup, createDoc, listenDocs, runPending } from '@/data/docs'
+import { acceptGroup, addPage, createDoc, listenDocs, runPending } from '@/data/docs'
 import { searchDocs } from '@/ai/library'
 import { deviceStatus, warmUp } from '@/ai/device'
 
@@ -206,5 +207,25 @@ describe('Library background filing', () => {
     await waitFor(() => expect(runPending).toHaveBeenCalledTimes(2))
     release[0]()
     await waitFor(() => expect(runPending).toHaveBeenCalledTimes(3))
+  })
+})
+
+describe('Library add from the prompt bar', () => {
+  const pick = (...files: File[]) => fireEvent.change(document.querySelector('input[type=file]')!, { target: { files } })
+  it('creates a document, adds the page and opens it', async () => {
+    state.docs = [mk('a', 'Alpha')]
+    show()
+    const f = new File(['x'], 'a.png', { type: 'image/png' })
+    pick(f)
+    await screen.findByText('doc page')
+    expect(createDoc).toHaveBeenCalledWith('u1')
+    expect(addPage).toHaveBeenCalledWith('u1', 'abc', f)
+  })
+  it('rejects an unsupported file with a toast and creates nothing', async () => {
+    state.docs = [mk('a', 'Alpha')]
+    show()
+    pick(new File(['x'], 'a.heic', { type: 'image/heic' }))
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('File not added', expect.objectContaining({ description: expect.stringContaining('HEIC') })))
+    expect(createDoc).not.toHaveBeenCalled()
   })
 })

@@ -80,13 +80,27 @@ describe('PromptBar', () => {
 
   it('status line follows the status prop', () => {
     setup({ status: { model: 'Gemini 4 Nano', where: 'device', hardware: 'Sample GPU', online: true } })
-    expect(screen.getByText('Gemini 4 Nano · On this device · Sample GPU · Online')).toBeTruthy()
+    expect(screen.getByText('Gemini 4 Nano, running on this device, Sample GPU, online')).toBeTruthy()
     cleanup()
     setup({ status: { model: 'Gemini 4 Nano', where: 'cloud', detail: 'Model not downloaded', online: false } })
-    expect(screen.getByText('Cloud only · Model not downloaded · Offline')).toBeTruthy()
+    expect(screen.getByText('Using the cloud model, Model not downloaded, offline')).toBeTruthy()
     cleanup()
     setup()
-    expect(screen.queryByText(/Online|Offline/)).toBeNull()
+    expect(screen.queryByText(/online|offline/i)).toBeNull()
+  })
+
+  it('add button passes chosen files on and ignores an empty choice', () => {
+    const onAddFiles = vi.fn()
+    setup({ onAddFiles })
+    const btn = screen.getByRole('button', { name: 'Add a document' })
+    expect(btn.className).toContain('pointer-coarse:size-11')
+    const input = document.querySelector('input[type=file]') as HTMLInputElement
+    expect(input.accept).toBe('image/jpeg,image/png')
+    fireEvent.change(input, { target: { files: [] } })
+    expect(onAddFiles).not.toHaveBeenCalled()
+    const f = new File(['x'], 'a.png', { type: 'image/png' })
+    fireEvent.change(input, { target: { files: [f] } })
+    expect(onAddFiles).toHaveBeenCalledWith([f])
   })
 
   it('touch rules', () => {

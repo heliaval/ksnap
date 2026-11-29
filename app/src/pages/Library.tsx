@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { acceptsFile } from '@/lib/image'
 import { appCheckMessage } from '@/lib/appCheck'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import LibraryScreen from '@/screens/LibraryScreen'
-import { acceptGroup, createDoc, dismissGroup, listenDocs, listenPages, runPending } from '@/data/docs'
+import { acceptGroup, addPage, createDoc, dismissGroup, listenDocs, listenPages, runPending } from '@/data/docs'
 import { keywordCandidates, searchDocs } from '@/ai/library'
 import { warmUp } from '@/ai/device'
 import { useModelStatus } from '@/ai/status'
@@ -64,11 +65,28 @@ export default function Library({ uid }: { uid: string }) {
   const byId = useMemo(() => new Map(docs.map((d) => [d.id, d])), [docs])
   const fail = (e: unknown) => toast.error(appCheckMessage(e, 'Something went wrong. Try again.'))
 
+  async function addFiles(files: File[]) {
+    const ok = files.filter((f) => {
+      const r = acceptsFile(f)
+      if (!r.ok) toast.error('File not added', { description: r.reason })
+      return r.ok
+    })
+    if (!ok.length) return
+    try {
+      const id = await createDoc(uid)
+      for (const f of ok) await addPage(uid, id, f)
+      navigate(`/docs/${id}`)
+    } catch (e) {
+      fail(e)
+    }
+  }
+
   return (
     <LibraryScreen
       docs={docs}
       suggestions={suggestions}
       status={status}
+      onAddFiles={(f) => void addFiles(f)}
       onSignOut={() => void signOut()}
       onNew={() => createDoc(uid).then((id) => navigate(`/docs/${id}`), fail)}
       onGroup={(id, accept) => (accept ? acceptGroup : dismissGroup)(uid, id)}

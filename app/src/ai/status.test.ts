@@ -3,7 +3,7 @@ import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 
 vi.mock('./device', () => ({ deviceStatus: vi.fn(async () => 'available') }))
 import { deviceStatus } from './device'
-import { MODEL_NAME, hardwareLabel, statusParts, useModelStatus, useOnline, _resetHardware } from './status'
+import { MODEL_NAME, hardwareLabel, statusTexts, statusSentence, useModelStatus, useOnline, _resetHardware } from './status'
 
 const setGpu = (gpu: unknown) => Object.defineProperty(navigator, 'gpu', { value: gpu, configurable: true })
 const setCores = (n: unknown) => Object.defineProperty(navigator, 'hardwareConcurrency', { value: n, configurable: true })
@@ -11,15 +11,26 @@ const adapter = (info: object) => ({ requestAdapter: async () => ({ info }) })
 
 afterEach(() => { cleanup(); _resetHardware(); setGpu(undefined); setCores(8); vi.clearAllMocks() })
 
-describe('statusParts', () => {
-  it('device: model, where, hardware, online', () => {
-    expect(statusParts({ model: MODEL_NAME, where: 'device', hardware: 'NVIDIA Ada', online: true })).toEqual(['Gemini 4 Nano', 'On this device', 'NVIDIA Ada', 'Online'])
+describe('statusTexts', () => {
+  it('device online: connected first, model, hardware, online', () => {
+    expect(statusTexts({ model: MODEL_NAME, where: 'device', hardware: 'NVIDIA Ada', online: true })).toEqual(['Connected to External PC', 'Gemini 4 Nano on this device', 'NVIDIA Ada', 'Online'])
   })
-  it('cloud: reason, no model or hardware', () => {
-    expect(statusParts({ model: MODEL_NAME, where: 'cloud', detail: 'Model not downloaded', hardware: 'x', online: true })).toEqual(['Cloud only', 'Model not downloaded', 'Online'])
+  it('device without hardware skips it', () => {
+    expect(statusTexts({ model: MODEL_NAME, where: 'device', online: true })).toEqual(['Connected to External PC', 'Gemini 4 Nano on this device', 'Online'])
   })
-  it('offline', () => {
-    expect(statusParts({ model: MODEL_NAME, where: 'device', online: false })).toEqual(['Gemini 4 Nano', 'On this device', 'Offline'])
+  it('device offline starts with Offline', () => {
+    expect(statusTexts({ model: MODEL_NAME, where: 'device', hardware: 'x', online: false })).toEqual(['Offline', 'Gemini 4 Nano on this device', 'x'])
+  })
+  it('cloud: cloud model, reason, connection', () => {
+    expect(statusTexts({ model: MODEL_NAME, where: 'cloud', detail: 'Model not downloaded', hardware: 'x', online: true })).toEqual(['Using the cloud model', 'Model not downloaded', 'Online'])
+    expect(statusTexts({ model: MODEL_NAME, where: 'cloud', online: false })).toEqual(['Using the cloud model', 'Offline'])
+  })
+})
+
+describe('statusSentence', () => {
+  it('describes the whole status', () => {
+    expect(statusSentence({ model: MODEL_NAME, where: 'device', hardware: 'intel gen-9', online: true })).toBe('Gemini 4 Nano, running on this device, intel gen-9, online')
+    expect(statusSentence({ model: MODEL_NAME, where: 'cloud', detail: 'Model not downloaded', online: false })).toBe('Using the cloud model, Model not downloaded, offline')
   })
 })
 
