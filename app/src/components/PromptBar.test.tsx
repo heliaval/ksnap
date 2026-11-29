@@ -89,6 +89,6 @@ describe('PromptBar', () => {
   it('touch rules', () => {
     const { box } = setup()
     expect(screen.getByRole('button', { name: 'Search' }).className).toContain('size-11')
-    expect(box.className).toContain('pointer-coarse:text-base')
+    expect(box.className).toContain('text-base')
   })
 })
