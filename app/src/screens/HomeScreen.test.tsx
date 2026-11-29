@@ -87,8 +87,8 @@ const typeTime = (i: number) => MORE[i].length * 25
 
 describe('How it works walkthrough', () => {
   let scroll: ReturnType<typeof vi.fn<() => void>>
-  const setup = (reduced = false) => {
-    vi.stubGlobal('matchMedia', (q: string) => ({ matches: reduced && q.includes('reduced-motion') }))
+  const setup = (reduced = false, coarse = false) => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: (reduced && q.includes('reduced-motion')) || (coarse && q.includes('pointer: coarse')) }))
     render(<HomeScreen actions={actions} />)
     const trigger = screen.getByRole('button', { name: 'How it works' })
     fireEvent.click(trigger)
@@ -96,7 +96,7 @@ describe('How it works walkthrough', () => {
   }
   const advance = (ms: number) => act(() => void vi.advanceTimersByTime(ms))
   const active = () => [...document.querySelectorAll('#steps li')].findIndex((l) => l.getAttribute('data-active') === 'true')
-  const cont = () => screen.getByRole('button', { name: /^Click to (continue|finish)$/ })
+  const cont = () => screen.getByRole('button', { name: /^(Click or tab|Tap) to (continue|finish)$/ })
   const typed = () => screen.getByTestId('typewriter-typed').textContent
   const closeBtn = () => screen.getByRole('button', { name: 'Close walkthrough' })
   // First click finishes the text, the second moves on.
@@ -135,7 +135,7 @@ describe('How it works walkthrough', () => {
     expect([...document.querySelectorAll('#steps li')].map((l) => l.getAttribute('data-active'))).toEqual(['true', 'false', 'false'])
     expect(screen.getByTestId('walkthrough-overlay')).toBeTruthy()
     expect(document.activeElement).toBe(cont())
-    expect(cont().textContent).toBe('Click to continue')
+    expect(cont().textContent).toBe('Click or tab to continue')
   })
 
   it('has no Back, Next or Done buttons', () => {
@@ -151,6 +151,58 @@ describe('How it works walkthrough', () => {
     expect(steps.querySelector('[data-testid="typewriter-typed"]')).toBeNull()
     expect(caption.compareDocumentPosition(steps) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByRole('dialog', { name: 'How kSnap works' }).contains(caption)).toBe(true)
+  })
+
+  it('uses Tap wording on coarse pointers', () => {
+    setup(false, true)
+    expect(cont().textContent).toBe('Tap to continue')
+    next()
+    next()
+    expect(cont().textContent).toBe('Tap to finish')
+  })
+
+  it('Tab continues like a click and Shift+Tab goes back, without moving focus', () => {
+    setup()
+    const t = fireEvent.keyDown(window, { key: 'Tab' })
+    expect(t).toBe(false)
+    expect(typed()).toBe(MORE[0])
+    fireEvent.keyDown(window, { key: 'Tab' })
+    expect(active()).toBe(1)
+    const s = fireEvent.keyDown(window, { key: 'Tab', shiftKey: true })
+    expect(s).toBe(false)
+    expect(active()).toBe(0)
+    expect(document.activeElement).toBe(cont())
+    for (let k = 0; k < 6; k++) fireEvent.keyDown(window, { key: 'Tab' })
+    expect(screen.queryByTestId('walkthrough-overlay')).toBeNull()
+  })
+
+  it('leaves Tab alone when the walkthrough is closed', () => {
+    setup()
+    fireEvent.click(closeBtn())
+    expect(fireEvent.keyDown(window, { key: 'Tab' })).toBe(true)
+  })
+
+  it('shows the caption as plain big text, not in a card', () => {
+    setup()
+    const c = screen.getByTestId('walkthrough-caption')
+    expect(c.className).not.toMatch(/bg-card|border|rounded|shadow|(^|\s)p[xy]?-/)
+    expect(c.className).toContain('text-[1.75rem]')
+    expect(c.className).toContain('md:text-[2.25rem]')
+  })
+
+  it('shows the continue control as plain text, not a pill', () => {
+    setup()
+    expect(cont().className).not.toMatch(/rounded-full|border|bg-/)
+  })
+
+  it('highlights the active cell inset without changing its size', () => {
+    setup()
+    const on = document.querySelectorAll('#steps li')[0].className
+    expect(on).toContain('ring-inset')
+    expect(on).not.toMatch(/scale-|outline|ring-offset|ring-8/)
+    const base = (c: string) => c.match(/(^|\s)(md:)?(first:|last:)?p[xy l r]?-\S+/g)!.join('|')
+    const off = document.querySelectorAll('#steps li')[1].className
+    expect(base(on)).toBe(base(off))
   })
 
   it('keeps the panel the same size on every step', () => {
@@ -192,12 +244,12 @@ describe('How it works walkthrough', () => {
     expect(active()).toBe(0)
   })
 
-  it('last step says Click to finish and a click on the finished text closes', () => {
+  it('last step says Click or tab to finish and a click on the finished text closes', () => {
     setup()
     next()
     next()
     expect(active()).toBe(2)
-    expect(cont().textContent).toBe('Click to finish')
+    expect(cont().textContent).toBe('Click or tab to finish')
     fireEvent.click(cont())
     expect(typed()).toBe(MORE[2])
     expect(screen.getByTestId('walkthrough-overlay')).toBeTruthy()
@@ -213,7 +265,7 @@ describe('How it works walkthrough', () => {
     expect(document.activeElement).toBe(b)
     next()
     expect(cont()).toBe(b)
-    expect(b.textContent).toBe('Click to finish')
+    expect(b.textContent).toBe('Click or tab to finish')
   })
 
   it('arrows: right continues like a click, left goes back, clamped at step 1', () => {

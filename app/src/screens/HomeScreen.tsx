@@ -20,6 +20,7 @@ export default function HomeScreen({ actions, defaultOpen = false }: { actions: 
   // Coarse pointers and reduced motion get static slats.
   const still = matches('(pointer: coarse)') || matches('(prefers-reduced-motion: reduce)')
   const reduced = matches('(prefers-reduced-motion: reduce)')
+  const coarse = matches('(pointer: coarse)')
   const [walk, setWalk] = useState<number | null>(null)
   const [typed, setTyped] = useState(false)
   const walking = walk !== null
@@ -44,7 +45,10 @@ export default function HomeScreen({ actions, defaultOpen = false }: { actions: 
   useEffect(() => {
     if (walk === null) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close()
+      if (e.key === 'Tab') {
+        e.preventDefault()
+        if (e.shiftKey) { if (walk > 0) go(walk - 1) } else cont()
+      } else if (e.key === 'Escape') close()
       else if (e.key === 'ArrowRight') cont()
       else if (e.key === 'ArrowLeft' && walk > 0) go(walk - 1)
     }
@@ -99,7 +103,7 @@ export default function HomeScreen({ actions, defaultOpen = false }: { actions: 
         </header>
 
         <main className="mx-auto max-w-6xl px-4 pb-10 md:flex md:min-h-[calc(100svh-3.5rem)] md:flex-col md:justify-center md:px-6">
-          <div inert={walking} data-testid="home-hero" className="mx-auto flex max-w-5xl flex-col items-center pt-16 text-center md:pt-0">
+          <div inert={walking} data-testid="home-hero" className={`mx-auto flex max-w-5xl flex-col items-center pt-16 text-center motion-safe:transition-opacity md:pt-0${walking ? ' opacity-0' : ''}`}>
             <h1 className="font-page text-[2.25rem] leading-tight font-medium md:text-[3rem]">Snap!</h1>
             <p className="mt-4 font-page text-base leading-relaxed text-muted-foreground">
               <span className="block">Take a picture of anything: homework, receipts, sticky notes, gift cards or passes.</span>
@@ -114,24 +118,24 @@ export default function HomeScreen({ actions, defaultOpen = false }: { actions: 
           <div ref={dialogRef} {...(walking && { role: 'dialog', 'aria-modal': true, 'aria-label': 'How kSnap works' })} onClick={walking ? cont : undefined} className="relative mt-16 md:mt-24">
             {walking && (
               <>
-                <div role="status" aria-live="polite" className="absolute inset-x-0 bottom-full z-50 mx-auto mb-4 grid max-w-[44rem] rounded-md border border-border bg-card px-4 py-3 text-center font-page text-base leading-relaxed text-foreground md:text-[1.25rem]">
+                <div role="status" aria-live="polite" data-testid="walkthrough-caption" className="absolute inset-x-0 bottom-full z-50 mx-auto mb-8 grid w-full max-w-3xl text-center font-page text-[1.75rem] leading-[1.35] text-foreground md:text-[2.25rem]">
                   {steps.map((s) => <span key={s.name} aria-hidden className="invisible col-start-1 row-start-1">{s.more}</span>)}
                   <div className="col-start-1 row-start-1 self-center">
                     <Typewriter id={`more-${walk}`} text={steps[walk].more} instant={reduced || typed} onDone={() => setTyped(true)} />
                   </div>
                 </div>
                 <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[60] flex justify-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-                  <Button ref={contRef} variant="outline" aria-describedby={`more-${walk}`} className="pointer-events-auto h-11 rounded-full bg-background px-6">{walk === last ? 'Click to finish' : 'Click to continue'}</Button>
+                  <button type="button" ref={contRef} aria-describedby={`more-${walk}`} className="pointer-events-auto min-h-11 rounded-sm px-2 text-sm text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 motion-safe:animate-pulse">{`${coarse ? 'Tap' : 'Click or tab'} to ${walk === last ? 'finish' : 'continue'}`}</button>
                 </div>
                 <Button variant="outline" size="sm" aria-label="Close walkthrough" className="fixed top-3 right-3 z-[60] rounded-full bg-background pointer-coarse:min-h-11 pointer-coarse:min-w-11" onClick={(e) => { e.stopPropagation(); close() }}>Skip</Button>
               </>
             )}
-            <ol id="steps" className={`grid rounded-md border border-border/60 bg-background/90 supports-[backdrop-filter]:bg-background/30 supports-[backdrop-filter]:backdrop-blur-md px-4 divide-y divide-border/60 md:grid-cols-3 md:divide-x md:divide-y-0${walking ? ' relative z-50' : ''}`}>
+            <ol id="steps" className={`grid rounded-md border border-border/60 bg-background/90 supports-[backdrop-filter]:bg-background/30 supports-[backdrop-filter]:backdrop-blur-md divide-y divide-border/60 md:grid-cols-3 md:divide-x md:divide-y-0${walking ? ' relative z-50' : ''}`}>
               {steps.map((s, i) => (
                 <li
                   key={s.name}
                   data-active={walking ? String(walk === i) : undefined}
-                  className={`py-4 md:px-4 md:py-5 md:first:pl-0 md:last:pr-0 motion-safe:transition-[filter,opacity] ${walking ? (walk === i ? 'relative z-10 rounded-md bg-background ring-8 ring-background outline outline-1 outline-offset-8 outline-border' : 'blur-[3px] opacity-60') : ''}`}
+                  className={`p-4 md:py-5 motion-safe:transition-[filter,opacity] ${walking ? (walk === i ? 'relative z-10 rounded-md bg-background ring-1 ring-inset ring-border' : 'blur-[3px] opacity-60') : ''}`}
                 >
                   <div className="flex items-center gap-3">
                     <span className="font-mono text-[0.8125rem] text-muted-foreground">{i + 1}</span>
@@ -149,7 +153,7 @@ export default function HomeScreen({ actions, defaultOpen = false }: { actions: 
           {getStarted('h-12 w-full rounded-full')}
         </div>
       </div>
-      {walking && <div aria-hidden="true" data-testid="walkthrough-overlay" onClick={cont} className="fixed inset-0 z-40 bg-background/40 backdrop-blur-xl motion-safe:transition-opacity motion-safe:duration-300 starting:opacity-0" />}
+      {walking && <div aria-hidden="true" data-testid="walkthrough-overlay" onClick={cont} className="fixed inset-0 z-40 bg-background/60 backdrop-blur-xl motion-safe:transition-opacity motion-safe:duration-300 starting:opacity-0" />}
       <SignInDialog open={open} onOpenChange={setOpen} actions={actions} />
     </div>
   )
