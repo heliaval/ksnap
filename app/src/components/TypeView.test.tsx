@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { vi } from 'vitest'
 import { MemoryRouter } from 'react-router'
 import DocumentScreen from '@/screens/DocumentScreen'
@@ -141,7 +141,7 @@ describe('TypeView homework strip', () => {
   it('uses 44px inputs on touch and renders only for homework', () => {
     const { container, rerender } = render(<TypeView type="homework" doc={hwDoc} pages={hwPages} />)
     expect(screen.getByLabelText('Subject').className).toContain('h-11')
-    for (const t of ['receipt', 'gift_card', 'ticket_or_pass', 'other'] as const) {
+    for (const t of ['receipt', 'other'] as const) {
       rerender(<TypeView type={t} doc={hwDoc} pages={hwPages} />)
       expect(container.firstChild).toBeNull()
     }
@@ -175,5 +175,82 @@ describe('PrintView homework', () => {
   it('prints no strip for other types', () => {
     const { container } = render(<PrintView type="other" doc={hwDoc} pages={hwPages} />)
     expect(container.querySelector('[aria-label="Homework header"]')).toBeNull()
+  })
+})
+
+// Scanned frame (gift card, pass or ticket). jsdom never loads images, so Image and the canvas crop are stubbed.
+vi.mock('@/lib/crop', async (orig) => ({ ...(await orig<typeof import('@/lib/crop')>()), cropToDataUrl: vi.fn(async () => 'data:image/jpeg;base64,CROP') }))
+
+const loadable = (w: number, h: number) => {
+  class Img {
+    naturalWidth = w
+    naturalHeight = h
+    onload: (() => void) | null = null
+    onerror: (() => void) | null = null
+    set src(_: string) { setTimeout(() => this.onload?.(), 0) }
+  }
+  vi.stubGlobal('Image', Img)
+}
+afterEach(() => vi.unstubAllGlobals())
+
+const scanDoc = (fields?: Record<string, string>): Doc => ({ ...doc, title: 'Gift card', subject: 'Gift card', fields })
+const scanPages = (box: Page['box']) => [{ ...pg('p1', 0, [ln('', 'printed', 'Greenway Market')], 'gift_card'), box }]
+const photos = { p1: 'data:image/jpeg;base64,FULL' }
+
+describe('TypeView scanned frame', () => {
+  it('shows the full photo and the fields when there is no box', () => {
+    render(<TypeView type="gift_card" doc={scanDoc({ Store: 'Greenway', Balance: '$25.00', Expiry: 'Mar 2028' })} pages={scanPages(null)} photos={photos} />)
+    expect((screen.getByAltText('Photo of the gift card') as HTMLImageElement).src).toContain('FULL')
+    expect(screen.getByLabelText('Store')).toHaveProperty('value', 'Greenway')
+    expect(screen.getByLabelText('Balance')).toHaveProperty('value', '$25.00')
+    expect(screen.getByLabelText('Expiry')).toHaveProperty('value', 'Mar 2028')
+  })
+  it('crops a gift card to 1.586 and puts the image 7/12 and the fields 5/12', async () => {
+    loadable(1500, 2000)
+    render(<TypeView type="gift_card" doc={scanDoc()} pages={scanPages([300, 80, 560, 920])} photos={photos} />)
+    const img = (await screen.findByAltText('Photo of the gift card')) as HTMLImageElement
+    await waitFor(() => expect(img.src).toContain('CROP'))
+    const fig = img.closest('figure') as HTMLElement
+    expect(parseFloat(fig.style.aspectRatio)).toBe(1.586)
+    expect(fig.className).toMatch(/rounded-\[6px\]/)
+    expect(fig.parentElement!.className).toContain('md:col-span-7')
+    expect(screen.getByLabelText('Store').closest('[class*="md:col-span-5"]')).toBeTruthy()
+  })
+  it('crops a pass to its clamped long shape with its own fields', async () => {
+    loadable(1500, 2000)
+    render(<TypeView type="ticket_or_pass" doc={scanDoc()} pages={scanPages([250, 60, 420, 940])} photos={photos} />)
+    const img = (await screen.findByAltText('Photo of the pass or ticket')) as HTMLImageElement
+    await waitFor(() => expect(img.src).toContain('CROP'))
+    expect(parseFloat((img.closest('figure') as HTMLElement).style.aspectRatio)).toBe(3.2)
+    for (const k of ['Event', 'Date', 'Time', 'Seat']) expect(screen.getByLabelText(k)).toBeTruthy()
+  })
+  it('falls back to the full photo for a box that is too small', async () => {
+    loadable(1500, 2000)
+    render(<TypeView type="gift_card" doc={scanDoc()} pages={scanPages([100, 100, 150, 150])} photos={photos} />)
+    await new Promise((r) => setTimeout(r, 20))
+    expect((screen.getByAltText('Photo of the gift card') as HTMLImageElement).src).toContain('FULL')
+  })
+  it('renders no frame for other types', () => {
+    for (const t of ['receipt', 'other', 'homework'] as const) {
+      const { container, unmount } = render(<TypeView type={t} doc={scanDoc()} pages={scanPages(null)} photos={photos} />)
+      expect(container.querySelector('img')).toBeNull()
+      unmount()
+    }
+  })
+  it('saves edited fields through onFields', () => {
+    const onFields = vi.fn()
+    render(<TypeView type="gift_card" doc={scanDoc({ Store: 'Greenway' })} pages={scanPages(null)} photos={photos} onFields={onFields} />)
+    fireEvent.change(screen.getByLabelText('Balance'), { target: { value: '$30' } })
+    fireEvent.blur(screen.getByLabelText('Balance'))
+    expect(onFields).toHaveBeenCalledWith({ Store: 'Greenway', Balance: '$30' })
+  })
+})
+
+describe('PrintView scanned', () => {
+  it('prints the image and a field list above the lines', () => {
+    const { container } = render(<PrintView type="gift_card" doc={scanDoc({ Store: 'Greenway', Balance: '$25.00' })} pages={scanPages(null)} photos={photos} />)
+    expect(container.querySelector('img')).toBeTruthy()
+    expect(container.querySelector('dl')!.textContent).toContain('$25.00')
+    expect(container.textContent).toContain('Greenway Market')
   })
 })

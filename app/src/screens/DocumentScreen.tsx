@@ -65,7 +65,7 @@ export default function DocumentScreen(p: DocumentScreenProps) {
         </Button>
       </AppHeader>
 
-      <PrintView type={type} doc={doc} pages={p.pages} className={cn('mx-auto', preview ? 'my-8 max-w-[44rem] border border-border bg-card px-6 py-10 md:px-16 md:py-14 print:m-0 print:max-w-none print:border-0 print:bg-transparent print:p-0 print:shadow-none' : 'hidden print:block')} />
+      <PrintView type={type} doc={doc} pages={p.pages} photos={p.photos} className={cn('mx-auto', preview ? 'my-8 max-w-[44rem] border border-border bg-card px-6 py-10 md:px-16 md:py-14 print:m-0 print:max-w-none print:border-0 print:bg-transparent print:p-0 print:shadow-none' : 'hidden print:block')} />
 
       <main data-print="hide" className={cn('mx-auto max-w-6xl px-4 md:px-6', preview ? 'hidden' : 'print:hidden')}>
         <div className="pt-8 pb-6">
@@ -93,7 +93,7 @@ export default function DocumentScreen(p: DocumentScreenProps) {
           {type !== 'sticky_note' && <TagList tags={doc.tags} className="mt-2 px-1" />}
         </div>
 
-        <TypeView type={type} doc={doc} pages={p.pages} onFields={(f) => p.onFields?.(cleanFields(type, f))} />
+        <TypeView type={type} doc={doc} pages={p.pages} photos={p.photos} onFields={(f) => p.onFields?.(cleanFields(type, f))} />
 
         {p.suggestion && <GroupSuggestion {...p.suggestion} className="mb-4" />}
 

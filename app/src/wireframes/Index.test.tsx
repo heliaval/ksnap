@@ -28,6 +28,14 @@ describe('sticky note wireframe', () => {
   })
 })
 
+describe('scanned shape wireframes', () => {
+  it('links the gift card and pass states', () => {
+    const tos = groups.flatMap((g) => g.links.map((l) => l.to))
+    expect(tos).toContain('/wireframes/document?state=giftcard')
+    expect(tos).toContain('/wireframes/document?state=pass')
+  })
+})
+
 describe('LineView', () => {
   it('shows Fix LaTeX and the error for a line that will not render', () => {
     render(<LineView line={{ ...base, text: '$\\frac{1}{2$', render: 'failed' }} />)

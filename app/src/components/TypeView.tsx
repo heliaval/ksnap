@@ -1,10 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Input } from '@/components/ui/input'
+import { cropRect, cropToDataUrl, frameAspect } from '@/lib/crop'
 import { FIELD_KEYS, questionsAnswered } from '@/lib/doctype'
 import { groupByLabel, stickyPages } from '@/lib/lines'
-import type { Doc, DocType, Page } from '@/lib/types'
+import type { Box, Doc, DocType, Page } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { LineBody } from './LineView'
+import { Photo } from './PageBlock'
 import TagList from './TagList'
 
 /** One photo is one note: the page's lines on a square accent card, label groups divided by a hairline. */
@@ -73,9 +75,62 @@ function HomeworkStrip({ doc, pages, onFields }: { doc: Doc; pages: Page[]; onFi
   )
 }
 
+const SCAN_ALT: Partial<Record<DocType, string>> = { gift_card: 'Photo of the gift card', ticket_or_pass: 'Photo of the pass or ticket', receipt: 'Photo of the receipt' }
+const isScan = (t: DocType) => t === 'gift_card' || t === 'ticket_or_pass'
+
+/** The first page's photo cropped to the item and drawn at the item's shape. Shows the full photo until the crop is ready, and when there is no usable box. */
+export function ScanFrame({ type, photo, box }: { type: DocType; photo?: string; box?: Box | null }) {
+  const [done, setCrop] = useState<{ key: string; src: string; aspect: number } | null>(null)
+  const boxKey = box?.join(',')
+  const key = `${type}|${photo}|${boxKey}`
+  useEffect(() => {
+    if (!photo) return
+    let alive = true
+    const img = new Image()
+    img.onload = () => {
+      const r = cropRect(box, img.naturalWidth, img.naturalHeight)
+      if (!r) return
+      const aspect = frameAspect(type, r)
+      cropToDataUrl(photo, r, aspect).then((src) => alive && setCrop({ key, src, aspect }), () => {})
+    }
+    img.src = photo
+    return () => { alive = false }
+  }, [key]) // eslint-disable-line react-hooks/exhaustive-deps -- box is read through its key
+  const crop = done?.key === key ? done : null // a crop of an older photo or box is not shown
+  const alt = SCAN_ALT[type] ?? 'Photo'
+  if (!photo) return <Photo alt={alt} />
+  return (
+    <figure
+      className={cn('w-full overflow-hidden rounded-[6px] border border-border', !crop && 'max-w-sm')}
+      // 28rem tall at most, so a portrait crop does not fill the screen
+      style={crop ? { aspectRatio: crop.aspect, maxWidth: `${28 * crop.aspect}rem` } : undefined}
+    >
+      <img src={crop?.src ?? photo} alt={alt} className={crop ? 'size-full object-fill' : 'w-full'} />
+    </figure>
+  )
+}
+
+const firstPage = (pages: Page[]) => pages.reduce<Page | undefined>((a, p) => (!a || p.index < a.index ? p : a), undefined)
+
+/** The scanned shape: the cropped image about 7/12 and the type's fields 5/12 on a laptop, stacked on a phone. */
+export function ScanCard({ type, pages, photos, doc, onFields }: { type: DocType; pages: Page[]; photos?: Record<string, string>; doc: Doc; onFields?: (f: Record<string, string>) => void }) {
+  const first = firstPage(pages)
+  return (
+    <section aria-label="Scanned item" className="grid gap-6 md:grid-cols-12 md:gap-x-10">
+      <div className="md:col-span-7">
+        <ScanFrame type={type} photo={first && photos?.[first.id]} box={first?.box} />
+      </div>
+      <div className="md:col-span-5">
+        <FieldList keys={FIELD_KEYS[type]} fields={doc.fields} onSave={onFields} className="space-y-3" />
+      </div>
+    </section>
+  )
+}
+
 /** The view for the document's type, shown between the title block and the pages. Other types show nothing yet. */
-export default function TypeView({ type, doc, pages, onFields }: { type: DocType; doc: Doc; pages: Page[]; onFields?: (f: Record<string, string>) => void }) {
+export default function TypeView({ type, doc, pages, photos, onFields }: { type: DocType; doc: Doc; pages: Page[]; photos?: Record<string, string>; onFields?: (f: Record<string, string>) => void }) {
   if (type === 'homework') return <div className="mb-2"><HomeworkStrip doc={doc} pages={pages} onFields={onFields} /></div>
+  if (isScan(type)) return <div className="mb-2"><ScanCard type={type} pages={pages} photos={photos} doc={doc} onFields={onFields} /></div>
   const notes = type === 'sticky_note' ? stickyPages(pages) : []
   if (notes.length === 0) return null
   return (

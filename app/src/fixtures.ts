@@ -60,6 +60,19 @@ export const stickyLines2: Line[] = [
   { label: '', kind: 'handwritten', text: 'Back by six. Soup is in the fridge.', render: 'ok', fix: null, edited: false },
 ]
 
+export const giftCardLines: Line[] = [
+  pr('', 'Greenway Market'),
+  pr('', 'Gift card'),
+  pr('', 'Balance $25.00'),
+  pr('', 'Valid through Mar 2028'),
+]
+export const passLines: Line[] = [
+  pr('', 'Harbor Line Ferry'),
+  pr('', 'Day pass, one adult'),
+  pr('', 'Sat Dec 6, 9:30 AM'),
+  pr('', 'Deck B, seat 14'),
+]
+
 export const homeworkLines: Line[] = [
   pr('', 'Discrete mathematics, set 2. Write the truth table for each statement.'),
   pr('1', 'P implies Q, when P is false'), hw('1', 'always true'),
@@ -124,6 +137,17 @@ export const scenarios: Record<string, Scenario> = {
     doc: { id: 'homework', title: 'Truth tables, set 2', subject: 'Homework', titleUserSet: false, titleSource: 'device', pageCount: 1, tags: ['homework', 'logic', 'truth tables'], fields: { Subject: 'Discrete mathematics', Assignment: 'Set 2, truth tables' }, updatedAt: hoursAgo(3) },
     pages: [page('p1', 0, homeworkLines, { docType: 'homework' })],
     photos: { p1: '/fixtures/IMG_9212.jpg' },
+  },
+  giftcard: {
+    doc: { id: 'giftcard', title: 'Greenway Market gift card', subject: 'Gift card', titleUserSet: false, titleSource: 'device', pageCount: 1, tags: ['gift card', 'groceries'], fields: { Store: 'Greenway Market', Balance: '$25.00', Expiry: 'Mar 2028' }, updatedAt: hoursAgo(4) },
+    // the box is made up for this sample photo
+    pages: [page('p1', 0, giftCardLines, { docType: 'gift_card', box: [300, 80, 560, 920] })],
+    photos: { p1: '/fixtures/chem.jpg' },
+  },
+  pass: {
+    doc: { id: 'pass', title: 'Harbor Line day pass', subject: 'Ticket', titleUserSet: false, titleSource: 'device', pageCount: 1, tags: ['ticket', 'ferry'], fields: { Event: 'Harbor Line day pass', Date: 'Dec 6', Time: '9:30 AM', Seat: 'B14' }, updatedAt: hoursAgo(6) },
+    pages: [page('p1', 0, passLines, { docType: 'ticket_or_pass', box: [250, 60, 420, 940] })],
+    photos: { p1: '/fixtures/chem.jpg' },
   },
   sticky: {
     doc: { id: 'sticky', title: 'Reminders for the week', subject: 'Sticky note', titleUserSet: false, titleSource: 'device', pageCount: 2, tags: ['reminders', 'errands', 'home'], docTypeUser: 'sticky_note', updatedAt: hoursAgo(5) },

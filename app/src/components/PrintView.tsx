@@ -1,8 +1,8 @@
 import type { Doc, DocType, Page } from '@/lib/types'
 import { cn } from '@/lib/utils'
-import { questionsAnswered } from '@/lib/doctype'
+import { FIELD_KEYS, questionsAnswered } from '@/lib/doctype'
 import { LineBody } from './LineView'
-import { StickyNote } from './TypeView'
+import { ScanFrame, StickyNote } from './TypeView'
 import { stickyPages } from '@/lib/lines'
 
 function HomeworkPrintStrip({ doc, pages }: { doc: Doc; pages: Page[] }) {
@@ -21,7 +21,8 @@ function HomeworkPrintStrip({ doc, pages }: { doc: Doc; pages: Page[] }) {
 }
 
 /** Print layout: title, subject, date, lines grouped by label. No photos, no where-it-ran labels. */
-export default function PrintView({ type, doc, pages, className }: { type: DocType; doc: Doc; pages: Page[]; className?: string }) {
+export default function PrintView({ type, doc, pages, photos, className }: { type: DocType; doc: Doc; pages: Page[]; photos?: Record<string, string>; className?: string }) {
+  const first = pages.reduce<Page | undefined>((a, p) => (!a || p.index < a.index ? p : a), undefined)
   const lines = pages.flatMap((p) => p.lines)
   const groups: { label: string; lines: typeof lines }[] = []
   for (const l of lines) {
@@ -36,6 +37,19 @@ export default function PrintView({ type, doc, pages, className }: { type: DocTy
         {doc.subject}, {doc.updatedAt.toLocaleDateString('en', { year: 'numeric', month: 'long', day: 'numeric' })}
       </p>
       {type === 'homework' && <HomeworkPrintStrip doc={doc} pages={pages} />}
+      {(type === 'gift_card' || type === 'ticket_or_pass') && (
+        <section aria-label="Scanned item" className="mt-6 break-inside-avoid">
+          <ScanFrame type={type} photo={first && photos?.[first.id]} box={first?.box} />
+          <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2">
+            {FIELD_KEYS[type].map((k) => (
+              <div key={k}>
+                <dt className="text-[0.8125rem] text-muted-foreground">{k}</dt>
+                <dd className="text-[0.9375rem]">{doc.fields?.[k] ?? ''}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
       {type === 'sticky_note' ? (
         <div className="mt-8 flex flex-wrap gap-4">{stickyPages(pages).map((p) => <StickyNote key={p.id} page={p} />)}</div>
       ) : <div className="mt-8 space-y-4">
