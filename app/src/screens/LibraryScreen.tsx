@@ -10,6 +10,7 @@ import WhereLabel from '@/components/WhereLabel'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { exampleQuery, noMatchQuery, searchFixture, suggestion } from '@/fixtures'
+import type { ModelStatus } from '@/ai/status'
 import type { Doc } from '@/lib/types'
 
 export type SearchPhase = 'idle' | 'searching' | 'results' | 'none'
@@ -21,7 +22,7 @@ type Where = 'device' | 'cloud'
 type Suggestion = { into: string; pageNumber: number; source?: 'device' | 'cloud' }
 
 /** Wireframes pass fixtures; the live library passes `runSearch`, `suggestions` and `onGroup`. */
-export default function LibraryScreen({ docs, onNew, onSignOut, initialSearch = 'idle', suggestFor, runSearch, suggestions, onGroup, onDevice = true }: {
+export default function LibraryScreen({ docs, onNew, onSignOut, initialSearch = 'idle', suggestFor, runSearch, suggestions, onGroup, status }: {
   docs: Doc[]
   onNew?: () => void
   onSignOut?: () => void
@@ -30,7 +31,7 @@ export default function LibraryScreen({ docs, onNew, onSignOut, initialSearch = 
   runSearch?: (q: string) => Promise<{ hits: Hit[]; source: Where }>
   suggestions?: Record<string, Suggestion>
   onGroup?: (docId: string, accept: boolean) => Promise<void> | void
-  onDevice?: boolean
+  status?: ModelStatus | null
 }) {
   const [phase, setPhase] = useState<SearchPhase>(initialSearch)
   const [query, setQuery] = useState(startQuery[initialSearch])
@@ -98,7 +99,7 @@ export default function LibraryScreen({ docs, onNew, onSignOut, initialSearch = 
       <main className="mx-auto max-w-6xl px-4 pb-28 md:px-6 md:pb-0">
         {docs.length > 0 && (
           <div className="mx-auto w-full max-w-[640px] pt-16 pb-10 md:pt-24 md:pb-14">
-            <PromptBar key={phase === 'idle' ? 'idle' : query} value={phase === 'idle' ? '' : query} busy={phase === 'searching'} onDevice={onDevice} onSearch={search} onClear={clear} />
+            <PromptBar key={phase === 'idle' ? 'idle' : query} value={phase === 'idle' ? '' : query} busy={phase === 'searching'} status={status} onSearch={search} onClear={clear} />
           </div>
         )}
         <h1 className={docs.length > 0 ? 'pb-3 text-[0.9375rem] font-semibold' : 'pt-10 pb-4 text-[1.5rem] font-bold tracking-tight'}>Documents</h1>

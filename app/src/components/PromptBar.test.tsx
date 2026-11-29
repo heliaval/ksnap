@@ -78,12 +78,15 @@ describe('PromptBar', () => {
     expect(box.placeholder).toBe('Ask your documents, like "receipts from last week over $30"')
   })
 
-  it('Nano label follows onDevice', () => {
-    setup({ onDevice: true })
-    expect(screen.getByText('Gemini Nano')).toBeTruthy()
+  it('status line follows the status prop', () => {
+    setup({ status: { model: 'Gemini 4 Nano', where: 'device', hardware: 'Sample GPU', online: true } })
+    expect(screen.getByText('Gemini 4 Nano · On this device · Sample GPU · Online')).toBeTruthy()
+    cleanup()
+    setup({ status: { model: 'Gemini 4 Nano', where: 'cloud', detail: 'Model not downloaded', online: false } })
+    expect(screen.getByText('Cloud only · Model not downloaded · Offline')).toBeTruthy()
     cleanup()
     setup()
-    expect(screen.queryByText('Gemini Nano')).toBeNull()
+    expect(screen.queryByText(/Online|Offline/)).toBeNull()
   })
 
   it('touch rules', () => {

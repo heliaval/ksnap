@@ -5,7 +5,8 @@ import { toast } from 'sonner'
 import LibraryScreen from '@/screens/LibraryScreen'
 import { acceptGroup, createDoc, dismissGroup, listenDocs, listenPages, runPending } from '@/data/docs'
 import { keywordCandidates, searchDocs } from '@/ai/library'
-import { deviceStatus, warmUp } from '@/ai/device'
+import { warmUp } from '@/ai/device'
+import { useModelStatus } from '@/ai/status'
 import { signOut } from '@/auth'
 import type { Doc } from '@/lib/types'
 
@@ -22,8 +23,9 @@ export default function Library({ uid }: { uid: string }) {
   const [suggestions, setSuggestions] = useState<Record<string, { into: string; pageNumber: number; source: 'device' | 'cloud' }>>({})
 
   useEffect(() => listenDocs(uid, setDocs), [uid])
-  const [nanoOn, setNanoOn] = useState(false)
-  useEffect(() => { deviceStatus().then((s) => { if (s === 'available') { setNanoOn(true); void warmUp() } }).catch(() => {}) }, [uid])
+  const { device, status } = useModelStatus()
+  const nanoOn = device === 'available'
+  useEffect(() => { if (nanoOn) void warmUp() }, [nanoOn])
 
   // Nano runs one prompt at a time: file unfiled documents here, at most 2 at once, each doc once at a time.
   const inflight = useRef(new Set<string>())
@@ -66,7 +68,7 @@ export default function Library({ uid }: { uid: string }) {
     <LibraryScreen
       docs={docs}
       suggestions={suggestions}
-      onDevice={nanoOn}
+      status={status}
       onSignOut={() => void signOut()}
       onNew={() => createDoc(uid).then((id) => navigate(`/docs/${id}`), fail)}
       onGroup={(id, accept) => (accept ? acceptGroup : dismissGroup)(uid, id)}
