@@ -158,7 +158,7 @@ export default function DocCard({ doc, sample = false, below, loadThumb, scope }
   }
 
   const edge = <span aria-hidden className="absolute inset-0 -z-10 translate-x-[3px] translate-y-[3px] rounded-[6px] border-2 border-border" />
-  const body = cn('relative isolate flex flex-col rounded-[6px] border border-border bg-card', shape === 'ticket_or_pass' ? 'p-0' : 'p-2.5', SIZE[shape])
+  const body = cn('relative isolate flex flex-col rounded-[6px] border border-border bg-card', shape === 'ticket_or_pass' ? 'p-0' : 'p-2.5', below && ['homework', 'other', 'sticky_note'].includes(shape) ? 'aspect-[3/4] sm:aspect-[8/5]' : SIZE[shape])
   return (
     <div data-shape={shape} className={cn('flex min-w-0 flex-col', SPAN[shape], below && 'sm:col-span-2 lg:col-span-2')}>
       {sample ? (
