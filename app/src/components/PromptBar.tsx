@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button'
 import StatusLine from '@/components/StatusLine'
 import type { ModelStatus } from '@/ai/status'
 
+const PLACEHOLDER = 'Ask your documents, like "receipts from last week over $30"'
+
 export default function PromptBar({ value, busy = false, status, onAddFiles, onSearch, onClear }: {
   value: string
   busy?: boolean
@@ -13,6 +15,7 @@ export default function PromptBar({ value, busy = false, status, onAddFiles, onS
   onClear: () => void
 }) {
   const [text, setText] = useState(value)
+  const [placeholder] = useState(() => (window.matchMedia?.('(max-width: 767px)')?.matches ? 'Ask your documents' : PLACEHOLDER))
   const form = useRef<HTMLFormElement>(null)
   const picker = useRef<HTMLInputElement>(null)
   const trimmed = text.trim()
@@ -26,7 +29,7 @@ export default function PromptBar({ value, busy = false, status, onAddFiles, onS
     >
       <textarea
         aria-label="Find a document"
-        placeholder={'Ask your documents, like "receipts from last week over $30"'}
+        placeholder={placeholder}
         rows={1}
         value={text}
         onChange={(e) => setText(e.target.value)}

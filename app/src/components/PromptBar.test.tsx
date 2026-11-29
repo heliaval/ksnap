@@ -108,4 +108,13 @@ describe('PromptBar', () => {
     expect(screen.getByRole('button', { name: 'Search' }).className).toContain('size-11')
     expect(box.className).toContain('text-base')
   })
+
+  it('uses a short placeholder on narrow screens and the full one otherwise', () => {
+    const mm = (matches: boolean) => Object.defineProperty(window, 'matchMedia', { value: () => ({ matches }), configurable: true })
+    mm(true)
+    expect(setup().box.placeholder).toBe('Ask your documents')
+    cleanup()
+    mm(false)
+    expect(setup().box.placeholder).toBe('Ask your documents, like "receipts from last week over $30"')
+  })
 })

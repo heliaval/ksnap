@@ -33,7 +33,8 @@ export const _resetHardware = () => { hardware = undefined }
 export function hardwareLabel(): Promise<string | undefined> {
   hardware ??= (async () => {
     try {
-      const info = (await (navigator as { gpu?: { requestAdapter(): Promise<{ info?: { description?: string; vendor?: string; architecture?: string } } | null> } }).gpu?.requestAdapter())?.info
+      const adapter = (navigator as { gpu?: { requestAdapter(): Promise<{ info?: { description?: string; vendor?: string; architecture?: string } } | null> } }).gpu?.requestAdapter()
+      const info = (await Promise.race([adapter, new Promise<undefined>((r) => setTimeout(r, 2000))]))?.info
       const gpu = info?.description?.trim() || `${info?.vendor ?? ''} ${info?.architecture ?? ''}`.trim()
       if (gpu) return cap(gpu)
     } catch {

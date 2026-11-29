@@ -57,6 +57,15 @@ describe('hardwareLabel', () => {
     setCores(undefined)
     expect(await hardwareLabel()).toBeUndefined()
   })
+  it('gives up on a stuck adapter after 2s and uses CPU cores', async () => {
+    vi.useFakeTimers()
+    setGpu({ requestAdapter: () => new Promise(() => {}) })
+    setCores(6)
+    const p = hardwareLabel()
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(await p).toBe('6 CPU cores')
+    vi.useRealTimers()
+  })
   it('truncates long strings', async () => {
     setGpu(adapter({ description: 'A'.repeat(40) }))
     const s = (await hardwareLabel())!

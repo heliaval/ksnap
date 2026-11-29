@@ -20,7 +20,7 @@ export default function StatusLine({ status }: { status: ModelStatus }) {
       <span className="sr-only">{statusSentence(status)}</span>
       <span data-rotor aria-hidden="true" className="grid min-w-0">
         {texts.map((t, k) => (
-          <span key={t} data-active={k === i % n} className={`col-start-1 row-start-1 truncate transition-opacity duration-500 motion-reduce:transition-none ${k === i % n ? 'opacity-100' : 'opacity-0'}`}>{t}</span>
+          <span key={t} data-active={k === i % n} className={`col-start-1 row-start-1 truncate transition-opacity motion-reduce:transition-none ${k === i % n ? 'opacity-100 delay-200 duration-300' : 'opacity-0 duration-200'}`}>{t}</span>
         ))}
       </span>
     </span>

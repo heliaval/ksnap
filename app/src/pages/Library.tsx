@@ -66,19 +66,29 @@ export default function Library({ uid }: { uid: string }) {
   const byId = useMemo(() => new Map(docs.map((d) => [d.id, d])), [docs])
   const fail = (e: unknown) => toast.error(appCheckMessage(e, 'Something went wrong. Try again.'))
 
+  const adding = useRef(false)
   async function addFiles(files: File[]) {
+    if (adding.current || !files.length) return
     const ok = files.filter((f) => {
       const r = acceptsFile(f)
       if (!r.ok) toast.error('File not added', { description: r.reason })
       return r.ok
     })
     if (!ok.length) return
+    adding.current = true
     try {
       const id = await createDoc(uid)
-      for (const f of ok) await addPage(uid, id, f)
-      navigate(`/docs/${id}`)
+      let added = 0
+      let last: unknown
+      for (const f of ok) {
+        try { await addPage(uid, id, f); added++ } catch (e) { last = e }
+      }
+      if (added) navigate(`/docs/${id}`)
+      else toast.error('File not added', { description: appCheckMessage(last, 'Something went wrong. Try again.') })
     } catch (e) {
       fail(e)
+    } finally {
+      adding.current = false
     }
   }
 
