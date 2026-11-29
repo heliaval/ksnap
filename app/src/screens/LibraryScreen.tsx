@@ -6,6 +6,7 @@ import DebugStrip from '@/components/DebugStrip'
 import DocRow from '@/components/DocRow'
 import GroupSuggestion from '@/components/GroupSuggestion'
 import mark from '@/assets/brand/ksnap-mark.svg'
+import PaperObjects from '@/components/PaperObjects'
 import PromptBar from '@/components/PromptBar'
 import SampleNote, { type SamplePhase } from '@/components/walkthrough/SampleNote'
 import WhereLabel from '@/components/WhereLabel'
@@ -122,7 +123,7 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
       <AppHeader account={account} />
       <DebugStrip />
       <main className="mx-auto max-w-6xl px-4 pb-56 md:px-6 md:pb-10">
-        <div className="mx-auto w-full max-w-[640px] pt-12 md:pt-20">
+        <div className="relative mx-auto w-full max-w-[640px] pt-12 md:pt-20">
           <h1 className="pb-5 text-center font-page text-[1.375rem] font-semibold">What are you looking for?</h1>
           <div className={cn('fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background px-4 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] md:static md:z-auto md:border-0 md:bg-transparent md:p-0', walking && 'z-50 max-md:pb-[4.5rem] border-transparent bg-background/60 backdrop-blur-xl md:z-auto md:bg-transparent md:backdrop-blur-none')}>
             <PromptBar key={phase === 'idle' ? 'idle' : query} value={phase === 'idle' ? '' : query} busy={phase === 'searching'} status={status} onAddFiles={onAddFiles} onSearch={search} onClear={clear} walkTarget={target} />
@@ -136,6 +137,7 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
               ))}
             </div>
           )}
+          {phase === 'idle' && <PaperObjects docs={docs} />}
           {sample && (
             <div data-walk="sample" data-active="true" className={cn(LIFTED, 'mx-auto mt-8 w-fit max-w-full rounded-[6px] p-4')}>
               <SampleNote phase={sample} />
