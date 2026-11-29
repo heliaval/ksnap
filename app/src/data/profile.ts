@@ -9,11 +9,13 @@ const readLocal = (uid: string) => {
   try { return localStorage.getItem(key(uid)) === '1' } catch { return false }
 }
 
+const timeout = (ms: number) => new Promise<'timeout'>((r) => setTimeout(() => r('timeout'), ms))
+
 export async function tutorialSeen(uid: string): Promise<boolean> {
   const local = readLocal(uid)
   try {
-    const snap = await getDoc(doc(db, 'users', uid))
-    return seenFrom(snap.data()?.tutorialDone, local)
+    const snap = await Promise.race([getDoc(doc(db, 'users', uid)), timeout(3000)])
+    return snap === 'timeout' ? local : seenFrom(snap.data()?.tutorialDone, local)
   } catch {
     return local
   }
@@ -21,5 +23,5 @@ export async function tutorialSeen(uid: string): Promise<boolean> {
 
 export async function markTutorialSeen(uid: string): Promise<void> {
   try { localStorage.setItem(key(uid), '1') } catch { /* storage blocked: remote flag only */ }
-  try { await setDoc(doc(db, 'users', uid), { tutorialDone: true }, { merge: true }) } catch { /* offline: local flag holds */ }
+  try { await Promise.race([setDoc(doc(db, 'users', uid), { tutorialDone: true }, { merge: true }), timeout(1500)]) } catch { /* offline: local flag holds */ }
 }

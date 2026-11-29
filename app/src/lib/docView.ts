@@ -19,7 +19,7 @@ function stored(): DocView {
   }
 }
 
-export function useDocView(): { view: DocView; available: boolean; setView: (v: DocView) => void } {
+export function useDocView(): { view: DocView; available: boolean; setView: (v: DocView, save?: boolean) => void } {
   const [available, setAvailable] = useState(tableAvailable)
   const [view, setViewState] = useState<DocView>(stored)
 
@@ -32,8 +32,9 @@ export function useDocView(): { view: DocView; available: boolean; setView: (v: 
     return () => mqs.forEach((m) => m.removeEventListener('change', update))
   }, [])
 
-  const setView = useCallback((v: DocView) => {
+  const setView = useCallback((v: DocView, save = true) => {
     setViewState(v)
+    if (!save) return
     try {
       localStorage.setItem(KEY, v)
     } catch {

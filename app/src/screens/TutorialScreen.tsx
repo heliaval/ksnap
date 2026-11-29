@@ -21,6 +21,7 @@ export default function TutorialScreen({ onDone, initialStep = 0 }: { onDone: ()
   useEffect(() => next.current?.focus(), [])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return
       if (e.key === 'ArrowRight') go(1)
       else if (e.key === 'ArrowLeft') go(-1)
       else if (e.key === 'Escape') onDone()

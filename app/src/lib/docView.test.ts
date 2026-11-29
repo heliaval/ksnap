@@ -45,6 +45,12 @@ describe('useDocView', () => {
     act(() => { state.reduce = true; listeners.reduce.forEach((l) => l()) })
     expect(result.current).toMatchObject({ view: 'concise', available: false })
   })
+  it('setView(v, false) switches this visit without saving', () => {
+    const { result } = renderHook(() => useDocView())
+    act(() => result.current.setView('concise', false))
+    expect(result.current.view).toBe('concise')
+    expect(localStorage.getItem('ksnap.docView')).toBeNull()
+  })
   it('setView keeps memory state when storage throws', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full') })
     const { result } = renderHook(() => useDocView())

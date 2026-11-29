@@ -60,7 +60,7 @@ export default function DocumentScreen(p: DocumentScreenProps) {
     if (id) document.getElementById(id)?.scrollIntoView?.()
     else window.scrollTo?.({ top: 0 })
   }, [view])
-  const openInConcise = (id?: string) => { goTo.current = id ?? null; setView('concise') }
+  const openInConcise = (id?: string) => { goTo.current = id ?? null; setView('concise', false) }
   const { doc } = p
   const type = effectiveType(doc, p.pages)
   const [revealed, setRevealed] = useState(false) // gift card Show, this view only, never saved

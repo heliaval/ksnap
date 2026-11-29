@@ -1,10 +1,12 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const fs = vi.hoisted(() => ({ getDoc: vi.fn(), setDoc: vi.fn() }))
 vi.mock('firebase/firestore', async (orig) => ({ ...(await orig<object>()), getDoc: fs.getDoc, setDoc: fs.setDoc, doc: vi.fn(() => 'ref') }))
 vi.mock('@/firebase', () => ({ db: {} }))
 import { markTutorialSeen, seenFrom, tutorialSeen } from './profile'
 
+beforeEach(() => { fs.getDoc.mockReset(); fs.setDoc.mockReset() })
 afterEach(() => {
+  vi.useRealTimers()
   vi.restoreAllMocks()
   localStorage.clear()
 })
@@ -34,7 +36,25 @@ describe('tutorialSeen', () => {
   })
 })
 
+describe('tutorialSeen timeout', () => {
+  it('returns the local flag when getDoc never settles', async () => {
+    vi.useFakeTimers()
+    fs.getDoc.mockReturnValue(new Promise(() => {}))
+    localStorage.setItem('ksnap.tutorialDone.u', '1')
+    const p = tutorialSeen('u')
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(await p).toBe(true)
+  })
+})
+
 describe('markTutorialSeen', () => {
+  it('resolves after 1500 ms when setDoc never settles', async () => {
+    vi.useFakeTimers()
+    fs.setDoc.mockReturnValue(new Promise(() => {}))
+    const p = markTutorialSeen('u')
+    await vi.advanceTimersByTimeAsync(1500)
+    await expect(p).resolves.toBeUndefined()
+  })
   it('sets the local key and resolves when setDoc rejects', async () => {
     fs.setDoc.mockRejectedValue(new Error('offline'))
     await expect(markTutorialSeen('u')).resolves.toBeUndefined()

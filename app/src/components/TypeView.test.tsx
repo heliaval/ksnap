@@ -426,7 +426,7 @@ describe('DocumentScreen view toggle', () => {
     dv.value = { view: 'table', available: true, setView: vi.fn() }
     screenFor(doc, pages)
     fireEvent.click(screen.getByRole('button', { name: 'Page 2, open in Concise view' }))
-    expect(dv.value.setView).toHaveBeenCalledWith('concise')
+    expect(dv.value.setView).toHaveBeenCalledWith('concise', false)
   })
   it('hides the toggle and shows Concise content when Table is unavailable', () => {
     screenFor(doc, pages)

@@ -41,6 +41,13 @@ describe('TutorialScreen', () => {
     expect(onDone).toHaveBeenCalledTimes(1)
   })
 
+  it('ignores arrow keys with a modifier', () => {
+    render(<TutorialScreen onDone={vi.fn()} />)
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    fireEvent.keyDown(window, { key: 'ArrowLeft', altKey: true })
+    expect(heading('Read in the cloud')).toBeTruthy()
+  })
+
   it('Skip calls onDone once', () => {
     const onDone = vi.fn()
     render(<TutorialScreen onDone={onDone} />)

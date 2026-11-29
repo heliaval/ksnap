@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate, useParams, useSearchParams } from 'react-router'
 import { MODEL_NAME } from '@/ai/status'
 import { docs, newDoc, stubAccount } from '@/fixtures'
@@ -67,9 +67,16 @@ function LiveDocs() {
 function LiveTutorial() {
   const user = useUser()
   const navigate = useNavigate()
+  const leaving = useRef(false)
   if (user === undefined) return null
   if (!user) return <Navigate to="/" replace />
-  return <TutorialPage onDone={() => { void markTutorialSeen(user.uid); navigate('/docs') }} />
+  const onDone = async () => {
+    if (leaving.current) return
+    leaving.current = true
+    await markTutorialSeen(user.uid)
+    navigate('/docs')
+  }
+  return <TutorialPage onDone={() => { void onDone() }} />
 }
 
 function WireTutorial() {

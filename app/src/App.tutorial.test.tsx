@@ -22,6 +22,19 @@ describe('tutorial gate', () => {
     expect(seen.markTutorialSeen).toHaveBeenCalledWith('u1')
     await screen.findByText('library page')
   })
+  it('waits for markTutorialSeen before leaving, and ignores a second click', async () => {
+    seen.tutorialSeen.mockResolvedValue(false)
+    let done!: () => void
+    seen.markTutorialSeen.mockImplementation(() => new Promise<void>((r) => { done = () => { seen.tutorialSeen.mockResolvedValue(true); r() } }))
+    render(<App />)
+    await screen.findByRole('heading', { name: 'Snap a page' })
+    fireEvent.click(screen.getByRole('button', { name: 'Skip' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Skip' }))
+    expect(seen.markTutorialSeen).toHaveBeenCalledTimes(1)
+    expect(screen.queryByText('library page')).toBeNull()
+    done()
+    await screen.findByText('library page')
+  })
   it('shows the library when seen', async () => {
     seen.tutorialSeen.mockResolvedValue(true)
     render(<App />)
