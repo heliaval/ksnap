@@ -16,7 +16,7 @@ export async function processPage(
   jpegBase64: string,
 ): Promise<void> {
   try {
-    const { lines, ms, model, docType, box } = await deps.read(jpegBase64)
+    const { lines, ms, model, docType, box, quad } = await deps.read(jpegBase64)
     if (lines.length > MAX_LINES) throw new Error(`The page has ${lines.length} lines; the limit is ${MAX_LINES}.`)
     const fixed = await Promise.all(
       lines.map(async (l) => {
@@ -25,7 +25,7 @@ export async function processPage(
         return r ? { ...l, text: r.text, render: 'ok' as const, fix: r.source } : l
       }),
     )
-    await deps.savePage({ status: 'done', lines: fixed, model, readMs: ms, ...(docType ? { docType } : {}), ...(box ? { box } : {}) })
+    await deps.savePage({ status: 'done', lines: fixed, model, readMs: ms, ...(docType ? { docType } : {}), ...(box ? { box } : {}), ...(quad ? { quad } : {}) })
   } catch (e) {
     await deps.savePage({ status: 'error', error: e instanceof Error ? e.message : String(e) })
   }

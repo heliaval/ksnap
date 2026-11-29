@@ -31,6 +31,17 @@ describe('processPage', () => {
     expect(savePage.mock.calls[1][0]).not.toHaveProperty('box')
   })
 
+  it('saves quad when valid and omits the key when null', async () => {
+    const savePage = vi.fn(async (_p: Partial<Page>) => {})
+    const q = [100, 100, 900, 120, 880, 900, 120, 880]
+    const withQuad = vi.fn(async () => ({ lines: [line('a')], ms: 1, model: 'm', docType: null, box: null, quad: q })) as never
+    await processPage({ read: withQuad, repair: async () => null, savePage }, 'jpeg')
+    expect(savePage).toHaveBeenCalledWith(expect.objectContaining({ status: 'done', quad: q }))
+    const none = vi.fn(async () => ({ lines: [line('a')], ms: 1, model: 'm', docType: null, box: null, quad: null })) as never
+    await processPage({ read: none, repair: async () => null, savePage }, 'jpeg')
+    expect(savePage.mock.calls[1][0]).not.toHaveProperty('quad')
+  })
+
   it('keeps the line failed when repair returns null', async () => {
     const savePage = vi.fn(async (_p: Partial<Page>) => {})
     await processPage({ read: read([line('$x', 'failed')]), repair: async () => null, savePage }, 'jpeg')

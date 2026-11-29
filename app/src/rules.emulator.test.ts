@@ -50,6 +50,13 @@ describe.skipIf(!emu)('firestore.rules for document types', () => {
     await expect(setDoc(pageRef(as('alice'), 'p3'), page({ docType: 'gift_card', box: [0, 0, 10, 10] }))).resolves.toBeUndefined()
     await expect(setDoc(pageRef(as('alice'), 'p4'), page({}))).resolves.toBeUndefined()
   })
+  it('denies a page quad that is not eight numbers or is null', async () => {
+    await expect(setDoc(pageRef(as('alice'), 'p5'), page({ quad: [1, 2, 3] }))).rejects.toThrow()
+    await expect(setDoc(pageRef(as('alice'), 'p6'), page({ quad: null }))).rejects.toThrow()
+  })
+  it('allows a page with an eight-number quad', async () => {
+    await expect(setDoc(pageRef(as('alice'), 'p7'), page({ quad: [100, 100, 900, 120, 880, 900, 120, 880] }))).resolves.toBeUndefined()
+  })
   it('denies another user reading the doc', async () => {
     await setDoc(docRef(as('alice'), 'f'), { title: 't' })
     await expect(getDoc(docRef(as('bob'), 'f'))).rejects.toThrow()

@@ -25,7 +25,8 @@ service cloud.firestore {
         && request.resource.data.lines.size() <= 400
         && (!('docType' in request.resource.data) || docType(request.resource.data.docType))
         && (!('box' in request.resource.data) || request.resource.data.box == null
-            || (request.resource.data.box is list && request.resource.data.box.size() == 4));
+            || (request.resource.data.box is list && request.resource.data.box.size() == 4))
+        && (!('quad' in request.resource.data) || (request.resource.data.quad is list && request.resource.data.quad.size() == 8));
     }
     match /users/{uid}/docs/{docId}/images/{pageId} {
       allow read, delete: if owner(uid);

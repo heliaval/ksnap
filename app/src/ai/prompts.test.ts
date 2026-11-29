@@ -20,14 +20,16 @@ describe('prompts', () => {
       'Use LaTeX only for formulas, inside $...$.'
     expect(READ_PROMPT.startsWith(previous)).toBe(true)
     expect(READ_PROMPT.slice(previous.length)).toBe(
-      ' Also give docType: sticky_note, receipt, homework (worksheets and homework), gift_card, ticket_or_pass, or other; and box: the outline of the paper, note or card in the photo as [ymin, xmin, ymax, xmax] scaled 0 to 1000.',
+      ' Also give docType: sticky_note, receipt, homework (worksheets and homework), gift_card, ticket_or_pass, or other; and box: the outline of the paper, note or card in the photo as [ymin, xmin, ymax, xmax] scaled 0 to 1000.' +
+        ' Also give quad: the four corners of that paper, note or card as [x1, y1, x2, y2, x3, y3, x4, y4] scaled 0 to 1000, x before y, in the order top-left, top-right, bottom-right, bottom-left as seen in the photo.',
     )
   })
-  it('READ_SCHEMA has optional docType and box', () => {
+  it('READ_SCHEMA has optional docType, box and quad', () => {
     const s = (READ_SCHEMA as unknown as { toJSON(): { properties: Record<string, { enum?: string[]; items?: { type: string } }>; required?: string[] } }).toJSON()
     expect(s.properties.docType.enum).toEqual([...DOC_TYPES])
     expect(s.properties.box.items?.type).toBe('integer')
-    expect(s.required).toEqual(['lines']) // docType and box are optional
+    expect(s.properties.quad.items?.type).toBe('integer')
+    expect(s.required).toEqual(['lines']) // docType, box and quad are optional
   })
   it('REPAIR_PROMPT changes syntax only', () => {
     expect(REPAIR_PROMPT).toMatch(/syntax/)

@@ -12,7 +12,8 @@ export const READ_PROMPT =
   'Keep table rows (for example receipt items) as one line each, with columns separated by " | ". ' +
   'label is the item number or heading when there is one, else an empty string. ' +
   'Use LaTeX only for formulas, inside $...$.' +
-  ' Also give docType: sticky_note, receipt, homework (worksheets and homework), gift_card, ticket_or_pass, or other; and box: the outline of the paper, note or card in the photo as [ymin, xmin, ymax, xmax] scaled 0 to 1000.'
+  ' Also give docType: sticky_note, receipt, homework (worksheets and homework), gift_card, ticket_or_pass, or other; and box: the outline of the paper, note or card in the photo as [ymin, xmin, ymax, xmax] scaled 0 to 1000.' +
+  ' Also give quad: the four corners of that paper, note or card as [x1, y1, x2, y2, x3, y3, x4, y4] scaled 0 to 1000, x before y, in the order top-left, top-right, bottom-right, bottom-left as seen in the photo.'
 
 export const READ_SCHEMA = Schema.object({
   properties: {
@@ -21,8 +22,9 @@ export const READ_SCHEMA = Schema.object({
     }),
     docType: Schema.enumString({ enum: [...DOC_TYPES] }),
     box: Schema.array({ items: Schema.integer() }),
+    quad: Schema.array({ items: Schema.integer() }),
   },
-  optionalProperties: ['docType', 'box'],
+  optionalProperties: ['docType', 'box', 'quad'],
 })
 
 // Remote Config key repair_prompt; the failing LaTeX and error are appended.
