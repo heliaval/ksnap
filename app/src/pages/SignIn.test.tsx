@@ -13,6 +13,10 @@ afterEach(() => { cleanup(); vi.clearAllMocks() })
 const click = () => { render(<MemoryRouter><SignIn /></MemoryRouter>); fireEvent.click(screen.getByRole('button', { name: /Sign in with Google/ })) }
 
 describe('SignIn', () => {
+  it('names the page kSnap', () => {
+    render(<MemoryRouter><SignIn /></MemoryRouter>)
+    expect(screen.getByRole('heading', { name: 'kSnap' })).toBeTruthy()
+  })
   it('shows a toast when sign-in fails', async () => {
     a.signIn.mockRejectedValueOnce({ code: 'auth/popup-blocked' })
     click()
