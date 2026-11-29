@@ -3,44 +3,27 @@ import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 
 vi.mock('./device', () => ({ deviceStatus: vi.fn(async () => 'available') }))
 import { deviceStatus } from './device'
-import { MODEL_NAME, hardwareLabel, statusTexts, statusSentence, useModelStatus, useOnline, _resetHardware } from './status'
+import { MODEL_NAME, statusTexts, statusSentence, useModelStatus, useOnline } from './status'
 
-const setCores = (n: unknown) => Object.defineProperty(navigator, 'hardwareConcurrency', { value: n, configurable: true })
-
-afterEach(() => { cleanup(); _resetHardware(); setCores(8); vi.clearAllMocks() })
+afterEach(() => { cleanup(); vi.clearAllMocks() })
 
 describe('statusTexts', () => {
-  it('device online: connected first, model, hardware, online', () => {
-    expect(statusTexts({ model: MODEL_NAME, where: 'device', hardware: '8 CPU cores', online: true })).toEqual(['Connected to External PC', 'Gemini 4 Nano on this device', '8 CPU cores', 'Online'])
-  })
-  it('device without hardware skips it', () => {
+  it('device online: connected first, model, online', () => {
     expect(statusTexts({ model: MODEL_NAME, where: 'device', online: true })).toEqual(['Connected to External PC', 'Gemini 4 Nano on this device', 'Online'])
   })
   it('device offline starts with Offline', () => {
-    expect(statusTexts({ model: MODEL_NAME, where: 'device', hardware: 'x', online: false })).toEqual(['Offline', 'Gemini 4 Nano on this device', 'x'])
+    expect(statusTexts({ model: MODEL_NAME, where: 'device', online: false })).toEqual(['Offline', 'Gemini 4 Nano on this device'])
   })
   it('cloud: cloud model, reason, connection', () => {
-    expect(statusTexts({ model: MODEL_NAME, where: 'cloud', detail: 'Model not downloaded', hardware: 'x', online: true })).toEqual(['Using the cloud model', 'Model not downloaded', 'Online'])
+    expect(statusTexts({ model: MODEL_NAME, where: 'cloud', detail: 'Model not downloaded', online: true })).toEqual(['Using the cloud model', 'Model not downloaded', 'Online'])
     expect(statusTexts({ model: MODEL_NAME, where: 'cloud', online: false })).toEqual(['Using the cloud model', 'Offline'])
   })
 })
 
 describe('statusSentence', () => {
   it('describes the whole status', () => {
-    expect(statusSentence({ model: MODEL_NAME, where: 'device', hardware: '8 CPU cores', online: true })).toBe('Gemini 4 Nano, running on this device, 8 CPU cores, online')
+    expect(statusSentence({ model: MODEL_NAME, where: 'device', online: true })).toBe('Gemini 4 Nano, running on this device, online')
     expect(statusSentence({ model: MODEL_NAME, where: 'cloud', detail: 'Model not downloaded', online: false })).toBe('Using the cloud model, Model not downloaded, offline')
-  })
-})
-
-describe('hardwareLabel', () => {
-  it('returns only the CPU core count, even when a GPU is present', async () => {
-    Object.defineProperty(navigator, 'gpu', { value: { requestAdapter: async () => ({ info: { description: 'RTX 4070' } }) }, configurable: true })
-    setCores(12)
-    expect(await hardwareLabel()).toBe('12 CPU cores')
-  })
-  it('nothing available returns undefined', async () => {
-    setCores(undefined)
-    expect(await hardwareLabel()).toBeUndefined()
   })
 })
 
@@ -63,16 +46,15 @@ describe('useOnline', () => {
 })
 
 describe('useModelStatus', () => {
-  it('ready device gives a device status with hardware', async () => {
+  it('ready device gives a device status', async () => {
     const { result } = renderHook(() => useModelStatus())
     expect(result.current.status).toBeNull()
     await waitFor(() => expect(result.current.device).toBe('available'))
-    await waitFor(() => expect(result.current.status).toMatchObject({ where: 'device', hardware: '8 CPU cores', online: true }))
+    await waitFor(() => expect(result.current.status).toMatchObject({ where: 'device', online: true }))
   })
   it('not downloaded is cloud with a reason', async () => {
     vi.mocked(deviceStatus).mockResolvedValueOnce('downloadable')
     const { result } = renderHook(() => useModelStatus())
     await waitFor(() => expect(result.current.status).toMatchObject({ where: 'cloud', detail: 'Model not downloaded' }))
-    expect(result.current.status?.hardware).toBeUndefined()
   })
 })

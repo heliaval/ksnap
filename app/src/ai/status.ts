@@ -4,7 +4,7 @@ import { deviceStatus, type DeviceStatus } from './device'
 /** The on-device model's display name, one place to change it. */
 export const MODEL_NAME = 'Gemini 4 Nano'
 
-export type ModelStatus = { model: string; where: 'device' | 'cloud'; detail?: string; hardware?: string; online: boolean }
+export type ModelStatus = { model: string; where: 'device' | 'cloud'; detail?: string; online: boolean }
 
 const reason: Record<Exclude<DeviceStatus, 'available'>, string> = {
   downloadable: 'Model not downloaded',
@@ -16,23 +16,13 @@ const reason: Record<Exclude<DeviceStatus, 'available'>, string> = {
 export const statusTexts = (s: ModelStatus): string[] => {
   const net = s.online ? 'Online' : 'Offline'
   if (s.where === 'cloud') return ['Using the cloud model', ...(s.detail ? [s.detail] : []), net]
-  const mid = [`${s.model} on this device`, ...(s.hardware ? [s.hardware] : [])]
-  return s.online ? ['Connected to External PC', ...mid, net] : [net, ...mid]
+  const mid = `${s.model} on this device`
+  return s.online ? ['Connected to External PC', mid, net] : [net, mid]
 }
 
 /** One static sentence for screen readers. */
 export const statusSentence = (s: ModelStatus): string =>
-  [...(s.where === 'cloud' ? ['Using the cloud model', ...(s.detail ? [s.detail] : [])] : [s.model, 'running on this device', ...(s.hardware ? [s.hardware] : [])]), s.online ? 'online' : 'offline'].join(', ')
-
-let hardware: Promise<string | undefined> | undefined
-export const _resetHardware = () => { hardware = undefined }
-
-/** The core count only, never a chip or GPU name; computed in the browser, never sent or stored. */
-export function hardwareLabel(): Promise<string | undefined> {
-  const n = navigator.hardwareConcurrency
-  hardware ??= Promise.resolve(n ? `${n} CPU cores` : undefined)
-  return hardware
-}
+  [...(s.where === 'cloud' ? ['Using the cloud model', ...(s.detail ? [s.detail] : [])] : [s.model, 'running on this device']), s.online ? 'online' : 'offline'].join(', ')
 
 export function useOnline(): boolean {
   const [on, setOn] = useState(() => navigator.onLine)
@@ -49,19 +39,17 @@ export function useOnline(): boolean {
 /** `device` is the raw availability (null while unknown); `status` is null until it is known. */
 export function useModelStatus(): { device: DeviceStatus | null; status: ModelStatus | null } {
   const [device, setDevice] = useState<DeviceStatus | null>(null)
-  const [hw, setHw] = useState<string>()
   const online = useOnline()
   useEffect(() => {
     let live = true
     deviceStatus().then((s) => { if (live) setDevice(s) }).catch(() => {})
-    void hardwareLabel().then((h) => { if (live) setHw(h) })
     return () => { live = false }
   }, [])
   if (!device) return { device, status: null }
   return {
     device,
     status: device === 'available'
-      ? { model: MODEL_NAME, where: 'device', hardware: hw, online }
+      ? { model: MODEL_NAME, where: 'device', online }
       : { model: MODEL_NAME, where: 'cloud', detail: reason[device], online },
   }
 }

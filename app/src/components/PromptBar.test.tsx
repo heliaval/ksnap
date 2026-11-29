@@ -78,9 +78,17 @@ describe('PromptBar', () => {
     expect(box.placeholder).toBe('Ask your documents, like "receipts from last week over $30"')
   })
 
+  it('has no border at rest and shows a ring only on focus', () => {
+    setup()
+    const cls = screen.getByRole('search').className
+    expect(cls).not.toMatch(/(^|\s)border/)
+    expect(cls).toContain('focus-within:ring-ring/50')
+    expect(cls).not.toMatch(/(^|\s)ring/)
+  })
+
   it('status line follows the status prop', () => {
-    setup({ status: { model: 'Gemini 4 Nano', where: 'device', hardware: 'Sample GPU', online: true } })
-    expect(screen.getByText('Gemini 4 Nano, running on this device, Sample GPU, online')).toBeTruthy()
+    setup({ status: { model: 'Gemini 4 Nano', where: 'device', online: true } })
+    expect(screen.getByText('Gemini 4 Nano, running on this device, online')).toBeTruthy()
     cleanup()
     setup({ status: { model: 'Gemini 4 Nano', where: 'cloud', detail: 'Model not downloaded', online: false } })
     expect(screen.getByText('Using the cloud model, Model not downloaded, offline')).toBeTruthy()

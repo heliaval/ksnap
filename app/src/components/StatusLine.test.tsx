@@ -3,7 +3,7 @@ import { act, cleanup, render, screen } from '@testing-library/react'
 import StatusLine from './StatusLine'
 import type { ModelStatus } from '@/ai/status'
 
-const dev: ModelStatus = { model: 'Gemini 4 Nano', where: 'device', hardware: '8 CPU cores', online: true }
+const dev: ModelStatus = { model: 'Gemini 4 Nano', where: 'device', online: true }
 const reduced = (on: boolean) => Object.defineProperty(window, 'matchMedia', { value: () => ({ matches: on }), configurable: true })
 const visible = () => [...document.querySelectorAll('[data-active="true"]')].map((e) => e.textContent)
 
@@ -13,7 +13,7 @@ afterEach(() => { cleanup(); vi.useRealTimers() })
 describe('StatusLine', () => {
   it('rotates in order and wraps', () => {
     render(<StatusLine status={dev} />)
-    const order = ['Connected to External PC', 'Gemini 4 Nano on this device', '8 CPU cores', 'Online', 'Connected to External PC']
+    const order = ['Connected to External PC', 'Gemini 4 Nano on this device', 'Online', 'Connected to External PC']
     expect(visible()).toEqual([order[0]])
     for (const t of order.slice(1)) {
       act(() => { vi.advanceTimersByTime(3500) })
@@ -58,7 +58,7 @@ describe('StatusLine', () => {
   })
   it('keeps one complete sr-only sentence and hides the rotation', () => {
     render(<StatusLine status={dev} />)
-    expect(screen.getByText('Gemini 4 Nano, running on this device, 8 CPU cores, online').className).toContain('sr-only')
+    expect(screen.getByText('Gemini 4 Nano, running on this device, online').className).toContain('sr-only')
     expect(document.querySelector('[aria-hidden="true"][data-rotor]')).toBeTruthy()
   })
   it('clears its timer on unmount', () => {

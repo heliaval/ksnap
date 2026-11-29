@@ -92,7 +92,7 @@ How colors are used: the screen is mostly near-white and dark green-black ink. D
 - One radius: 6px for everything (buttons, inputs, panels, labels). No pills, with one exception by the user's choice: the buttons on the home page and in its sign-in card are fully rounded (pills), and the Library prompt bar and message bubbles have a 16px radius, and the profile picture is a circle; everything else inside the app stays 6px.
 - Elevation: panels are flat `--card` on `--background` with a 1px `--border`; no drop shadows except the popover/dialog default, tinted, small.
 - Line labels (problem numbers like "15", "18b") sit in a narrow mono gutter to the left of the line text, like a margin note.
-- Print: single column, generous margins, no photos, no labels about where AI ran.
+- Print: single column, generous margins, no labels about where AI ran. Photos only in the scanned-shape views (gift card, pass or ticket, receipt), cropped to the item.
 - Motion (Motion, `motion/react`): new lines fade and rise 6px with a 40ms stagger when a page turns from Reading to done; status label crossfades; download progress bar. All collapse to instant under `prefers-reduced-motion`. No Magic UI components needed. Home background: React Bits MicroSlats (`ogl`, WebGL2), swell preset in sage `#d6e6c3` with glints toward mint `#e9ffe1` on a transparent background so the page shows through; ripples and lights under a fine pointer; static on coarse pointers and reduced motion; draws nothing without WebGL2.
 - Icons: Phosphor (`@phosphor-icons/react`), stroke weight "regular", one family.
 - Primary size per screen: adding pages phone-first; library, search, document review and print laptop-first; home and sign-in card both.
