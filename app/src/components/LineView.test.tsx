@@ -40,4 +40,25 @@ describe('LineView', () => {
     render(<LineView line={{ ...base, label: '15.', text: 'Molecular shape of water' }} />)
     expect(screen.getByText('15.')).toBeTruthy()
   })
+  it('opens the editor when the line text is clicked', () => {
+    render(<LineView line={{ ...base, label: '15', text: 'the saturated molecule' }} />)
+    fireEvent.click(screen.getByText('the saturated molecule'))
+    expect(screen.getByRole('textbox', { name: 'Edit line 15' })).toBeTruthy()
+  })
+  it('does not open the editor when text inside the line is selected', () => {
+    render(<LineView line={{ ...base, label: '15', text: 'the saturated molecule' }} />)
+    const node = screen.getByText('the saturated molecule').firstChild as Text
+    const range = document.createRange()
+    range.selectNodeContents(node)
+    window.getSelection()!.removeAllRanges()
+    window.getSelection()!.addRange(range)
+    fireEvent.click(screen.getByText('the saturated molecule'))
+    expect(screen.queryByRole('textbox')).toBeNull()
+    window.getSelection()!.removeAllRanges()
+  })
+  it('opens the editor when the tap lands on rendered math', () => {
+    const { container } = render(<LineView line={{ ...base, text: 'f(x) = $x^2$' }} />)
+    fireEvent.click(container.querySelector('.katex')!)
+    expect(screen.getByRole('textbox', { name: 'Edit line 3' })).toBeTruthy()
+  })
 })
