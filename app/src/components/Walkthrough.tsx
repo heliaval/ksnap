@@ -53,7 +53,7 @@ export function WalkthroughOverlay({ onClick }: { onClick?: () => void }) {
 }
 
 /** Caption, continue control and Skip. The caller places the overlay and decides where the caption sits. */
-export function WalkthroughChrome({ step, count, captions, typed, onTyped, onContinue, onClose, captionClassName }: {
+export function WalkthroughChrome({ step, count, captions, typed, onTyped, onContinue, onClose, captionClassName, finish }: {
   step: number
   count: number
   captions: string[]
@@ -62,11 +62,16 @@ export function WalkthroughChrome({ step, count, captions, typed, onTyped, onCon
   onContinue: () => void
   onClose: () => void
   captionClassName?: string
+  /** Primary action shown once the last caption is typed. */
+  finish?: { label: string; onClick: () => void }
 }) {
   const reduced = matches('(prefers-reduced-motion: reduce)')
   const coarse = matches('(pointer: coarse)')
   const cont = useRef<HTMLButtonElement>(null)
+  const done = useRef<HTMLButtonElement>(null)
+  const showFinish = !!finish && step === count - 1 && typed
   useEffect(() => cont.current?.focus(), [])
+  useEffect(() => { if (showFinish) done.current?.focus() }, [showFinish])
   return (
     <>
       <div role="status" aria-live="polite" data-testid="walkthrough-caption" className={cn('z-50 mx-auto grid w-full max-w-3xl text-center font-page text-[1.5rem] leading-[1.35] text-foreground md:text-[1.875rem]', captionClassName)}>
@@ -75,7 +80,8 @@ export function WalkthroughChrome({ step, count, captions, typed, onTyped, onCon
           <Typewriter id={`more-${step}`} text={captions[step]} instant={reduced || typed} onDone={onTyped} />
         </div>
       </div>
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[60] flex justify-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[60] flex flex-col items-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        {showFinish && <Button ref={done} className="pointer-events-auto h-11 rounded-full px-6 pointer-coarse:min-h-11" onClick={(e) => { e.stopPropagation(); finish.onClick() }}>{finish.label}</Button>}
         <button type="button" ref={cont} aria-describedby={`more-${step}`} onClick={(e) => { e.stopPropagation(); onContinue() }} className="pointer-events-auto min-h-11 rounded-sm px-2 text-sm text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 motion-safe:animate-pulse">{`${coarse ? 'Tap' : 'Click or tab'} to ${step === count - 1 ? 'finish' : 'continue'}`}</button>
       </div>
       <Button variant="outline" size="sm" aria-label="Close walkthrough" className="fixed top-3 right-3 z-[60] rounded-full bg-background pointer-coarse:min-h-11 pointer-coarse:min-w-11" onClick={(e) => { e.stopPropagation(); onClose() }}>Skip</Button>

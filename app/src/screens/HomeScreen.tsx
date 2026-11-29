@@ -17,7 +17,7 @@ const steps = [
 const noop = () => {}
 const matches = (q: string) => !!window.matchMedia?.(q)?.matches
 
-export default function HomeScreen({ actions, defaultOpen = false, signedIn = false, onOpenLibrary, onTutorial }: { actions: AuthActions; defaultOpen?: boolean; signedIn?: boolean; onOpenLibrary?: () => void; onTutorial?: () => void }) {
+export default function HomeScreen({ actions, defaultOpen = false, signedIn = false, onOpenLibrary }: { actions: AuthActions; defaultOpen?: boolean; signedIn?: boolean; onOpenLibrary?: () => void }) {
   const [open, setOpen] = useState(defaultOpen)
   // Coarse pointers and reduced motion get static slats.
   const still = matches('(pointer: coarse)') || matches('(prefers-reduced-motion: reduce)')
@@ -34,8 +34,9 @@ export default function HomeScreen({ actions, defaultOpen = false, signedIn = fa
     else if (was.current) triggerRef.current?.focus()
     was.current = walking
   }, [walking, reduced])
+  const getStartedAction = signedIn ? onOpenLibrary : () => setOpen(true)
   const getStarted = (cls: string) => (
-    <Button className={cls} onClick={signedIn ? onOpenLibrary : () => setOpen(true)}>{signedIn ? 'Open library' : 'Get started'}</Button>
+    <Button className={cls} onClick={getStartedAction}>{signedIn ? 'Open library' : 'Get started'}</Button>
   )
 
   return (
@@ -83,12 +84,12 @@ export default function HomeScreen({ actions, defaultOpen = false, signedIn = fa
             <div className="mt-8 flex gap-3">
               <div className="hidden md:block">{getStarted('h-11 rounded-full px-6')}</div>
               {/* Edge light circles by itself on touch screens, where there is no cursor to follow. */}
-              <SpecularButton ref={triggerRef} autoAnimate={coarse} onClick={signedIn && onTutorial ? onTutorial : start}>How it works</SpecularButton>
+              <SpecularButton ref={triggerRef} autoAnimate={coarse} onClick={start}>How it works</SpecularButton>
             </div>
           </div>
 
           <div ref={dialogRef} {...(walking && { role: 'dialog', 'aria-modal': true, 'aria-label': 'How kSnap works' })} onClick={walking ? cont : undefined} className="relative mt-16 md:mt-24">
-            {walking && <WalkthroughChrome step={walk} count={steps.length} captions={steps.map((s) => s.more)} typed={typed} onTyped={() => setTyped(true)} onContinue={cont} onClose={close} captionClassName="absolute inset-x-0 bottom-full mb-16 md:mb-24" />}
+            {walking && <WalkthroughChrome step={walk} count={steps.length} captions={steps.map((s) => s.more)} typed={typed} onTyped={() => setTyped(true)} onContinue={cont} onClose={close} finish={{ label: 'Continue', onClick: () => { close(); getStartedAction?.() } }} captionClassName="absolute inset-x-0 bottom-full mb-16 md:mb-24" />}
             <ol id="steps" className={`grid rounded-md border border-border/60 bg-background/90 supports-[backdrop-filter]:bg-background/30 supports-[backdrop-filter]:backdrop-blur-md divide-y divide-border/60 md:grid-cols-3 md:divide-x md:divide-y-0${walking ? ' relative z-50' : ''}`}>
               {steps.map((s, i) => (
                 <li

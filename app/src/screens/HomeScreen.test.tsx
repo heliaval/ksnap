@@ -88,12 +88,11 @@ const MORE = [
 const typeTime = (i: number) => MORE[i].length * 25
 
 describe('How it works when signed in', () => {
-  it('opens the tutorial instead of the walkthrough', () => {
-    const onTutorial = vi.fn()
-    render(<HomeScreen actions={actions} signedIn onTutorial={onTutorial} />)
+  it('opens the walkthrough, not the Library tutorial', () => {
+    Element.prototype.scrollIntoView = vi.fn()
+    render(<HomeScreen actions={actions} signedIn />)
     fireEvent.click(screen.getByRole('button', { name: 'How it works' }))
-    expect(onTutorial).toHaveBeenCalledTimes(1)
-    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByRole('dialog', { name: 'How kSnap works' })).toBeTruthy()
   })
 })
 
@@ -422,5 +421,47 @@ describe('How it works walkthrough', () => {
   it('links the header logo home', () => {
     render(<HomeScreen actions={actions} />)
     expect(screen.getByRole('link', { name: 'kSnap, home' }).getAttribute('href')).toBe('/')
+  })
+})
+
+describe('Continue at the end of the walkthrough', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduced-motion') }))
+    Element.prototype.scrollIntoView = vi.fn()
+  })
+  afterEach(() => {
+    cleanup()
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+  const toLast = (props: { signedIn?: boolean; onOpenLibrary?: () => void }) => {
+    render(<HomeScreen actions={actions} {...props} />)
+    fireEvent.click(screen.getByRole('button', { name: 'How it works' }))
+    // Reduced motion types instantly, so each key moves one step.
+    for (let i = 0; i < 2; i++) fireEvent.keyDown(window, { key: 'ArrowRight' })
+  }
+
+  it('is absent before the last step', () => {
+    render(<HomeScreen actions={actions} />)
+    fireEvent.click(screen.getByRole('button', { name: 'How it works' }))
+    expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull()
+  })
+
+  it('signed in: appears on the last step, takes focus, and opens the library', () => {
+    const onOpenLibrary = vi.fn()
+    toLast({ signedIn: true, onOpenLibrary })
+    const btn = screen.getByRole('button', { name: 'Continue' })
+    expect(document.activeElement).toBe(btn)
+    fireEvent.click(btn)
+    expect(onOpenLibrary).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('dialog', { name: 'How kSnap works' })).toBeNull()
+  })
+
+  it('signed out: closes the walkthrough and opens the sign-in card', () => {
+    toLast({})
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    expect(screen.queryByRole('dialog', { name: 'How kSnap works' })).toBeNull()
+    expect(screen.getByTestId('home-content').hasAttribute('inert')).toBe(true)
   })
 })
