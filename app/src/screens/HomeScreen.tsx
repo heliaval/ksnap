@@ -5,6 +5,7 @@ import MicroSlats from '@/components/MicroSlats'
 import Typewriter, { Marked } from '@/components/Typewriter'
 import SignInDialog, { type AuthActions } from '@/components/SignInDialog'
 import { Button } from '@/components/ui/button'
+import SpecularButton from '@/components/ui/specular-button'
 import WhereLabel from '@/components/WhereLabel'
 
 const steps = [
@@ -111,7 +112,8 @@ export default function HomeScreen({ actions, defaultOpen = false, signedIn = fa
             </p>
             <div className="mt-8 flex gap-3">
               <div className="hidden md:block">{getStarted('h-11 rounded-full px-6')}</div>
-              <Button ref={triggerRef} variant="outline" className="h-11 rounded-full px-6" onClick={() => go(0)}>How it works</Button>
+              {/* Edge light circles by itself on touch screens, where there is no cursor to follow. */}
+              <SpecularButton ref={triggerRef} autoAnimate={coarse} onClick={() => go(0)}>How it works</SpecularButton>
             </div>
           </div>
 

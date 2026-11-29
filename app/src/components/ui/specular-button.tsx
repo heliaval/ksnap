@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode, type Ref } from 'react';
 
 const SIZES: Record<SpecularButtonSize, string> = {
   sm: 'px-5 py-2.5 text-[0.875rem]',
@@ -18,6 +18,7 @@ export type SpecularButtonSize = 'sm' | 'md' | 'lg';
 
 export interface SpecularButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'type'> {
   children?: ReactNode;
+  ref?: Ref<HTMLButtonElement>;
   size?: SpecularButtonSize;
   radius?: number;
   tint?: string;
@@ -237,6 +238,7 @@ const SpecularButton = ({
   autoAnimate = false,
   disabled = false,
   onClick,
+  ref,
   className = '',
   type = 'button',
   style,
@@ -244,6 +246,7 @@ const SpecularButton = ({
 }: SpecularButtonProps) => {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  useImperativeHandle(ref, () => buttonRef.current as HTMLButtonElement);
   const wakeRef = useRef<(() => void) | null>(null);
   const [fallback, setFallback] = useState(false);
   const settings: Settings = {

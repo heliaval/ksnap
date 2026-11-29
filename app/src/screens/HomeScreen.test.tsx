@@ -36,9 +36,11 @@ describe('HomeScreen', () => {
 
   it('uses pill buttons on the home page and in the card', () => {
     render(<HomeScreen actions={actions} />)
-    for (const name of ['Get started', 'How it works', 'Sign in']) {
+    for (const name of ['Get started', 'Sign in']) {
       for (const b of screen.getAllByRole('button', { name })) expect(b.className).toContain('rounded-full')
     }
+    // The specular button draws its pill through a radius variable.
+    expect(screen.getByRole('button', { name: 'How it works' }).style.getPropertyValue('--sb-radius')).toBe('999px')
     fireEvent.click(screen.getAllByRole('button', { name: 'Sign in' })[0])
     expect(screen.getByRole('button', { name: 'Continue with Google' }).className).toContain('rounded-full')
   })

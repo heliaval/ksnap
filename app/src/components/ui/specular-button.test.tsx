@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { createRef } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import SpecularButton from './specular-button'
 
@@ -9,6 +10,12 @@ describe('SpecularButton', () => {
     render(<SpecularButton>Go</SpecularButton>)
     const button = screen.getByRole('button', { name: 'Go' })
     expect(button.getAttribute('type')).toBe('button')
+  })
+
+  it('exposes the button through ref', () => {
+    const ref = createRef<HTMLButtonElement>()
+    render(<SpecularButton ref={ref}>Go</SpecularButton>)
+    expect(ref.current).toBe(screen.getByRole('button', { name: 'Go' }))
   })
 
   it('forwards onClick and disabled', () => {
