@@ -116,7 +116,7 @@ export default function HomeScreen({ actions, defaultOpen = false }: { actions: 
               <li
                 key={s.name}
                 data-active={walking ? String(walk === i) : undefined}
-                className={`py-4 md:px-4 md:py-5 md:first:pl-0 md:last:pr-0 ${walking && walk !== i ? 'blur-[2px] opacity-50 motion-safe:transition-[filter,opacity]' : ''}`}
+                className={`py-4 md:px-4 md:py-5 md:first:pl-0 md:last:pr-0 motion-safe:transition-[filter,opacity] ${walking ? (walk === i ? 'rounded-md bg-background ring-1 ring-border px-3 md:first:pl-4 md:last:pr-4' : 'blur-[3px] opacity-60') : ''}`}
               >
                 <div className="flex items-center gap-3">
                   <span className="font-mono text-[0.8125rem] text-muted-foreground">{i + 1}</span>
@@ -126,10 +126,10 @@ export default function HomeScreen({ actions, defaultOpen = false }: { actions: 
                 <p className="mt-1 text-[0.9375rem] leading-relaxed text-muted-foreground">{s.text}</p>
                 {walk === i && (
                   <div>
-                    <div role="status" aria-live="polite" className="mt-3 text-[0.9375rem] leading-relaxed">
+                    <div role="status" aria-live="polite" className="mt-3 max-w-[60ch] rounded-md border border-border bg-card px-3 py-2.5 font-page text-base leading-relaxed text-foreground">
                       <Typewriter text={s.more} instant={reduced} onDone={() => setTyped(true)} />
                     </div>
-                    <div className="mt-3 flex gap-2">
+                    <div className="mt-3 flex items-center gap-2">
                       <Button variant="outline" size="sm" className="rounded-full pointer-coarse:min-h-11 pointer-coarse:min-w-11" disabled={i === 0} onClick={() => go(i - 1)}>Back</Button>
                       <Button ref={nextRef} size="sm" className="rounded-full pointer-coarse:min-h-11 pointer-coarse:min-w-11" onClick={() => (i === steps.length - 1 ? close() : go(i + 1))}>{i === steps.length - 1 ? 'Done' : 'Next'}</Button>
                       <Button variant="ghost" size="sm" aria-label="Close walkthrough" className="rounded-full pointer-coarse:min-h-11 pointer-coarse:min-w-11" onClick={close}>Close</Button>
@@ -145,7 +145,7 @@ export default function HomeScreen({ actions, defaultOpen = false }: { actions: 
           {getStarted('h-12 w-full rounded-full')}
         </div>
       </div>
-      {walking && <div aria-hidden="true" data-testid="walkthrough-overlay" onClick={close} className="fixed inset-0 z-40 bg-foreground/10 backdrop-blur-sm" />}
+      {walking && <div aria-hidden="true" data-testid="walkthrough-overlay" onClick={close} className="fixed inset-0 z-40 bg-background/40 backdrop-blur-xl motion-safe:transition-opacity motion-safe:duration-300 starting:opacity-0" />}
       <SignInDialog open={open} onOpenChange={setOpen} actions={actions} />
     </div>
   )
