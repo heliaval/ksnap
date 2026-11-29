@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import HomeScreen from './HomeScreen'
 
 vi.mock('@/components/MicroSlats', () => ({ default: () => null }))
@@ -76,17 +76,170 @@ describe('HomeScreen', () => {
     expect(main.querySelector('h1')!.closest('div')!.firstElementChild!.tagName).toBe('H1')
   })
 
+})
+
+const MORE = [
+  'Open kSnap on your phone and photograph a page. Homework, a receipt, a sticky note: anything on paper.',
+  'The photo goes to Gemini in the cloud, which reads handwriting, cursive and math and sends back the text.',
+  'Back on your laptop, Gemini Nano runs on your device. It names the document, files it, groups related pages and repairs broken math. Then you edit, print or save a PDF.',
+]
+const typeTime = (i: number) => MORE[i].length * 25
+
+describe('How it works walkthrough', () => {
+  let scroll: ReturnType<typeof vi.fn<() => void>>
+  const setup = (reduced = false) => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: reduced && q.includes('reduced-motion') }))
+    render(<HomeScreen actions={actions} />)
+    const trigger = screen.getByRole('button', { name: 'How it works' })
+    fireEvent.click(trigger)
+    return trigger
+  }
+  const advance = (ms: number) => act(() => void vi.advanceTimersByTime(ms))
+  const active = () => [...document.querySelectorAll('#steps li')].findIndex((l) => l.getAttribute('data-active') === 'true')
+  const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    scroll = vi.fn<() => void>()
+    Element.prototype.scrollIntoView = scroll
+  })
+  afterEach(() => {
+    cleanup()
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
   it.each([
     [true, 'auto'],
     [false, 'smooth'],
-  ])('How it works scrolls to the steps (reduced motion %s)', (reduced, behavior) => {
-    vi.stubGlobal('matchMedia', (q: string) => ({ matches: reduced && q.includes('reduced-motion') }))
-    const spy = vi.fn()
-    Element.prototype.scrollIntoView = spy
-    render(<HomeScreen actions={actions} />)
-    fireEvent.click(screen.getByRole('button', { name: 'How it works' }))
-    expect(spy).toHaveBeenCalledWith({ behavior })
-    expect(spy.mock.contexts[0]).toBe(document.getElementById('steps'))
-    vi.unstubAllGlobals()
+  ])('opens on step 1 and scrolls it into view (reduced motion %s)', (reduced, behavior) => {
+    setup(reduced)
+    const li = document.querySelectorAll('#steps li')[0]
+    expect(li.getAttribute('data-active')).toBe('true')
+    expect(scroll).toHaveBeenCalledWith({ block: 'center', behavior })
+    expect(scroll.mock.contexts[0]).toBe(li)
+  })
+
+  it('opens with step 1 typing', () => {
+    setup()
+    expect(screen.getByRole('status').textContent).toContain(MORE[0])
+    expect(screen.getByTestId('typewriter-typed').textContent).toBe('')
+    expect([...document.querySelectorAll('#steps li')].map((l) => l.getAttribute('data-active'))).toEqual(['true', 'false', 'false'])
+    expect(screen.getByTestId('walkthrough-overlay')).toBeTruthy()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Next' }))
+  })
+
+  it('auto-advances 1.5 s after typing', () => {
+    setup()
+    advance(typeTime(0))
+    advance(1499)
+    expect(active()).toBe(0)
+    advance(1)
+    expect(active()).toBe(1)
+  })
+
+  it('Next during the wait advances once', () => {
+    setup()
+    advance(typeTime(0))
+    click('Next')
+    advance(1500)
+    expect(active()).toBe(1)
+  })
+
+  it('Next mid-typing does not skip a step', () => {
+    setup()
+    advance(500)
+    click('Next')
+    expect(active()).toBe(1)
+    advance(typeTime(0))
+    expect(active()).toBe(1)
+  })
+
+  it('step 3 stops and Done closes', () => {
+    setup()
+    click('Next')
+    click('Next')
+    expect(active()).toBe(2)
+    advance(10000)
+    expect(active()).toBe(2)
+    expect(screen.queryByRole('button', { name: 'Next' })).toBeNull()
+    click('Done')
+    expect(screen.queryByTestId('walkthrough-overlay')).toBeNull()
+  })
+
+  it('Back, arrows and clamping', () => {
+    setup()
+    expect((screen.getByRole('button', { name: 'Back' }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    expect(active()).toBe(1)
+    fireEvent.keyDown(window, { key: 'ArrowLeft' })
+    expect(active()).toBe(0)
+    fireEvent.keyDown(window, { key: 'ArrowLeft' })
+    expect(active()).toBe(0)
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    expect(active()).toBe(2)
+    expect(screen.getByTestId('walkthrough-overlay')).toBeTruthy()
+    click('Back')
+    expect(active()).toBe(1)
+  })
+
+  it.each([
+    ['Escape', () => fireEvent.keyDown(window, { key: 'Escape' })],
+    ['Close', () => fireEvent.click(screen.getByRole('button', { name: 'Close walkthrough' }))],
+    ['overlay click', () => fireEvent.click(screen.getByTestId('walkthrough-overlay'))],
+    ['Done', () => {
+      fireEvent.keyDown(window, { key: 'ArrowRight' })
+      fireEvent.keyDown(window, { key: 'ArrowRight' })
+      fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    }],
+  ])('closes and restores with %s', (_n, close) => {
+    const trigger = setup()
+    close()
+    expect(screen.queryByTestId('walkthrough-overlay')).toBeNull()
+    expect(document.querySelectorAll('#steps [data-active]')).toHaveLength(0)
+    expect(document.activeElement).toBe(trigger)
+    expect(screen.getByTestId('home-content').hasAttribute('inert')).toBe(false)
+    expect(document.querySelector('header')!.hasAttribute('inert')).toBe(false)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Sign in' })[0])
+    expect(screen.getByRole('dialog', { name: 'Sign in to kSnap' })).toBeTruthy()
+  })
+
+  it('close stops timers', () => {
+    setup()
+    advance(500)
+    click('Close walkthrough')
+    advance(10000)
+    expect(screen.queryByTestId('walkthrough-overlay')).toBeNull()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('makes header, hero and bottom bar inert while walking, not the content wrapper', () => {
+    setup()
+    const parts = () => [document.querySelector('header')!, screen.getByTestId('home-hero'), screen.getByTestId('home-bottom-bar')]
+    for (const el of parts()) expect(el.hasAttribute('inert')).toBe(true)
+    expect(screen.getByTestId('home-content').hasAttribute('inert')).toBe(false)
+    click('Close walkthrough')
+    for (const el of parts()) expect(el.hasAttribute('inert')).toBe(false)
+  })
+
+  it('reduced motion shows the text at once and never auto-advances', () => {
+    setup(true)
+    expect(screen.getByTestId('typewriter-typed').textContent).toBe(MORE[0])
+    advance(10000)
+    expect(active()).toBe(0)
+    click('Next')
+    expect(active()).toBe(1)
+  })
+
+  it('keeps the overlay out of the page content and the content out of a stacking context', () => {
+    setup()
+    const steps = document.getElementById('steps')!
+    expect(steps.classList.contains('relative')).toBe(true)
+    expect(steps.classList.contains('z-50')).toBe(true)
+    const content = screen.getByTestId('home-content')
+    expect(content.contains(screen.getByTestId('walkthrough-overlay'))).toBe(false)
+    expect(content.className).not.toMatch(/relative|z-|transform|filter/)
   })
 })
