@@ -29,6 +29,11 @@ describe('HomeScreen', () => {
     expect(screen.queryByText(/Gemini reads the page in the cloud/)).toBeNull()
   })
 
+  it('keeps the step descriptions short', () => {
+    render(<HomeScreen actions={actions} />)
+    for (const t of ['Photograph a page with your phone.', 'Handwriting and math are read in the cloud.', 'On-device AI names the document and fixes lines.']) expect(screen.getByText(t)).toBeTruthy()
+  })
+
   it('uses pill buttons on the home page and in the card', () => {
     render(<HomeScreen actions={actions} />)
     for (const name of ['Get started', 'How it works', 'Sign in']) {
