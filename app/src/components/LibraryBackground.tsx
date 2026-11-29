@@ -1,19 +1,21 @@
 import FloatingLines from '@/components/ui/floating-lines'
+import { readBgProfile } from '@/lib/bgProfile'
 
 const LINES = ['#000000']
 
 /** Calm black strands behind the Library. Decoration only: no pointer input, still under reduced motion. */
 export default function LibraryBackground() {
   const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+  const { dpr, strands } = readBgProfile()
   return (
-    <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 print:hidden">
+    <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-lvh print:hidden">
       <FloatingLines
         lightMode
         linesGradient={LINES}
-        lineCount={5}
-        lineWidth={2}
+        lineCount={strands.lineCount}
+        lineWidth={strands.lineWidth}
         animationSpeed={0.25}
-        opacity={0.17}
+        opacity={strands.opacity}
         glow={0.4}
         depthOfField={0.1}
         edgeFade={0.3}
@@ -21,7 +23,7 @@ export default function LibraryBackground() {
         clickSwirl={false}
         parallax={false}
         intro={!still}
-        dpr={Math.min(window.devicePixelRatio || 1, 1.5)}
+        dpr={dpr}
       />
     </div>
   )
