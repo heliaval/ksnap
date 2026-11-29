@@ -6,6 +6,7 @@ import type { DeviceState } from '@/components/DeviceControl'
 import { Button } from '@/components/ui/button'
 import DocumentScreen from '@/screens/DocumentScreen'
 import { acceptGroup, addPage, applyFix, dismissGroup, getImage, listenDoc, listenPages, retryPage, runPending, setTitle, updateLine } from '@/data/docs'
+import { signOut, useUser } from '@/auth'
 import { repairLatex } from '@/ai/repair'
 import { deviceStatus, prepareDevice } from '@/ai/device'
 import { renderCheck } from '@/lib/latex'
@@ -19,6 +20,8 @@ const deviceStates = { unavailable: 'unavailable', downloadable: 'ready', downlo
 
 export default function Document({ uid, docId }: { uid: string; docId: string }) {
   const navigate = useNavigate()
+  const user = useUser()
+  const account = user ? { name: user.displayName, email: user.email, photoURL: user.photoURL, onSignOut: () => void signOut() } : undefined
   const [doc, setDoc] = useState<Doc | null | undefined>()
   const [pages, setPages] = useState<Page[]>([])
   const [photos, setPhotos] = useState<Record<string, string>>({})
@@ -132,7 +135,7 @@ export default function Document({ uid, docId }: { uid: string; docId: string })
   if (doc === null)
     return (
       <div className="min-h-screen">
-        <AppHeader />
+        <AppHeader account={account} />
         <main className="mx-auto max-w-6xl px-4 py-16 md:px-6">
           <h1 className="text-[1.5rem] font-semibold tracking-tight">This document is not here</h1>
           <p className="mt-2 text-muted-foreground">It may have moved to another document, or the link is wrong.</p>
@@ -145,6 +148,7 @@ export default function Document({ uid, docId }: { uid: string; docId: string })
   return (
     <DocumentScreen
       doc={doc}
+      account={account}
       pages={pages}
       photos={photos}
       device={device}

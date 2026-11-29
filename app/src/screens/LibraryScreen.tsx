@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { PlusIcon } from '@phosphor-icons/react'
 import AppHeader from '@/components/AppHeader'
+import type { Account } from '@/components/AccountMenu'
 import DebugStrip from '@/components/DebugStrip'
 import DocRow from '@/components/DocRow'
 import GroupSuggestion from '@/components/GroupSuggestion'
@@ -22,10 +23,10 @@ type Where = 'device' | 'cloud'
 type Suggestion = { into: string; pageNumber: number; source?: 'device' | 'cloud' }
 
 /** Wireframes pass fixtures; the live library passes `runSearch`, `suggestions` and `onGroup`. */
-export default function LibraryScreen({ docs, onNew, onSignOut, initialSearch = 'idle', suggestFor, runSearch, suggestions, onGroup, status, onAddFiles }: {
+export default function LibraryScreen({ docs, onNew, account, initialSearch = 'idle', suggestFor, runSearch, suggestions, onGroup, status, onAddFiles }: {
   docs: Doc[]
   onNew?: () => void
-  onSignOut?: () => void
+  account?: Account
   initialSearch?: SearchPhase
   suggestFor?: string
   runSearch?: (q: string) => Promise<{ hits: Hit[]; source: Where }>
@@ -92,12 +93,9 @@ export default function LibraryScreen({ docs, onNew, onSignOut, initialSearch = 
   }
   return (
     <div className="min-h-screen">
-      <AppHeader>
-        {docs.length > 0 && newButton('hidden md:inline-flex')}
-        {onSignOut && <Button variant="ghost" onClick={onSignOut}>Sign out</Button>}
-      </AppHeader>
+      <AppHeader account={account} />
       <DebugStrip />
-      <main className="mx-auto max-w-6xl px-4 pb-28 md:px-6 md:pb-0">
+      <main className="mx-auto max-w-6xl px-4 pb-10 md:px-6">
         {docs.length > 0 && (
           <div className="mx-auto w-full max-w-[640px] pt-16 pb-10 md:pt-24 md:pb-14">
             <PromptBar key={phase === 'idle' ? 'idle' : query} value={phase === 'idle' ? '' : query} busy={phase === 'searching'} status={status} onAddFiles={onAddFiles} onSearch={search} onClear={clear} />
@@ -141,11 +139,6 @@ export default function LibraryScreen({ docs, onNew, onSignOut, initialSearch = 
           </>
         )}
       </main>
-      {docs.length > 0 && (
-        <div data-print="hide" className="fixed inset-x-0 bottom-0 border-t border-border bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden print:hidden">
-          {newButton('h-12 w-full')}
-        </div>
-      )}
     </div>
   )
 }

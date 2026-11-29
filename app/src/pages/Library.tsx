@@ -8,7 +8,7 @@ import { acceptGroup, addPage, createDoc, dismissGroup, listenDocs, listenPages,
 import { keywordCandidates, searchDocs } from '@/ai/library'
 import { warmUp } from '@/ai/device'
 import { useModelStatus } from '@/ai/status'
-import { signOut } from '@/auth'
+import { signOut, useUser } from '@/auth'
 import type { Doc } from '@/lib/types'
 
 const isoDay = (d: Date) => d.toLocaleDateString('en-CA')
@@ -20,6 +20,7 @@ export function docSummary(d: Doc): string {
 
 export default function Library({ uid }: { uid: string }) {
   const navigate = useNavigate()
+  const user = useUser()
   const [docs, setDocs] = useState<Doc[]>([])
   const [suggestions, setSuggestions] = useState<Record<string, { into: string; pageNumber: number; source: 'device' | 'cloud' }>>({})
 
@@ -87,7 +88,7 @@ export default function Library({ uid }: { uid: string }) {
       suggestions={suggestions}
       status={status}
       onAddFiles={(f) => void addFiles(f)}
-      onSignOut={() => void signOut()}
+      account={user ? { name: user.displayName, email: user.email, photoURL: user.photoURL, onSignOut: () => void signOut() } : undefined}
       onNew={() => createDoc(uid).then((id) => navigate(`/docs/${id}`), fail)}
       onGroup={(id, accept) => (accept ? acceptGroup : dismissGroup)(uid, id)}
       runSearch={async (q) => {

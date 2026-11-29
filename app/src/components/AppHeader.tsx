@@ -2,8 +2,9 @@ import { Link } from 'react-router'
 import { CaretLeftIcon } from '@phosphor-icons/react'
 import mark from '@/assets/brand/ksnap-mark.svg'
 import wordmark from '@/assets/brand/ksnap-wordmark.svg'
+import AccountMenu, { type Account } from '@/components/AccountMenu'
 
-export default function AppHeader({ back, children }: { back?: { to: string; label: string }; children?: React.ReactNode }) {
+export default function AppHeader({ back, children, account }: { back?: { to: string; label: string }; children?: React.ReactNode; account?: Account }) {
   return (
     <header data-print="hide" className="border-b border-border print:hidden">
       <div className="mx-auto flex h-12 max-w-6xl items-center gap-3 px-4 md:px-6">
@@ -17,7 +18,7 @@ export default function AppHeader({ back, children }: { back?: { to: string; lab
             {back.label}
           </Link>
         )}
-        <div className="ml-auto flex items-center gap-2">{children}</div>
+        <div className="ml-auto flex items-center gap-2">{children}{account && <AccountMenu account={account} />}</div>
       </div>
     </header>
   )

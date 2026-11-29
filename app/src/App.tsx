@@ -1,6 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes, useParams, useSearchParams } from 'react-router'
 import { MODEL_NAME } from '@/ai/status'
-import { docs, newDoc } from '@/fixtures'
+import { docs, newDoc, stubAccount } from '@/fixtures'
 import { Toaster } from '@/components/ui/sonner'
 import SetupMessage from '@/components/SetupMessage'
 import { missingConfig } from '@/firebase'
@@ -19,7 +19,7 @@ function Library() {
   const search = q.get('search')
   const phase = search === 'searching' || search === 'results' || search === 'none' ? search : 'idle'
   const grouping = q.get('state') === 'grouping'
-  return <LibraryScreen key={q.toString()} docs={q.get('state') === 'empty' ? [] : grouping ? [newDoc, ...docs] : docs} initialSearch={phase} status={{ model: MODEL_NAME, where: q.get('where') === 'cloud' ? 'cloud' : 'device', detail: 'Model not downloaded', hardware: 'Sample GPU', online: true }} onAddFiles={() => {}} suggestFor={grouping ? newDoc.id : undefined} />
+  return <LibraryScreen key={q.toString()} docs={q.get('state') === 'empty' ? [] : grouping ? [newDoc, ...docs] : docs} account={stubAccount} initialSearch={phase} status={{ model: MODEL_NAME, where: q.get('where') === 'cloud' ? 'cloud' : 'device', detail: 'Model not downloaded', hardware: 'Sample GPU', online: true }} onAddFiles={() => {}} suggestFor={grouping ? newDoc.id : undefined} />
 }
 
 const wait = () => new Promise<void>((r) => setTimeout(r, 600))

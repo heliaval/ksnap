@@ -100,3 +100,6 @@ export const scenarios: Record<string, Scenario> = {
 }
 
 export const scenarioForDoc = (id: string) => (id === 'math' ? 'math' : id === 'receipt' ? 'receipt' : 'done')
+
+/** Wireframes show the account menu with no photo, so it renders the initials AB. */
+export const stubAccount = { name: 'Albert B', email: 'albert@example.com', photoURL: null, onSignOut: () => {} }

@@ -8,6 +8,7 @@ import { scenarios, suggestion } from '@/fixtures'
 import { renderCheck } from '@/lib/latex'
 import type { Page } from '@/lib/types'
 import DocumentScreen from '@/screens/DocumentScreen'
+import { stubAccount } from '@/fixtures'
 
 const HEIC = 'That file is a HEIC image. Choose a JPEG or PNG photo.'
 const reject = (reason: string) => toast.error('File not added', { description: reason })
@@ -46,6 +47,7 @@ export default function WireframeDocument({ scenario }: { scenario?: string }) {
     <>
       <DocumentScreen
         doc={sc.doc}
+        account={stubAccount}
         pages={pages}
         photos={sc.photos}
         device={device}

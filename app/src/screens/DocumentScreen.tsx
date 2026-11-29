@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { EyeIcon, PrinterIcon, XIcon } from '@phosphor-icons/react'
 import AddPage from '@/components/AddPage'
 import AppHeader from '@/components/AppHeader'
+import type { Account } from '@/components/AccountMenu'
 import DeviceControl, { type DeviceState } from '@/components/DeviceControl'
 import PageBlock, { Photo } from '@/components/PageBlock'
 import PrintView from '@/components/PrintView'
@@ -22,6 +23,7 @@ export interface DocumentScreenProps {
   arriveId?: string
   editingAt?: { page: number; line: number }
   defaultPreview?: boolean
+  account?: Account
   suggestion?: { into: string; pageNumber: number; source?: 'device' | 'cloud'; onAccept?: () => void; onKeep?: () => void; pending?: boolean }
   onTurnOn?: () => void
   onTitle?: (title: string, subject: string) => void
@@ -46,7 +48,7 @@ export default function DocumentScreen(p: DocumentScreenProps) {
   const enter = (e: React.KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Enter') e.currentTarget.blur() }
   return (
     <div className="min-h-screen pb-28 md:pb-24 print:min-h-0 print:pb-0">
-      <AppHeader back={{ to: '/docs', label: 'Library' }}>
+      <AppHeader back={{ to: '/docs', label: 'Library' }} account={p.account}>
         <Button variant="ghost" onClick={() => setPreview((v) => !v)} aria-pressed={preview} className="hidden md:inline-flex">
           {preview ? <XIcon data-icon="inline-start" /> : <EyeIcon data-icon="inline-start" />}
           {preview ? 'Close preview' : 'Preview print'}
