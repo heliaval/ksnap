@@ -7,6 +7,7 @@ import DeviceControl, { type DeviceState } from '@/components/DeviceControl'
 import PageBlock, { Photo } from '@/components/PageBlock'
 import PrintView from '@/components/PrintView'
 import GroupSuggestion from '@/components/GroupSuggestion'
+import TableView from '@/components/TableView'
 import TagList from '@/components/TagList'
 import TypeView from '@/components/TypeView'
 import WhereLabel from '@/components/WhereLabel'
@@ -15,6 +16,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioG
 import { Input } from '@/components/ui/input'
 import { cleanFields, DOC_TYPES, detectedType, effectiveType, TYPE_LABEL } from '@/lib/doctype'
 import type { Doc, DocType, Page } from '@/lib/types'
+import { useDocView } from '@/lib/docView'
 import { coversPage, parseQuad } from '@/lib/quad'
 import { useStraightened } from '@/lib/useStraightened'
 import { cn } from '@/lib/utils'
@@ -49,6 +51,16 @@ function Thumb({ page, src, masked }: { page: Page; src?: string; masked: boolea
 
 export default function DocumentScreen(p: DocumentScreenProps) {
   const [preview, setPreview] = useState(p.defaultPreview ?? false)
+  const { view, available, setView } = useDocView()
+  const goTo = useRef<string | null | undefined>(undefined) // set by a Table view item: page id, or null for the top
+  useEffect(() => {
+    if (view !== 'concise' || goTo.current === undefined) return
+    const id = goTo.current
+    goTo.current = undefined
+    if (id) document.getElementById(id)?.scrollIntoView?.()
+    else window.scrollTo?.({ top: 0 })
+  }, [view])
+  const openInConcise = (id?: string) => { goTo.current = id ?? null; setView('concise') }
   const { doc } = p
   const type = effectiveType(doc, p.pages)
   const [revealed, setRevealed] = useState(false) // gift card Show, this view only, never saved
@@ -67,6 +79,15 @@ export default function DocumentScreen(p: DocumentScreenProps) {
   return (
     <div className="min-h-screen pb-28 md:pb-24 print:min-h-0 print:pb-0">
       <AppHeader back={{ to: '/docs', label: 'Library' }} account={p.account}>
+        {available && (
+          <div role="group" aria-label="Document view" className="hidden gap-2 md:flex">
+            {(['table', 'concise'] as const).map((v) => (
+              <Button key={v} variant="outline" aria-pressed={view === v} onClick={() => setView(v)} className={cn(view === v && 'bg-accent')}>
+                {v === 'table' ? 'Table' : 'Concise'}
+              </Button>
+            ))}
+          </div>
+        )}
         <Button variant="ghost" onClick={() => setPreview((v) => !v)} aria-pressed={preview} className="hidden md:inline-flex">
           {preview ? <XIcon data-icon="inline-start" /> : <EyeIcon data-icon="inline-start" />}
           {preview ? 'Close preview' : 'Preview print'}
@@ -79,7 +100,17 @@ export default function DocumentScreen(p: DocumentScreenProps) {
 
       <PrintView type={type} doc={doc} pages={p.pages} photos={p.photos} className={cn('mx-auto', preview ? 'my-8 max-w-[44rem] border border-border bg-card px-6 py-10 md:px-16 md:py-14 print:m-0 print:max-w-none print:border-0 print:bg-transparent print:p-0 print:shadow-none' : 'hidden print:block')} />
 
-      <main data-print="hide" className={cn('mx-auto max-w-6xl px-4 md:px-6', preview ? 'hidden' : 'print:hidden')}>
+      {view === 'table' && !preview && (
+        <>
+          <div data-print="hide" className="mx-auto max-w-6xl px-4 pt-6 md:px-6 print:hidden">
+            {p.suggestion && <GroupSuggestion {...p.suggestion} className="mb-4" />}
+            <DeviceControl state={p.device} progress={p.deviceProgress} onTurnOn={p.onTurnOn} />
+          </div>
+          <TableView doc={doc} pages={p.pages} photos={p.photos} type={type} masked={masked} onOpen={openInConcise} />
+        </>
+      )}
+
+      {view !== 'table' && <main data-print="hide" className={cn('mx-auto max-w-6xl px-4 md:px-6', preview ? 'hidden' : 'print:hidden')}>
         <div className="pt-8 pb-6">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <Input value={title} onChange={(e) => { dirty.current = true; setTitle(e.target.value) }} onBlur={save} onKeyDown={enter} aria-label="Title" className="h-auto min-w-0 flex-1 basis-72 border-transparent bg-transparent px-1 py-0.5 font-page text-[1.375rem] font-bold tracking-tight hover:border-input md:text-[1.75rem]" />
@@ -139,7 +170,7 @@ export default function DocumentScreen(p: DocumentScreenProps) {
         <div className="hidden border-t border-border pt-6 md:block">
           <AddPage mode="file" onFile={p.onAddFile} onReject={p.onReject} />
         </div>
-      </main>
+      </main>}
       <div data-print="hide" className="fixed inset-x-0 bottom-0 flex gap-3 border-t border-border bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden print:hidden">
         <AddPage mode="camera" variant="default" onFile={p.onAddFile} onReject={p.onReject} className="h-12 flex-1" />
         <Button variant="outline" onClick={() => window.print()} className="h-12 flex-1">
