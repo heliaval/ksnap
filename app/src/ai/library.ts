@@ -1,6 +1,6 @@
 import { InferenceMode } from 'firebase/ai'
 import { getSetting } from '@/firebase'
-import { cleanFields, FIELD_KEYS } from '@/lib/doctype'
+import { cleanFields, FIELD_KEYS, maskDigits } from '@/lib/doctype'
 import type { Doc, DocType, Line } from '@/lib/types'
 import { FIELD_PROMPT, fill, GROUP_PROMPT, SEARCH_PROMPT } from './prompts'
 import { run, type Source } from './run'
@@ -25,7 +25,8 @@ export async function fileDoc(lines: Line[], docType: DocType = 'other'): Promis
   if (!title) throw new Error('Filing reply had no title')
   // Only the asked-for keys are read, so an unasked key in the reply never becomes a field.
   const fields = cleanFields(docType, Object.fromEntries(keys.map((k) => [k, labelled(k) ?? ''])))
-  return { title, subject, tags, fields, source }
+  // A card number or PIN never lands in the title, subject or tags.
+  return { title: maskDigits(title), subject: maskDigits(subject), tags: tags.map(maskDigits), fields, source }
 }
 
 /** One yes/no per candidate document. */

@@ -172,6 +172,24 @@ describe('maskDigits', () => {
   it('masks a 10-digit phone number too', () => {
     expect(maskDigits('Call 555 123 4567')).toBe('Call ••• ••• 4567')
   })
+  it('treats double spaces, non-breaking spaces and dots as separators', () => {
+    expect(maskDigits('6006  4912  3456  7890')).toBe('••••  ••••  ••••  7890')
+    expect(maskDigits('6006 4912 3456 7890')).toBe('•••• •••• •••• 7890')
+    expect(maskDigits('6006.4912.3456.7890')).toBe('••••.••••.••••.7890')
+  })
+  it('masks a 4-digit PIN written with spaces', () => {
+    expect(maskDigits('PIN 4 8 2 1')).toBe('PIN • • • •')
+    expect(maskDigits('PIN: 48 21 end')).toBe('PIN: •• •• end')
+  })
+  it('still leaves ISO dates and comma amounts alone, and stays fast on huge input', () => {
+    expect(maskDigits('Valid 2026-11-29')).toBe('Valid 2026-11-29')
+    expect(maskDigits('Total $1,234,567.00')).toBe('Total $1,234,567.00')
+    for (const big of ['1 '.repeat(100000), '1'.repeat(200000), 'pin ' + '1 '.repeat(100000)]) {
+      const t = performance.now()
+      maskDigits(big)
+      expect(performance.now() - t).toBeLessThan(200)
+    }
+  })
   it('does not join two numbers a word apart into one run', () => {
     expect(maskDigits('1234 5678 and 90')).toBe('•••• 5678 and 90')
   })

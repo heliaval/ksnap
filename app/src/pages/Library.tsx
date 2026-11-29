@@ -9,13 +9,14 @@ import { keywordCandidates, searchDocs } from '@/ai/library'
 import { warmUp } from '@/ai/device'
 import { useModelStatus } from '@/ai/status'
 import { signOut, useUser } from '@/auth'
+import { maskDigits } from '@/lib/doctype'
 import type { Doc } from '@/lib/types'
 
 const isoDay = (d: Date) => d.toLocaleDateString('en-CA')
 
 /** What the model sees per document: title, type, tags, date and the start of the saved page text (totals included). */
 export function docSummary(d: Doc): string {
-  return [d.title || 'Untitled', d.subject || 'unknown', d.tags.join(', ') || 'none', isoDay(d.updatedAt), (d.searchText ?? '').slice(0, 200)].join(' | ')
+  return [d.title || 'Untitled', d.subject || 'unknown', d.tags.join(', ') || 'none', isoDay(d.updatedAt), maskDigits(d.searchText ?? '').slice(0, 200)].join(' | ')
 }
 
 export default function Library({ uid }: { uid: string }) {

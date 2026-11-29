@@ -3,7 +3,7 @@ import { db } from '@/firebase'
 import { continuesDoc, type fileDoc as fileDocAi } from '@/ai/library'
 import type { readPage } from '@/ai/read'
 import type { repairLatex } from '@/ai/repair'
-import { effectiveType } from '@/lib/doctype'
+import { effectiveType, maskDigits } from '@/lib/doctype'
 import type { Doc, Line, Page } from '@/lib/types'
 
 export const MAX_LINES = 400 // firestore.rules limit on pages.lines
@@ -38,8 +38,8 @@ export function titlePatch(current: Doc, next: TitleNext, source: Source | 'user
   return { ...rest, ...(fields && !current.fieldsUserSet ? { fields } : {}), titleSource: source, ...(source === 'user' ? { titleUserSet: true } : {}) }
 }
 
-/** First 600 characters of every line, so search can see totals and other page text. */
-export const searchTextOf = (pages: Page[]): string => pages.flatMap((p) => p.lines.map((l) => l.text)).join(' ').slice(0, 600)
+/** First 600 characters of every line, so search can see totals and other page text. Card numbers and PINs are masked before they are stored. */
+export const searchTextOf = (pages: Page[]): string => maskDigits(pages.flatMap((p) => p.lines.map((l) => l.text)).join(' ')).slice(0, 600)
 
 /** What the viewing device still has to do: file a finished, untitled document; check a lone page for a group. */
 export function pendingWork(doc: Doc, pages: Page[]): { file: boolean; group: boolean } {

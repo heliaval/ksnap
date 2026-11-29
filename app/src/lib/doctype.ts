@@ -63,7 +63,8 @@ export const FIELD_KEYS: Record<DocType, string[]> = {
 }
 
 const MAX_FIELDS = 8 // firestore.rules limit on docs.fields
-const LONG_NUMBER = /\d(?:[ -]?\d){7,}/ // 8 or more digits, spaces or dashes between them
+// 8 or more digits with up to two spaces, NBSPs, dots or dashes between them. Bounded and unambiguous, so no ReDoS.
+const LONG_NUMBER = /\d(?:[ \u00a0.-]{0,2}\d){7,}/
 const PIN = /\bpin\b\W*\d/i
 
 /** Model or user text to storable fields. Strings only, trimmed to 120, "unknown" and empty dropped, at most 8 keys. A gift card never keeps a card number or PIN. Never throws. */
@@ -102,14 +103,14 @@ export const receiptItemCount = (lines: Line[]): number => lines.filter((l) => P
 /** The receipt's item count as read-only text, like "3 items". */
 export const itemsText = (pages: Page[]): string => { const n = receiptItemCount(pages.flatMap((p) => p.lines)); return `${n} ${n === 1 ? 'item' : 'items'}` }
 
-const RUN = /\d(?:[ -]?\d){7,}/g // same shape as LONG_NUMBER
-const PIN_DIGITS = /(\bpin\b:?\s*)\d+/gi
+const RUN = new RegExp(LONG_NUMBER.source, 'g')
+const PIN_DIGITS = /(\bpin\b:?\s*)\d(?: ?\d)*/gi // also digits spaced one by one, like 4 8 2 1
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 
 /** Hides card numbers and PINs: a run of 8 or more digits keeps only its last 4, digits after "PIN" all go. Phone numbers of 8 or more digits are masked too. Pure. */
 export function maskDigits(text: string): string {
   return text
-    .replace(PIN_DIGITS, (m, head: string) => head + '•'.repeat(m.length - head.length))
+    .replace(PIN_DIGITS, (m, head: string) => head + m.slice(head.length).replace(/\d/g, '•'))
     .replace(RUN, (m) => {
       if (ISO_DATE.test(m)) return m
       let hide = m.replace(/\D/g, '').length - 4

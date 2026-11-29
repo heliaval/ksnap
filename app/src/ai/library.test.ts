@@ -15,6 +15,12 @@ describe('fileDoc', () => {
     reply('Title: Intermolecular forces\nType: Chemistry worksheet\nTags: Chemistry, Forces, #bonds')
     expect(await fileDoc([line('x')])).toEqual({ title: 'Intermolecular forces', subject: 'Chemistry worksheet', tags: ['chemistry', 'forces', 'bonds'], fields: {}, source: 'device' })
   })
+  it('masks a card number in the title, subject and tags', async () => {
+    reply('Title: Card 6006 4912 3456 7890\nType: Gift 6006491234567890\nTags: gift, 6006-4912-3456-7890')
+    const r = await fileDoc([line('x')])
+    expect(JSON.stringify(r)).not.toMatch(/6006|4912|3456/)
+    expect(r.title).toContain('7890')
+  })
   it('tolerates unlabelled replies', async () => {
     reply('Molecular shape / Concept notes / forces, shape')
     expect(await fileDoc([line('x')])).toMatchObject({ title: 'Molecular shape', subject: 'Concept notes', tags: ['forces', 'shape'] })

@@ -44,6 +44,8 @@ export default function DocumentScreen(p: DocumentScreenProps) {
   const { doc } = p
   const type = effectiveType(doc, p.pages)
   const [revealed, setRevealed] = useState(false) // gift card Show, this view only, never saved
+  const [seen, setSeen] = useState(`${doc.id}|${type}`)
+  if (seen !== `${doc.id}|${type}`) { setSeen(`${doc.id}|${type}`); setRevealed(false) } // another document or type starts hidden
   const masked = type === 'gift_card' && !revealed
   const [title, setTitle] = useState(doc.title)
   const [subject, setSubject] = useState(doc.subject)

@@ -3,7 +3,7 @@ import { EyeIcon, EyeSlashIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cropRect, cropToDataUrl, frameAspect } from '@/lib/crop'
-import { FIELD_KEYS, maskDigits, itemsText, questionsAnswered } from '@/lib/doctype'
+import { cleanFields, FIELD_KEYS, maskDigits, itemsText, questionsAnswered } from '@/lib/doctype'
 import { groupByLabel, stickyPages } from '@/lib/lines'
 import type { Box, Doc, DocType, Page } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -31,14 +31,17 @@ export function StickyNote({ page }: { page: Page }) {
 const MONO_FIELDS = new Set(['Total', 'Balance', 'Date', 'Time', 'Seat'])
 
 /** One editable value per key, label over value. Typed text is never replaced by a live update; blur or Enter saves the whole map. */
-export function FieldList({ keys, fields, onSave, masked, className }: { keys: string[]; fields?: Record<string, string>; onSave?: (next: Record<string, string>) => void; masked?: boolean; className?: string }) {
+export function FieldList({ keys, fields, onSave, masked, clean, className }: { keys: string[]; fields?: Record<string, string>; onSave?: (next: Record<string, string>) => void; masked?: boolean; clean?: (f: Record<string, string>) => Record<string, string>; className?: string }) {
   const id = useId()
   const [vals, setVals] = useState<Record<string, string>>(fields ?? {})
   const dirty = useRef(false)
   useEffect(() => { if (!dirty.current) setVals(fields ?? {}) }, [fields])
   const save = () => {
+    if (!dirty.current) return // nothing typed: leave the stored fields alone
     dirty.current = false
-    const next = Object.fromEntries(keys.map((k) => [k, (vals[k] ?? '').trim()]).filter(([, v]) => v))
+    const typed = Object.fromEntries(keys.map((k) => [k, (vals[k] ?? '').trim()]).filter(([, v]) => v))
+    const next = clean ? clean(typed) : typed
+    setVals((v) => ({ ...v, ...Object.fromEntries(keys.map((k) => [k, next[k] ?? ''])) })) // show what is kept, not what was typed
     if (keys.some((k) => (next[k] ?? '') !== (fields?.[k] ?? ''))) onSave?.(next)
   }
   return (
@@ -134,7 +137,7 @@ export function ScanCard({ type, pages, photos, doc, revealed, onReveal, onField
         )}
       </div>
       <div className={receipt ? 'md:col-span-8' : 'md:col-span-5'}>
-        <FieldList keys={FIELD_KEYS[type]} fields={doc.fields} onSave={onFields} masked={hidden} className="space-y-3" />
+        <FieldList keys={FIELD_KEYS[type]} fields={doc.fields} onSave={onFields} masked={hidden} clean={(f) => cleanFields(type, f)} className="space-y-3" />
         {receipt && (
           <div className="mt-3">
             <div className="text-[0.8125rem] text-muted-foreground">Items</div>

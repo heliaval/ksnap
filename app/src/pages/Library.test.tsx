@@ -34,6 +34,11 @@ beforeEach(() => { state.docs = []; state.pages = {}; state.unsub = vi.fn(); vi.
 afterEach(cleanup)
 
 describe('docSummary', () => {
+  it('masks a card number and PIN already stored in searchText', () => {
+    const s = docSummary({ ...mk('a', 'Card'), searchText: 'Card 6006 4912 3456 7890 PIN 4821' })
+    expect(s).not.toContain('6006')
+    expect(s).not.toContain('4821')
+  })
   it('carries the receipt total from the saved search text', () => {
     const s = docSummary({ ...mk('a', 'Greenway Market receipt'), searchText: 'Greenway Market Total $47.30 Thank you' })
     expect(s).toContain('Greenway Market receipt | Receipt | food | 2026-11-22 | Greenway Market Total $47.30')

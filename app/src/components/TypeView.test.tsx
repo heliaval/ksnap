@@ -335,6 +335,33 @@ describe('DocumentScreen gift card privacy', () => {
   })
 })
 
+const gcPages0 = () => [{ ...pg('p1', 0, [ln('', 'printed', 'x')], 'gift_card'), box: null }]
+describe('DocumentScreen reveal reset', () => {
+  const gcPages = [{ ...pg('p1', 0, [ln('', 'printed', 'Card 6006 4912 3456 7890')], 'gift_card'), box: null }]
+  const view = (t: Doc['docTypeUser']) => <MemoryRouter><DocumentScreen doc={{ ...scanDoc(), docTypeUser: t }} pages={gcPages} photos={photos} device="unavailable" /></MemoryRouter>
+  it('hides again after the type changes away and back', () => {
+    const { container, rerender } = render(view('gift_card'))
+    const m = () => within(container.querySelector('main')!)
+    fireEvent.click(m().getByRole('button', { name: 'Show gift card details' }))
+    expect(m().getByText('Card 6006 4912 3456 7890')).toBeTruthy()
+    rerender(view('receipt'))
+    rerender(view('gift_card'))
+    expect(m().getByRole('button', { name: 'Show gift card details' })).toBeTruthy()
+    expect(m().getByText('Card •••• •••• •••• 7890')).toBeTruthy()
+  })
+})
+
+describe('FieldList resync', () => {
+  it('shows the cleaned value after a save drops a card number', () => {
+    const onFields = vi.fn()
+    render(<TypeView type="gift_card" doc={scanDoc({ Store: 'Greenway' })} pages={gcPages0()} photos={photos} onFields={onFields} revealed onReveal={() => {}} />)
+    const store = screen.getByLabelText('Store') as HTMLInputElement
+    fireEvent.change(store, { target: { value: '6006 4912 3456 7890' } })
+    fireEvent.blur(store)
+    expect((screen.getByLabelText('Store') as HTMLInputElement).value).toBe('')
+  })
+})
+
 describe('PrintView gift card privacy', () => {
   it('masks lines and blurs the image for a gift card, and does neither for a pass', () => {
     const lines = [ln('', 'printed', 'Card 6006 4912 3456 7890'), ln('', 'printed', 'PIN 4821')]

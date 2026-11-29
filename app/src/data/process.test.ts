@@ -143,6 +143,12 @@ describe('acceptPlan', () => {
 })
 
 describe('searchTextOf', () => {
+  it('never keeps a card number or PIN', () => {
+    const t = searchTextOf([{ lines: [line('Card 6006 4912 3456 7890'), line('PIN 4821')] } as Page])
+    expect(t).not.toContain('6006')
+    expect(t).not.toContain('4821')
+    expect(t).toContain('7890')
+  })
   it('joins every line text with spaces and caps at 600 characters', () => {
     const p = { ...page('done'), lines: [line('Total'), line('$42.10')] }
     expect(searchTextOf([p])).toBe('Total $42.10')
