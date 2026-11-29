@@ -82,10 +82,20 @@ describe('HomeScreen', () => {
 
 const MORE = [
   'kSnap is a Firebase hybrid AI project for #BuildHybridAI. Photograph a page and Firebase AI Logic sends it to Gemini in the cloud.',
-  'Gemini reads the page exactly as written, handwriting and math included. The photo never goes to the model on your device.',
+  'Gemini parses the page in the cloud: it transcribes every line as written, turns math into LaTeX, labels each line, and finds the outline of the paper.',
   'Back on your laptop, Gemini Nano titles and files it on this device, with cloud fallback. The document is saved in Firestore, ready to print.',
 ]
 const typeTime = (i: number) => MORE[i].length * 25
+
+describe('How it works when signed in', () => {
+  it('opens the tutorial instead of the walkthrough', () => {
+    const onTutorial = vi.fn()
+    render(<HomeScreen actions={actions} signedIn onTutorial={onTutorial} />)
+    fireEvent.click(screen.getByRole('button', { name: 'How it works' }))
+    expect(onTutorial).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
 
 describe('How it works walkthrough', () => {
   let scroll: ReturnType<typeof vi.fn<() => void>>

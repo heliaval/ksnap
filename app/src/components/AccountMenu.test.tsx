@@ -71,6 +71,12 @@ describe('AccountMenu', () => {
     expect(screen.getByText('albert@example.com')).toBeTruthy()
     expect(screen.getByRole('menuitem', { name: 'Home' })).toBeTruthy()
   })
+  it('links to the tutorial', async () => {
+    show(account())
+    fireEvent.click(screen.getByRole('button', { name: 'Account menu' }))
+    const item = await screen.findByRole('menuitem', { name: 'Tutorial' })
+    expect(item.getAttribute('href')).toBe('/tutorial')
+  })
   it('signs out once', async () => {
     const a = account()
     show(a)

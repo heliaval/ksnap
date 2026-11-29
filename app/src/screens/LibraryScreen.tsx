@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { Link } from 'react-router'
 import { PlusIcon } from '@phosphor-icons/react'
 import AppHeader from '@/components/AppHeader'
 import type { Account } from '@/components/AccountMenu'
@@ -175,6 +176,7 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
                 <PlusIcon data-icon="inline-start" />
                 Add your first document
               </Button>
+              <Link to="/tutorial" className="mt-4 block text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">Take the tour</Link>
             </div>
           </>
         )}

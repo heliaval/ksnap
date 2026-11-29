@@ -10,13 +10,13 @@ import WhereLabel from '@/components/WhereLabel'
 
 const steps = [
   { name: 'Snap', text: 'Photograph a page with your phone.', more: 'kSnap is a {firebase}Firebase hybrid AI project for #BuildHybridAI. Photograph a page and Firebase AI Logic sends it to {gemini}Gemini in the cloud.' },
-  { name: 'Read', text: 'Handwriting and math are read in the cloud.', more: 'Gemini reads the page exactly as written, handwriting and math included. The photo never goes to the model on your device.', where: 'cloud' as const, label: 'In cloud' },
+  { name: 'Read', text: 'Handwriting and math are read in the cloud.', more: '{gemini}Gemini parses the page in the cloud: it transcribes every line as written, turns math into LaTeX, labels each line, and finds the outline of the paper.', where: 'cloud' as const, label: 'In cloud' },
   { name: 'Finish', text: 'On-device AI names the document and fixes lines.', more: 'Back on your laptop, {gemini}Gemini Nano titles and files it on this device, with cloud fallback. The document is saved in {firebase}Firestore, ready to print.', where: 'device' as const, label: 'On device' },
 ]
 
 const matches = (q: string) => !!window.matchMedia?.(q)?.matches
 
-export default function HomeScreen({ actions, defaultOpen = false, signedIn = false, onOpenLibrary }: { actions: AuthActions; defaultOpen?: boolean; signedIn?: boolean; onOpenLibrary?: () => void }) {
+export default function HomeScreen({ actions, defaultOpen = false, signedIn = false, onOpenLibrary, onTutorial }: { actions: AuthActions; defaultOpen?: boolean; signedIn?: boolean; onOpenLibrary?: () => void; onTutorial?: () => void }) {
   const [open, setOpen] = useState(defaultOpen)
   // Coarse pointers and reduced motion get static slats.
   const still = matches('(pointer: coarse)') || matches('(prefers-reduced-motion: reduce)')
@@ -113,7 +113,7 @@ export default function HomeScreen({ actions, defaultOpen = false, signedIn = fa
             <div className="mt-8 flex gap-3">
               <div className="hidden md:block">{getStarted('h-11 rounded-full px-6')}</div>
               {/* Edge light circles by itself on touch screens, where there is no cursor to follow. */}
-              <SpecularButton ref={triggerRef} autoAnimate={coarse} onClick={() => go(0)}>How it works</SpecularButton>
+              <SpecularButton ref={triggerRef} autoAnimate={coarse} onClick={signedIn && onTutorial ? onTutorial : () => go(0)}>How it works</SpecularButton>
             </div>
           </div>
 
