@@ -1,8 +1,24 @@
 import type { Doc, DocType, Page } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { questionsAnswered } from '@/lib/doctype'
 import { LineBody } from './LineView'
 import { StickyNote } from './TypeView'
 import { stickyPages } from '@/lib/lines'
+
+function HomeworkPrintStrip({ doc, pages }: { doc: Doc; pages: Page[] }) {
+  const { answered, total } = questionsAnswered(pages)
+  const cells = [['Subject', doc.fields?.Subject], ['Assignment', doc.fields?.Assignment], ['Questions answered', total ? `${answered} of ${total}` : undefined]]
+  return (
+    <dl aria-label="Homework header" className="mt-4 grid grid-cols-3 gap-x-6 border-y border-border py-3">
+      {cells.map(([k, v]) => (
+        <div key={k}>
+          <dt className="text-[0.8125rem] text-muted-foreground">{k}</dt>
+          <dd className={cn('text-[0.9375rem]', k === 'Questions answered' && 'font-mono tabular-nums')}>{v ?? ''}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
 
 /** Print layout: title, subject, date, lines grouped by label. No photos, no where-it-ran labels. */
 export default function PrintView({ type, doc, pages, className }: { type: DocType; doc: Doc; pages: Page[]; className?: string }) {
@@ -19,6 +35,7 @@ export default function PrintView({ type, doc, pages, className }: { type: DocTy
       <p className="mt-1 text-[0.8125rem] text-muted-foreground">
         {doc.subject}, {doc.updatedAt.toLocaleDateString('en', { year: 'numeric', month: 'long', day: 'numeric' })}
       </p>
+      {type === 'homework' && <HomeworkPrintStrip doc={doc} pages={pages} />}
       {type === 'sticky_note' ? (
         <div className="mt-8 flex flex-wrap gap-4">{stickyPages(pages).map((p) => <StickyNote key={p.id} page={p} />)}</div>
       ) : <div className="mt-8 space-y-4">

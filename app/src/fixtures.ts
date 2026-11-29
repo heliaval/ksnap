@@ -60,6 +60,18 @@ export const stickyLines2: Line[] = [
   { label: '', kind: 'handwritten', text: 'Back by six. Soup is in the fridge.', render: 'ok', fix: null, edited: false },
 ]
 
+export const homeworkLines: Line[] = [
+  pr('', 'Discrete mathematics, set 2. Write the truth table for each statement.'),
+  pr('1', 'P implies Q, when P is false'), hw('1', 'always true'),
+  pr('2', 'Q or not Q'), hw('2', 'a tautology'),
+  pr('3', 'P and not P'), hw('3', 'always false'),
+  pr('4', 'not (P and Q)'), hw('4', 'same as not P or not Q'),
+  pr('5', 'P implies (Q and P)'), hw('5', '$P \\Rightarrow (Q \\land P)$'),
+  pr('6', 'P if and only if Q'), hw('6', 'true when both match'),
+  pr('7', 'Show that not (P or Q) equals not P and not Q'),
+  pr('8', 'Give a counterexample to: if P then Q, so if Q then P'),
+]
+
 const page = (id: string, index: number, lines: Line[], extra: Partial<Page> = {}): Page =>
   ({ id, index, status: 'done', error: null, lines, model: 'cloud', readMs: 4200, groupSuggestion: null, ...extra })
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3600_000)
@@ -107,7 +119,12 @@ export const scenarios: Record<string, Scenario> = {
   },
   math: { doc: math, pages: [page('p1', 0, mathLines)], photos: { p1: '/fixtures/IMG_9212.jpg' }, editing: { page: 0, line: 6 } },
   group: { doc: newDoc, pages: [page('p1', 0, chemLines.slice(4, 9))], photos: { p1: '/fixtures/chem.jpg' } },
-  receipt: { doc: receipt, pages: [page('p1', 0, receiptLines, { model: 'cloud' })], photos: {} },
+  receipt: { doc: { ...receipt, fields: { Store: 'Greenway Market', Date: 'Nov 22', Total: '$36.01' } }, pages: [page('p1', 0, receiptLines, { model: 'cloud', docType: 'receipt' })], photos: {} },
+  homework: {
+    doc: { id: 'homework', title: 'Truth tables, set 2', subject: 'Homework', titleUserSet: false, titleSource: 'device', pageCount: 1, tags: ['homework', 'logic', 'truth tables'], fields: { Subject: 'Discrete mathematics', Assignment: 'Set 2, truth tables' }, updatedAt: hoursAgo(3) },
+    pages: [page('p1', 0, homeworkLines, { docType: 'homework' })],
+    photos: { p1: '/fixtures/IMG_9212.jpg' },
+  },
   sticky: {
     doc: { id: 'sticky', title: 'Reminders for the week', subject: 'Sticky note', titleUserSet: false, titleSource: 'device', pageCount: 2, tags: ['reminders', 'errands', 'home'], docTypeUser: 'sticky_note', updatedAt: hoursAgo(5) },
     pages: [page('p1', 0, stickyLines), page('p2', 1, stickyLines2)],

@@ -3,7 +3,7 @@ const fs = vi.hoisted(() => ({ updateDoc: vi.fn(async () => {}) }))
 vi.mock('firebase/firestore', async (orig) => ({ ...(await orig<object>()), updateDoc: fs.updateDoc, doc: vi.fn(() => 'ref'), serverTimestamp: () => 'ts' }))
 vi.mock('@/firebase', () => ({ db: {} }))
 import type { Line } from '@/lib/types'
-import { lineEditPatch, setDocType } from './docs'
+import { lineEditPatch, setDocType, setFields } from './docs'
 
 const line = (text: string): Line => ({ label: 'Q1', kind: 'printed', text, render: 'ok', fix: null, edited: false })
 
@@ -38,5 +38,16 @@ describe('setDocType', () => {
     expect(fs.updateDoc).toHaveBeenLastCalledWith('ref', { docTypeUser: 'receipt', updatedAt: 'ts' })
     await setDocType('u', 'd', null)
     expect(fs.updateDoc).toHaveBeenLastCalledWith('ref', { docTypeUser: null, updatedAt: 'ts' })
+  })
+})
+
+describe('setFields', () => {
+  it('writes the cleaned map and marks it user set', async () => {
+    await setFields('u', 'd', { Store: ' Target ', Balance: '', Seat: 'unknown' })
+    expect(fs.updateDoc).toHaveBeenLastCalledWith('ref', { fields: { Store: 'Target' }, fieldsUserSet: true, updatedAt: 'ts' })
+  })
+  it('an empty map still marks it user set, so filing does not refill it', async () => {
+    await setFields('u', 'd', {})
+    expect(fs.updateDoc).toHaveBeenLastCalledWith('ref', { fields: {}, fieldsUserSet: true, updatedAt: 'ts' })
   })
 })

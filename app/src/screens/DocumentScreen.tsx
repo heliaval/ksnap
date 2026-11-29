@@ -13,7 +13,7 @@ import WhereLabel from '@/components/WhereLabel'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
-import { DOC_TYPES, detectedType, effectiveType, TYPE_LABEL } from '@/lib/doctype'
+import { cleanFields, DOC_TYPES, detectedType, effectiveType, TYPE_LABEL } from '@/lib/doctype'
 import type { Doc, DocType, Page } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -31,6 +31,7 @@ export interface DocumentScreenProps {
   onTurnOn?: () => void
   onTitle?: (title: string, subject: string) => void
   onShowAs?: (t: DocType | null) => void
+  onFields?: (fields: Record<string, string>) => void
   onAddFile?: (f: File) => void
   onReject?: (reason: string) => void
   onRetry?: (pageId: string) => void
@@ -92,7 +93,7 @@ export default function DocumentScreen(p: DocumentScreenProps) {
           {type !== 'sticky_note' && <TagList tags={doc.tags} className="mt-2 px-1" />}
         </div>
 
-        <TypeView type={type} doc={doc} pages={p.pages} />
+        <TypeView type={type} doc={doc} pages={p.pages} onFields={(f) => p.onFields?.(cleanFields(type, f))} />
 
         {p.suggestion && <GroupSuggestion {...p.suggestion} className="mb-4" />}
 

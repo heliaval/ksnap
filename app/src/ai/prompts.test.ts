@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DOC_TYPES } from '@/lib/doctype'
-import { GROUP_PROMPT, READ_PROMPT, READ_SCHEMA, REPAIR_PROMPT, SEARCH_PROMPT, TITLE_PROMPT } from './prompts'
+import { FIELD_PROMPT, GROUP_PROMPT, READ_PROMPT, READ_SCHEMA, REPAIR_PROMPT, SEARCH_PROMPT, TITLE_PROMPT } from './prompts'
 
 describe('prompts', () => {
   it('READ_PROMPT asks for a verbatim read of any document', () => {
@@ -40,5 +40,8 @@ describe('prompts', () => {
   it('group and search prompts carry their placeholders', () => {
     for (const w of ['{title}', '{tail}', '{head}']) expect(GROUP_PROMPT).toContain(w)
     for (const w of ['{today}', '{query}', '{docs}']) expect(SEARCH_PROMPT).toContain(w)
+  })
+  it('FIELD_PROMPT has the keys placeholder, the unknown rule and never asks for a card number or PIN', () => {
+    expect(FIELD_PROMPT).toBe('Then one line for each of these, with "unknown" when the text does not say: {keys}. Never include a card number or PIN.')
   })
 })

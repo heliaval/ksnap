@@ -1,4 +1,4 @@
-import type { Box, Doc, DocType, Page } from './types'
+import type { Box, Doc, DocType, Line, Page } from './types'
 
 export const DOC_TYPES: readonly DocType[] = ['sticky_note', 'receipt', 'homework', 'gift_card', 'ticket_or_pass', 'other']
 
@@ -51,3 +51,50 @@ export function detectedType(pages: Page[], subject: string): DocType {
 
 /** The user's "Show as" choice wins; it is never overwritten by a page read. */
 export const effectiveType = (doc: Doc, pages: Page[]): DocType => doc.docTypeUser ?? detectedType(pages, doc.subject)
+
+/** The fields filing asks for, per type. The keys are the labels. */
+export const FIELD_KEYS: Record<DocType, string[]> = {
+  homework: ['Subject', 'Assignment'],
+  gift_card: ['Store', 'Balance', 'Expiry'],
+  ticket_or_pass: ['Event', 'Date', 'Time', 'Seat'],
+  receipt: ['Store', 'Date', 'Total'],
+  sticky_note: [],
+  other: [],
+}
+
+const MAX_FIELDS = 8 // firestore.rules limit on docs.fields
+const LONG_NUMBER = /\d(?:[ -]?\d){7,}/ // 8 or more digits, spaces or dashes between them
+const PIN = /\bpin\b\W*\d/i
+
+/** Model or user text to storable fields. Strings only, trimmed to 120, "unknown" and empty dropped, at most 8 keys. A gift card never keeps a card number or PIN. Never throws. */
+export function cleanFields(type: DocType, raw: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {}
+  if (!raw || typeof raw !== 'object') return out
+  for (const [k, v] of Object.entries(raw)) {
+    if (Object.keys(out).length >= MAX_FIELDS) break
+    if (typeof v !== 'string') continue
+    const value = v.replace(/\s+/g, ' ').trim().slice(0, 120)
+    if (!value || /^unknown\W*$/i.test(value)) continue
+    if (type === 'gift_card' && (LONG_NUMBER.test(value) || PIN.test(value))) continue
+    out[k] = value
+  }
+  return out
+}
+
+/** Homework: distinct non-empty labels, and those with at least one non-blank handwritten line. Computed, never from the model. */
+export function questionsAnswered(pages: Page[]): { answered: number; total: number } {
+  const labels = new Set<string>()
+  const answered = new Set<string>()
+  for (const l of pages.flatMap((p) => p.lines)) {
+    if (!l.label) continue
+    labels.add(l.label)
+    if (l.kind === 'handwritten' && l.text.trim()) answered.add(l.label)
+  }
+  return { answered: answered.size, total: labels.size }
+}
+
+const PRICE_ROW = /^.* \| .*\d+[.,]\d{2}\s*$/
+const SUMMARY_ROW = /^\s*(sub\s*-?\s*total|total|tax|vat|tip|change|balance|cash|amount)\b/i
+
+/** Receipt: table rows that end in a price, not counting the totals rows. Computed, never from the model. */
+export const receiptItemCount = (lines: Line[]): number => lines.filter((l) => PRICE_ROW.test(l.text) && !SUMMARY_ROW.test(l.text)).length

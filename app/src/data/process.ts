@@ -3,12 +3,13 @@ import { db } from '@/firebase'
 import { continuesDoc, type fileDoc as fileDocAi } from '@/ai/library'
 import type { readPage } from '@/ai/read'
 import type { repairLatex } from '@/ai/repair'
+import { effectiveType } from '@/lib/doctype'
 import type { Doc, Line, Page } from '@/lib/types'
 
 export const MAX_LINES = 400 // firestore.rules limit on pages.lines
 
 type Source = 'device' | 'cloud'
-type TitleNext = { title: string; subject: string; tags?: string[]; searchText?: string }
+type TitleNext = { title: string; subject: string; tags?: string[]; searchText?: string; fields?: Record<string, string> }
 
 export async function processPage(
   deps: { read: typeof readPage; repair: typeof repairLatex; savePage: (patch: Partial<Page>) => Promise<void> },
@@ -30,10 +31,11 @@ export async function processPage(
   }
 }
 
-/** Null when the user already set the title and the change is automatic. */
+/** Null when the user already set the title and the change is automatic. Fields are left out once the user edited them. */
 export function titlePatch(current: Doc, next: TitleNext, source: Source | 'user') {
   if (current.titleUserSet && source !== 'user') return null
-  return { ...next, titleSource: source, ...(source === 'user' ? { titleUserSet: true } : {}) }
+  const { fields, ...rest } = next
+  return { ...rest, ...(fields && !current.fieldsUserSet ? { fields } : {}), titleSource: source, ...(source === 'user' ? { titleUserSet: true } : {}) }
 }
 
 /** First 600 characters of every line, so search can see totals and other page text. */
@@ -60,8 +62,8 @@ export async function fileIfReady(deps: {
 }): Promise<void> {
   const { doc, pages } = deps
   if (doc.titleUserSet || !pages.length || pages.some((p) => p.status !== 'done')) return
-  const r = await deps.fileDoc(pages.flatMap((p) => p.lines)).catch(() => null) // no usable title: keep the existing one
-  if (r) await deps.save({ title: r.title, subject: r.subject, tags: r.tags, searchText: searchTextOf(pages) }, r.source)
+  const r = await deps.fileDoc(pages.flatMap((p) => p.lines), effectiveType(doc, pages)).catch(() => null) // no usable title: keep the existing one
+  if (r) await deps.save({ title: r.title, subject: r.subject, tags: r.tags, fields: r.fields, searchText: searchTextOf(pages) }, r.source)
 }
 
 export async function pickGroup(

@@ -61,19 +61,33 @@ describe('titlePatch', () => {
   it('user source sets titleUserSet', () => {
     expect(titlePatch(doc({ titleUserSet: true }), next, 'user')).toEqual({ ...next, titleSource: 'user', titleUserSet: true })
   })
+  it('leaves fields out once the user edited them, and writes them otherwise', () => {
+    const withFields = { ...next, fields: { Store: 'X' } }
+    expect(titlePatch(doc({ fieldsUserSet: true }), withFields, 'device')).toEqual({ ...next, titleSource: 'device' })
+    expect(titlePatch(doc({ fieldsUserSet: false }), withFields, 'device')).toEqual({ ...withFields, titleSource: 'device' })
+    expect(titlePatch(doc(), withFields, 'cloud')).toEqual({ ...withFields, titleSource: 'cloud' })
+  })
   it('automatic source patches without titleUserSet', () => {
     expect(titlePatch(doc(), next, 'device')).toEqual({ ...next, titleSource: 'device' })
   })
 })
 
 describe('fileIfReady', () => {
-  const fileDoc = vi.fn(async () => ({ title: 'T', subject: 'S', tags: ['a'], source: 'cloud' as const }))
+  const fileDoc = vi.fn(async (_lines: Line[], _type?: string) => ({ title: 'T', subject: 'S', tags: ['a'], fields: { Store: 'G' }, source: 'cloud' as const }))
   it('files once every page is done', async () => {
     const save = vi.fn(async () => {})
     await fileIfReady({ doc: doc(), pages: [page('done'), page('done')], fileDoc, save })
-    expect(fileDoc).toHaveBeenCalledWith([line('hi'), line('hi')])
+    expect(fileDoc).toHaveBeenCalledWith([line('hi'), line('hi')], 'other')
     // The caller saves through the setTitle transaction, which re-checks titleUserSet on fresh data.
-    expect(save).toHaveBeenCalledWith({ title: 'T', subject: 'S', tags: ['a'], searchText: 'hi hi' }, 'cloud')
+    expect(save).toHaveBeenCalledWith({ title: 'T', subject: 'S', tags: ['a'], fields: { Store: 'G' }, searchText: 'hi hi' }, 'cloud')
+  })
+  it('files with the effective type', async () => {
+    const save = vi.fn(async () => {})
+    fileDoc.mockClear()
+    await fileIfReady({ doc: doc({ docTypeUser: 'gift_card' }), pages: [page('done')], fileDoc, save })
+    expect(fileDoc).toHaveBeenCalledWith([line('hi')], 'gift_card')
+    await fileIfReady({ doc: doc(), pages: [{ ...page('done'), docType: 'receipt' }], fileDoc, save })
+    expect(fileDoc).toHaveBeenLastCalledWith([line('hi')], 'receipt')
   })
   it('keeps the existing title when filing throws', async () => {
     const save = vi.fn(async () => {})

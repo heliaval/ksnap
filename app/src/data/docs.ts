@@ -7,6 +7,7 @@ import { fileDoc } from '@/ai/library'
 import { readPage } from '@/ai/read'
 import { repairLatex } from '@/ai/repair'
 import { deviceStatus } from '@/ai/device'
+import { cleanFields } from '@/lib/doctype'
 import { downscaleToJpeg } from '@/lib/image'
 import { renderCheck } from '@/lib/latex'
 import type { Doc, DocType, Line, Page } from '@/lib/types'
@@ -137,7 +138,7 @@ export const updateLine = async (uid: string, docId: string, pageId: string, i: 
 export const applyFix = (uid: string, docId: string, pageId: string, i: number, text: string, source: Fixer, expectedText: string) =>
   editLine(uid, docId, pageId, i, text, source, expectedText)
 
-export async function setTitle(uid: string, docId: string, title: string, subject: string, source: Fixer | 'user', extra: { tags?: string[]; searchText?: string } = {}): Promise<void> {
+export async function setTitle(uid: string, docId: string, title: string, subject: string, source: Fixer | 'user', extra: { tags?: string[]; searchText?: string; fields?: Record<string, string> } = {}): Promise<void> {
   const ref = docRef(uid, docId)
   await runTransaction(db, async (tx) => {
     const patch = titlePatch(toDoc(docId, (await tx.get(ref)).data()!), { title, subject, ...extra }, source)
@@ -148,4 +149,9 @@ export async function setTitle(uid: string, docId: string, title: string, subjec
 /** The user's "Show as" choice; null goes back to Automatic. */
 export async function setDocType(uid: string, docId: string, t: DocType | null): Promise<void> {
   await updateDoc(docRef(uid, docId), { docTypeUser: t, updatedAt: serverTimestamp() })
+}
+
+/** The user's edit of the type fields; filing never overwrites them after this. */
+export async function setFields(uid: string, docId: string, fields: Record<string, string>): Promise<void> {
+  await updateDoc(docRef(uid, docId), { fields: cleanFields('other', fields), fieldsUserSet: true, updatedAt: serverTimestamp() })
 }

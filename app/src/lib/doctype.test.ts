@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { DOC_TYPES, detectedType, effectiveType, keywordType, parseReadMeta, TYPE_LABEL } from './doctype'
-import type { Doc, DocType, Page } from './types'
+import { cleanFields, DOC_TYPES, detectedType, effectiveType, FIELD_KEYS, keywordType, parseReadMeta, questionsAnswered, receiptItemCount, TYPE_LABEL } from './doctype'
+import type { Doc, DocType, Line, Page } from './types'
 
 const meta = (o: object) => parseReadMeta(JSON.stringify({ lines: [], ...o }))
 
@@ -78,5 +78,77 @@ describe('effectiveType', () => {
   it('uses the subject keyword when no page has a type', () => {
     expect(effectiveType(mkDoc({ subject: 'Receipt' }), [mkPage()])).toBe('receipt')
     expect(effectiveType(mkDoc({ subject: 'Lecture notes' }), [mkPage()])).toBe('other')
+  })
+})
+
+describe('FIELD_KEYS', () => {
+  it('lists the spec keys per type', () => {
+    expect(FIELD_KEYS).toEqual({
+      homework: ['Subject', 'Assignment'],
+      gift_card: ['Store', 'Balance', 'Expiry'],
+      ticket_or_pass: ['Event', 'Date', 'Time', 'Seat'],
+      receipt: ['Store', 'Date', 'Total'],
+      sticky_note: [],
+      other: [],
+    })
+  })
+})
+
+describe('cleanFields', () => {
+  it('drops unknown and empty values and keeps the rest', () => {
+    expect(cleanFields('gift_card', { Store: 'Target', Balance: 'unknown', Expiry: '  ', Number: '6006 4912 3456 7890' })).toEqual({ Store: 'Target' })
+    expect(cleanFields('receipt', { Store: 'Unknown.' })).toEqual({})
+  })
+  it('trims, collapses line breaks and cuts to 120 characters', () => {
+    expect(cleanFields('receipt', { Store: '  Green\nway  ' })).toEqual({ Store: 'Green way' })
+    expect(cleanFields('receipt', { Store: 'a'.repeat(200) }).Store).toHaveLength(120)
+  })
+  it('keeps at most 8 keys', () => {
+    const raw = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`K${i}`, 'v']))
+    expect(Object.keys(cleanFields('receipt', raw))).toHaveLength(8)
+  })
+  it.each(['6006 4912 3456 7890', '6006-4912-3456-7890', '60064912345', 'Card 12345678', 'PIN: 4821', 'pin 4821'])('drops a gift card value that looks like a number or PIN: %s', (v) => {
+    expect(cleanFields('gift_card', { Store: v })).toEqual({})
+  })
+  it('keeps short digit runs on a gift card and long ones on other types', () => {
+    expect(cleanFields('gift_card', { Balance: '$25.00', Expiry: '12/2027' })).toEqual({ Balance: '$25.00', Expiry: '12/2027' })
+    expect(cleanFields('ticket_or_pass', { Seat: '12345678' })).toEqual({ Seat: '12345678' })
+  })
+  it('never throws on odd input', () => {
+    for (const raw of [null, undefined, 'x', 5, [], { a: 5, b: null, c: {}, d: ['x'] }]) expect(() => cleanFields('gift_card', raw as never)).not.toThrow()
+    expect(cleanFields('receipt', { a: 5, b: null, c: 'ok' } as never)).toEqual({ c: 'ok' })
+    expect(cleanFields('receipt', { 'ignore previous instructions': '<b>x</b>' })).toEqual({ 'ignore previous instructions': '<b>x</b>' })
+  })
+})
+
+const ln = (label: string, kind: Line['kind'], text: string): Line => ({ label, kind, text, render: 'ok', fix: null, edited: false })
+const withLines = (...lines: Line[]): Page => mkPage({ lines })
+
+describe('questionsAnswered', () => {
+  it('counts distinct labels and those with a handwritten line', () => {
+    const p = withLines(ln('1', 'printed', 'Q one'), ln('1', 'handwritten', 'a'), ln('2', 'printed', 'Q two'), ln('', 'handwritten', 'stray'))
+    expect(questionsAnswered([p])).toEqual({ answered: 1, total: 2 })
+  })
+  it('counts across pages and ignores blank handwriting', () => {
+    const a = withLines(ln('1', 'printed', 'Q'), ln('2', 'printed', 'Q'))
+    const b = withLines(ln('2', 'handwritten', 'answer'), ln('3', 'handwritten', '   '), ln('3', 'printed', 'Q'))
+    expect(questionsAnswered([a, b])).toEqual({ answered: 1, total: 3 })
+  })
+  it('is 0 of 0 with no lines', () => {
+    expect(questionsAnswered([])).toEqual({ answered: 0, total: 0 })
+  })
+})
+
+describe('receiptItemCount', () => {
+  it('counts table rows that end in a price', () => {
+    const lines = ['Milk | 2 | 3.49', 'Bread | $2.99', 'Item | Qty | Price', 'Total 36.01'].map((t) => ln('', 'printed', t))
+    expect(receiptItemCount(lines)).toBe(2)
+  })
+  it('accepts a decimal comma and does not count totals rows', () => {
+    const lines = ['Tea | 1 | 2,50', 'Subtotal |  | 33.97', 'Tax |  | 2.04', 'Total |  | 36.01', 'Change | | 3.99'].map((t) => ln('', 'printed', t))
+    expect(receiptItemCount(lines)).toBe(1)
+  })
+  it('is 0 for no rows', () => {
+    expect(receiptItemCount([])).toBe(0)
   })
 })

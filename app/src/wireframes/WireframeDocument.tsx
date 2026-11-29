@@ -23,6 +23,8 @@ export default function WireframeDocument({ scenario }: { scenario?: string }) {
   const [pages, setPages] = useState<Page[]>(sc.pages)
   const [arriveId, setArriveId] = useState<string>()
   const [device, setDevice] = useState<DeviceState>(states.includes(dev as DeviceState) ? (dev as DeviceState) : 'ready')
+  const [fields, setFields] = useState(sc.doc.fields)
+  const [fieldsUserSet, setFieldsUserSet] = useState(false)
   const [suggest, setSuggest] = useState(key === 'group')
   const [progress, setProgress] = useState(42)
 
@@ -46,7 +48,7 @@ export default function WireframeDocument({ scenario }: { scenario?: string }) {
   return (
     <>
       <DocumentScreen
-        doc={sc.doc}
+        doc={{ ...sc.doc, fields, fieldsUserSet }}
         account={stubAccount}
         pages={pages}
         photos={sc.photos}
@@ -57,6 +59,7 @@ export default function WireframeDocument({ scenario }: { scenario?: string }) {
         defaultPreview={q.get('print') === '1'}
         suggestion={suggest ? { ...suggestion, onAccept: () => { setSuggest(false); toast('Added as page 2 of ' + suggestion.into) }, onKeep: () => setSuggest(false) } : undefined}
         onTurnOn={() => { setProgress(0); setDevice('downloading') }}
+        onFields={(f) => { setFields(f); setFieldsUserSet(true) }}
         onReject={reject}
         onRetry={simulate}
         onEditLine={(pid, i, text) => patchLine(pid, i, (l) => ({ ...l, text, edited: true, render: renderCheck(text).ok ? 'ok' : 'failed' }))}
