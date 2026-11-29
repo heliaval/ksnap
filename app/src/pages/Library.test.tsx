@@ -55,6 +55,10 @@ describe('Library', () => {
     expect(screen.getByText('No documents yet')).toBeTruthy()
     expect(screen.getByRole('button', { name: /New document/ })).toBeTruthy()
   })
+  it('names the header logo link for screen readers', () => {
+    show()
+    expect(screen.getByRole('link', { name: 'kSnap, Library' })).toBeTruthy()
+  })
   it('creates a document and opens it', async () => {
     show()
     fireEvent.click(screen.getByRole('button', { name: /New document/ }))
