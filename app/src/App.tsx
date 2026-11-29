@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useParams, useSearchParams } from 'react-router'
 import { MODEL_NAME } from '@/ai/status'
 import { docs, newDoc, stubAccount } from '@/fixtures'
@@ -10,6 +11,7 @@ import SignIn from '@/pages/SignIn'
 import LiveLibrary from '@/pages/Library'
 import Document from '@/pages/Document'
 import { useUser } from '@/auth'
+import { markTutorialSeen, tutorialSeen } from '@/data/profile'
 import Index from '@/wireframes/Index'
 import Board from '@/wireframes/Board'
 import WireframeDocument from '@/wireframes/WireframeDocument'
@@ -19,7 +21,7 @@ function Library() {
   const search = q.get('search')
   const phase = search === 'searching' || search === 'results' || search === 'none' ? search : 'idle'
   const grouping = q.get('state') === 'grouping'
-  return <LibraryScreen key={q.toString()} docs={q.get('state') === 'empty' ? [] : grouping ? [newDoc, ...docs] : docs} account={stubAccount} initialSearch={phase} status={{ model: MODEL_NAME, where: q.get('where') === 'cloud' ? 'cloud' : 'device', detail: 'Model not downloaded', online: true }} onAddFiles={() => {}} suggestFor={grouping ? newDoc.id : undefined} />
+  return <LibraryScreen key={q.toString()} walkthrough={q.get('tour') === '1'} docs={q.get('state') === 'empty' ? [] : grouping ? [newDoc, ...docs] : docs} account={stubAccount} initialSearch={phase} status={{ model: MODEL_NAME, where: q.get('where') === 'cloud' ? 'cloud' : 'device', detail: 'Model not downloaded', online: true }} onAddFiles={() => {}} suggestFor={grouping ? newDoc.id : undefined} />
 }
 
 const wait = () => new Promise<void>((r) => setTimeout(r, 600))
@@ -31,8 +33,28 @@ function WireHome() {
 
 function LiveDocs() {
   const user = useUser()
+  const uid = user?.uid
+  const [params, setParams] = useSearchParams()
+  const [seen, setSeen] = useState<boolean>()
+  const marked = useRef(false)
+  // The library shows at once; the walkthrough starts when the flag resolves to unseen.
+  useEffect(() => {
+    if (!uid) return
+    let live = true
+    void tutorialSeen(uid).then((v) => { if (live) setSeen(v) })
+    return () => { live = false }
+  }, [uid])
   if (user === undefined) return null
-  return user ? <LiveLibrary uid={user.uid} /> : <Navigate to="/" replace />
+  if (!user) return <Navigate to="/" replace />
+  const done = async () => {
+    if (marked.current) return
+    marked.current = true
+    setSeen(true)
+    setParams({}, { replace: true })
+    await markTutorialSeen(user.uid)
+    marked.current = false
+  }
+  return <LiveLibrary uid={user.uid} walkthrough={params.get('tour') === '1' || seen === false} onWalkthroughDone={() => void done()} />
 }
 
 function LiveDoc() {

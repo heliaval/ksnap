@@ -12,5 +12,5 @@ export default function SignIn() {
     navigate('/docs')
   }
   const actions = { google: then(signIn), signIn: then(signInWithEmail), signUp: then(signUpWithEmail), reset: resetPassword }
-  return <HomeScreen actions={actions} signedIn={!!user} onOpenLibrary={() => navigate('/docs')} onTutorial={() => navigate('/tutorial')} />
+  return <HomeScreen actions={actions} signedIn={!!user} onOpenLibrary={() => navigate('/docs')} onTutorial={() => navigate('/docs?tour=1')} />
 }

@@ -34,7 +34,7 @@ export default function AccountMenu({ account }: { account: Account }) {
           </>
         )}
         <DropdownMenuItem render={<Link to="/" />} className="rounded-[6px] px-2 py-2 text-[0.875rem] pointer-coarse:min-h-11">Home</DropdownMenuItem>
-        <DropdownMenuItem render={<Link to="/tutorial" />} className="rounded-[6px] px-2 py-2 text-[0.875rem] pointer-coarse:min-h-11">Tutorial</DropdownMenuItem>
+        <DropdownMenuItem render={<Link to="/docs?tour=1" />} className="rounded-[6px] px-2 py-2 text-[0.875rem] pointer-coarse:min-h-11">Tutorial</DropdownMenuItem>
         <DropdownMenuItem onClick={onSignOut} className="rounded-[6px] px-2 py-2 text-[0.875rem] pointer-coarse:min-h-11">Sign out</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

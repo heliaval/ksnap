@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import LibraryScreen from './LibraryScreen'
+import LibraryScreen, { LIBRARY_STEPS } from './LibraryScreen'
 import type { Doc } from '@/lib/types'
 
 const mk = (id: string, title: string): Doc => ({ id, title, subject: 'Receipt', titleUserSet: false, titleSource: 'device', pageCount: 2, tags: ['food'], updatedAt: new Date('2026-11-22T15:00:00') })
@@ -80,18 +80,66 @@ describe('LibraryScreen chat layout', () => {
     expect(screen.getByRole('main').classList.contains('pb-56')).toBe(true)
     expect(screen.getByRole('main').classList.contains('md:pb-10')).toBe(true)
   })
-  it('empty library: inviting state, Add your first document opens the file picker, no prompt bar', () => {
-    const click = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {})
+  it('empty library: same screen minus the list, with a quiet line', () => {
     const onAddFiles = vi.fn()
     show({ docs: [], onAddFiles })
-    expect(screen.getByText('No documents yet')).toBeTruthy()
-    expect(screen.queryByRole('search')).toBeNull()
-    expect(screen.queryByRole('button', { name: /New document/ })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Add your first document' }))
-    expect(click).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('heading', { level: 1, name: 'What are you looking for?' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Add a document' })).toBeTruthy()
+    for (const c of CHIPS) expect(screen.getByRole('button', { name: c })).toBeTruthy()
+    expect(screen.getByText('Add a page with the + button.')).toBeTruthy()
+    expect(screen.queryByText('Your documents')).toBeNull()
+    expect(screen.queryByText('Add your first document')).toBeNull()
+    expect(screen.queryByText('Take the tour')).toBeNull()
     const f = new File(['x'], 'a.png', { type: 'image/png' })
     fireEvent.change(document.querySelector('input[type=file]')!, { target: { files: [f] } })
     expect(onAddFiles).toHaveBeenCalledWith([f])
-    click.mockRestore()
+  })
+})
+
+describe('LibraryScreen walkthrough', () => {
+  const run = (props: Partial<React.ComponentProps<typeof LibraryScreen>> = {}) => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduced-motion'), addEventListener() {}, removeEventListener() {} }))
+    Element.prototype.scrollIntoView = vi.fn()
+    const done = vi.fn()
+    show({ walkthrough: true, onWalkthroughDone: done, status: { model: 'Gemini Nano', where: 'device', detail: 'x', online: true }, ...props })
+    return done
+  }
+  const tab = () => fireEvent.keyDown(window, { key: 'Tab' })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('exports six steps', () => {
+    expect(LIBRARY_STEPS).toHaveLength(6)
+    expect(LIBRARY_STEPS.map((s) => s.target)).toEqual(['add', 'sample', 'sample', 'sample', 'status', 'bar'])
+  })
+  it('starts on the + button with its caption', () => {
+    run({ docs: [] })
+    expect(screen.getByRole('status').textContent).toContain('The + button adds')
+    expect(document.querySelector('[data-walk="add"]')!.getAttribute('data-active')).toBe('true')
+    expect(screen.queryByTestId('note-placeholder')).toBeNull()
+  })
+  it('shows the sample note on steps 2 to 4 and Escape ends it once', () => {
+    const done = run({ docs: [] })
+    tab()
+    expect(document.querySelector('[data-walk="add"]')!.getAttribute('data-active')).toBe('false')
+    tab()
+    expect(screen.getByTestId('note-placeholder')).toBeTruthy()
+    fireEvent.keyDown(window, { key: 'Escape' })
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(done).toHaveBeenCalledTimes(1)
+    expect(screen.queryByTestId('note-placeholder')).toBeNull()
+    expect(document.activeElement).toBe(screen.getByLabelText('Find a document'))
+  })
+  it('Skip ends it once', () => {
+    const done = run({ docs: [] })
+    fireEvent.click(screen.getByRole('button', { name: 'Close walkthrough' }))
+    expect(done).toHaveBeenCalledTimes(1)
+  })
+  it('keeps documents visible under the overlay and after Skip', () => {
+    run()
+    expect(screen.getByText('Alpha')).toBeTruthy()
+    expect(screen.getByTestId('walkthrough-overlay')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Close walkthrough' }))
+    expect(screen.getByText('Alpha')).toBeTruthy()
+    expect(screen.getByText('Beta')).toBeTruthy()
   })
 })

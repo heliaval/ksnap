@@ -19,7 +19,7 @@ export function docSummary(d: Doc): string {
   return [d.title || 'Untitled', d.subject || 'unknown', d.tags.join(', ') || 'none', isoDay(d.updatedAt), maskDigits(d.searchText ?? '').slice(0, 200)].join(' | ')
 }
 
-export default function Library({ uid }: { uid: string }) {
+export default function Library({ uid, walkthrough, onWalkthroughDone }: { uid: string; walkthrough?: boolean; onWalkthroughDone?: () => void }) {
   const navigate = useNavigate()
   const user = useUser()
   const [docs, setDocs] = useState<Doc[]>([])
@@ -98,6 +98,8 @@ export default function Library({ uid }: { uid: string }) {
       docs={docs}
       suggestions={suggestions}
       status={status}
+      walkthrough={walkthrough}
+      onWalkthroughDone={onWalkthroughDone}
       onAddFiles={(f) => void addFiles(f)}
       account={user ? { name: user.displayName, email: user.email, photoURL: user.photoURL, onSignOut: () => void signOut() } : undefined}
       onGroup={(id, accept) => (accept ? acceptGroup : dismissGroup)(uid, id)}

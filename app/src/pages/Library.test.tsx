@@ -56,10 +56,10 @@ describe('docSummary', () => {
 })
 
 describe('Library', () => {
-  it('shows the empty invitation and an Add your first document button', () => {
+  it('shows the empty library with its prompt bar and the add button', () => {
     show()
-    expect(screen.getByText('No documents yet')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Add your first document' })).toBeTruthy()
+    expect(screen.getByText('Add a page with the + button.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Add a document' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: /New document/ })).toBeNull()
   })
   it('names the header logo link for screen readers', () => {

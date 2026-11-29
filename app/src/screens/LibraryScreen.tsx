@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { Link } from 'react-router'
-import { PlusIcon } from '@phosphor-icons/react'
 import AppHeader from '@/components/AppHeader'
 import type { Account } from '@/components/AccountMenu'
 import DebugStrip from '@/components/DebugStrip'
@@ -9,12 +7,25 @@ import DocRow from '@/components/DocRow'
 import GroupSuggestion from '@/components/GroupSuggestion'
 import mark from '@/assets/brand/ksnap-mark.svg'
 import PromptBar from '@/components/PromptBar'
+import SampleNote, { type SamplePhase } from '@/components/walkthrough/SampleNote'
 import WhereLabel from '@/components/WhereLabel'
+import { LIFTED, useWalkthrough, WalkthroughChrome, WalkthroughOverlay } from '@/components/Walkthrough'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { exampleQuery, noMatchQuery, searchFixture, suggestion } from '@/fixtures'
 import type { ModelStatus } from '@/ai/status'
 import type { Doc } from '@/lib/types'
+
+export const LIBRARY_STEPS: { target: 'add' | 'sample' | 'status' | 'bar'; caption: string }[] = [
+  { target: 'add', caption: 'Start here. The + button adds a photo of any page: homework, a receipt, a sticky note.' },
+  { target: 'sample', caption: '{firebase}Firebase AI Logic sends the photo to {gemini}Gemini in the cloud, which reads every line, handwriting and math included.' },
+  { target: 'sample', caption: 'Back on this device, {gemini}Gemini Nano names it, tags it, and suggests grouping pages that belong together.' },
+  { target: 'sample', caption: 'Open a document to straighten the photo, fix any line, and save a clean PDF. Labels always say where AI ran.' },
+  { target: 'status', caption: 'This line says where the model runs right now: on this device or in the cloud.' },
+  { target: 'bar', caption: 'Ask for anything in plain words, like "receipts from last week". The results say where the search ran.' },
+]
+const CAPTIONS = LIBRARY_STEPS.map((s) => s.caption)
 
 const EXAMPLES = ['receipts from last week over $30', 'my chemistry notes', 'anything about derivatives']
 
@@ -27,7 +38,7 @@ type Where = 'device' | 'cloud'
 type Suggestion = { into: string; pageNumber: number; source?: 'device' | 'cloud' }
 
 /** Wireframes pass fixtures; the live library passes `runSearch`, `suggestions` and `onGroup`. */
-export default function LibraryScreen({ docs, account, initialSearch = 'idle', suggestFor, runSearch, suggestions, onGroup, status, onAddFiles }: {
+export default function LibraryScreen({ docs, account, initialSearch = 'idle', suggestFor, runSearch, suggestions, onGroup, status, onAddFiles, walkthrough = false, onWalkthroughDone }: {
   docs: Doc[]
   account?: Account
   initialSearch?: SearchPhase
@@ -37,6 +48,8 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
   onGroup?: (docId: string, accept: boolean) => Promise<void> | void
   status?: ModelStatus | null
   onAddFiles?: (files: File[]) => void
+  walkthrough?: boolean
+  onWalkthroughDone?: () => void
 }) {
   const [phase, setPhase] = useState<SearchPhase>(initialSearch)
   const [query, setQuery] = useState(startQuery[initialSearch])
@@ -48,7 +61,20 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const alive = useRef(true)
   useEffect(() => { alive.current = true; return () => { alive.current = false; run.current++; clearTimeout(timer.current) } }, [])
-  const picker = useRef<HTMLInputElement>(null)
+  const root = useRef<HTMLDivElement>(null)
+  const done = useRef(onWalkthroughDone)
+  useEffect(() => { done.current = onWalkthroughDone })
+  const { step, typed, start, cont, close, setTyped } = useWalkthrough(LIBRARY_STEPS.length, () => done.current?.())
+  const walking = step !== null
+  useEffect(() => { if (walkthrough) start() }, [walkthrough]) // eslint-disable-line react-hooks/exhaustive-deps
+  const was = useRef(false)
+  useEffect(() => {
+    if (!walking && was.current) root.current?.querySelector<HTMLElement>('[aria-label="Find a document"]')?.focus()
+    was.current = walking
+  }, [walking])
+  const target = step === null ? undefined : LIBRARY_STEPS[step].target
+  // The sample note: arrives with skeleton lines, then reads once its caption has typed.
+  const sample: SamplePhase | undefined = step === 1 ? (typed ? 'read' : 'arrive') : step === 2 ? 'filed' : step === 3 ? 'open' : undefined
   function finish(h: Hit[], where: Where) {
     setHits(h)
     setSource(where)
@@ -89,36 +115,43 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
     }
     return <GroupSuggestion {...s} pending={pending.includes(id)} onAccept={() => void done(true)} onKeep={() => void done(false)} />
   }
+  const empty = docs.length === 0
   return (
-    <div className="min-h-screen">
+    <div ref={root} className="min-h-screen" {...(walking && { role: 'dialog', 'aria-modal': true, 'aria-label': 'How the library works', onClick: cont })}>
+      <div inert={walking}>
       <AppHeader account={account} />
       <DebugStrip />
       <main className="mx-auto max-w-6xl px-4 pb-56 md:px-6 md:pb-10">
-        {docs.length > 0 ? (
-          <>
-            <div className="mx-auto w-full max-w-[640px] pt-12 md:pt-20">
-              <h1 className="pb-5 text-center font-page text-[1.375rem] font-semibold">What are you looking for?</h1>
-              <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background px-4 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] md:static md:z-auto md:border-0 md:bg-transparent md:p-0">
-                <PromptBar key={phase === 'idle' ? 'idle' : query} value={phase === 'idle' ? '' : query} busy={phase === 'searching'} status={status} onAddFiles={onAddFiles} onSearch={search} onClear={clear} />
-              </div>
-              {phase === 'idle' && (
-                <div className="mt-4 flex flex-wrap justify-center gap-2">
-                  {EXAMPLES.map((e) => (
-                    <button key={e} type="button" onClick={() => search(e)} className="rounded-full border border-border px-3.5 py-2 text-[0.875rem] text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11">
-                      {e}
-                    </button>
-                  ))}
-                </div>
-              )}
+        <div className="mx-auto w-full max-w-[640px] pt-12 md:pt-20">
+          <h1 className="pb-5 text-center font-page text-[1.375rem] font-semibold">What are you looking for?</h1>
+          <div className={cn('fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background px-4 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] md:static md:z-auto md:border-0 md:bg-transparent md:p-0', walking && 'z-50 border-transparent bg-background/60 backdrop-blur-xl md:z-auto md:bg-transparent md:backdrop-blur-none')}>
+            <PromptBar key={phase === 'idle' ? 'idle' : query} value={phase === 'idle' ? '' : query} busy={phase === 'searching'} status={status} onAddFiles={onAddFiles} onSearch={search} onClear={clear} walkTarget={target} />
+          </div>
+          {phase === 'idle' && (
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              {EXAMPLES.map((e) => (
+                <button key={e} type="button" onClick={() => search(e)} className="rounded-full border border-border px-3.5 py-2 text-[0.875rem] text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11">
+                  {e}
+                </button>
+              ))}
             </div>
-            {phase === 'idle' ? (
+          )}
+          {sample && (
+            <div data-walk="sample" data-active="true" className={cn(LIFTED, 'mx-auto mt-8 w-fit max-w-full rounded-[6px] p-4')}>
+              <SampleNote phase={sample} />
+            </div>
+          )}
+        </div>
+            {phase === 'idle' ? (empty ? (
+              <p className="mt-6 text-center text-[0.9375rem] text-muted-foreground">Add a page with the + button.</p>
+            ) : (
               <section className="pt-10 md:pt-14">
                 <h2 className="pb-3 text-[0.9375rem] font-semibold">Your documents</h2>
                 <div className="border-t border-border">
                   {rows.map(({ d, why }) => <DocRow key={d.id} doc={d} why={why} below={below(d.id)} />)}
                 </div>
               </section>
-            ) : (
+            )) : (
               <section className="mx-auto mt-8 w-full max-w-[640px]">
                 <p data-testid="question" className="ml-auto w-fit max-w-[80%] rounded-2xl bg-secondary px-4 py-2.5 text-base break-words">{query}</p>
                 <div className="mt-5 flex items-start gap-3">
@@ -154,33 +187,14 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
                 </div>
               </section>
             )}
-          </>
-        ) : (
-          <>
-            <h1 className="pt-10 pb-4 text-[1.5rem] font-bold tracking-tight">Documents</h1>
-            <div className="max-w-md border-t border-border pt-8">
-              <p className="text-[1.125rem] font-medium">No documents yet</p>
-              <p className="mt-2 mb-6 leading-relaxed text-muted-foreground">
-                Add a photo of a page. The text shows up here as you go.
-              </p>
-              <input
-                ref={picker}
-                type="file"
-                multiple
-                accept="image/jpeg,image/png"
-                className="sr-only"
-                tabIndex={-1}
-                onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ''; if (f.length) onAddFiles?.(f) }}
-              />
-              <Button onClick={() => picker.current?.click()}>
-                <PlusIcon data-icon="inline-start" />
-                Add your first document
-              </Button>
-              <Link to="/tutorial" className="mt-4 block text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">Take the tour</Link>
-            </div>
-          </>
-        )}
       </main>
+      </div>
+      {walking && (
+        <>
+          <WalkthroughOverlay />
+          <WalkthroughChrome step={step} count={LIBRARY_STEPS.length} captions={CAPTIONS} typed={typed} onTyped={() => setTyped(true)} onContinue={cont} onClose={close} captionClassName="fixed inset-x-0 top-[12vh] px-4 md:top-[18vh]" />
+        </>
+      )}
     </div>
   )
 }

@@ -75,7 +75,7 @@ describe('AccountMenu', () => {
     show(account())
     fireEvent.click(screen.getByRole('button', { name: 'Account menu' }))
     const item = await screen.findByRole('menuitem', { name: 'Tutorial' })
-    expect(item.getAttribute('href')).toBe('/tutorial')
+    expect(item.getAttribute('href')).toBe('/docs?tour=1')
   })
   it('signs out once', async () => {
     const a = account()
