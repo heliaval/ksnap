@@ -8,6 +8,7 @@ import PageBlock, { Photo } from '@/components/PageBlock'
 import PrintView from '@/components/PrintView'
 import GroupSuggestion from '@/components/GroupSuggestion'
 import TagList from '@/components/TagList'
+import TypeView from '@/components/TypeView'
 import WhereLabel from '@/components/WhereLabel'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -63,7 +64,7 @@ export default function DocumentScreen(p: DocumentScreenProps) {
         </Button>
       </AppHeader>
 
-      <PrintView doc={doc} pages={p.pages} className={cn('mx-auto', preview ? 'my-8 max-w-[44rem] border border-border bg-card px-6 py-10 md:px-16 md:py-14 print:m-0 print:max-w-none print:border-0 print:bg-transparent print:p-0 print:shadow-none' : 'hidden print:block')} />
+      <PrintView type={type} doc={doc} pages={p.pages} className={cn('mx-auto', preview ? 'my-8 max-w-[44rem] border border-border bg-card px-6 py-10 md:px-16 md:py-14 print:m-0 print:max-w-none print:border-0 print:bg-transparent print:p-0 print:shadow-none' : 'hidden print:block')} />
 
       <main data-print="hide" className={cn('mx-auto max-w-6xl px-4 md:px-6', preview ? 'hidden' : 'print:hidden')}>
         <div className="pt-8 pb-6">
@@ -88,8 +89,10 @@ export default function DocumentScreen(p: DocumentScreenProps) {
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
-          <TagList tags={doc.tags} className="mt-2 px-1" />
+          {type !== 'sticky_note' && <TagList tags={doc.tags} className="mt-2 px-1" />}
         </div>
+
+        <TypeView type={type} doc={doc} pages={p.pages} />
 
         {p.suggestion && <GroupSuggestion {...p.suggestion} className="mb-4" />}
 

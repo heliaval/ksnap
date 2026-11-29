@@ -49,6 +49,17 @@ export const receiptLines: Line[] = [
   pr('', 'Total |  | 36.01'),
 ]
 
+export const stickyLines: Line[] = [
+  { label: '1', kind: 'handwritten', text: 'Call the dentist before Friday', render: 'ok', fix: null, edited: false },
+  { label: '2', kind: 'handwritten', text: 'Buy stamps', render: 'ok', fix: null, edited: false },
+  { label: '2', kind: 'handwritten', text: 'Ask for a pack of ten', render: 'ok', fix: null, edited: false },
+  { label: '3', kind: 'handwritten', text: 'Return library books', render: 'ok', fix: null, edited: false },
+]
+export const stickyLines2: Line[] = [
+  { label: '', kind: 'printed', text: 'Mom', render: 'ok', fix: null, edited: false },
+  { label: '', kind: 'handwritten', text: 'Back by six. Soup is in the fridge.', render: 'ok', fix: null, edited: false },
+]
+
 const page = (id: string, index: number, lines: Line[], extra: Partial<Page> = {}): Page =>
   ({ id, index, status: 'done', error: null, lines, model: 'cloud', readMs: 4200, groupSuggestion: null, ...extra })
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3600_000)
@@ -97,6 +108,11 @@ export const scenarios: Record<string, Scenario> = {
   math: { doc: math, pages: [page('p1', 0, mathLines)], photos: { p1: '/fixtures/IMG_9212.jpg' }, editing: { page: 0, line: 6 } },
   group: { doc: newDoc, pages: [page('p1', 0, chemLines.slice(4, 9))], photos: { p1: '/fixtures/chem.jpg' } },
   receipt: { doc: receipt, pages: [page('p1', 0, receiptLines, { model: 'cloud' })], photos: {} },
+  sticky: {
+    doc: { id: 'sticky', title: 'Reminders for the week', subject: 'Sticky note', titleUserSet: false, titleSource: 'device', pageCount: 2, tags: ['reminders', 'errands', 'home'], docTypeUser: 'sticky_note', updatedAt: hoursAgo(5) },
+    pages: [page('p1', 0, stickyLines), page('p2', 1, stickyLines2)],
+    photos: { p1: '/fixtures/chem.jpg', p2: '/fixtures/chem.jpg' },
+  },
 }
 
 export const scenarioForDoc = (id: string) => (id === 'math' ? 'math' : id === 'receipt' ? 'receipt' : 'done')

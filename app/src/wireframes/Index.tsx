@@ -22,6 +22,7 @@ export const groups: Group[] = [
       { to: '/wireframes/document?state=done', label: 'All pages done', note: 'Photo on the left, lines on the right, Read in cloud, Filed on device with tags.' },
       { to: '/wireframes/document?state=states', label: 'Reading and error', note: 'One page reading as a skeleton, one failed with Retry. Simulate arrival fills it in.' },
       { to: '/wireframes/document?state=math', label: 'LaTeX problems', note: 'A line that will not render with Fix LaTeX, one fixed on device, one in edit mode, a table.' },
+      { to: '/wireframes/document?state=sticky', label: 'Sticky note', note: 'Two notes in a row on a mint card with a khaki border, tags under them, the photos and lines below.' },
       { to: '/wireframes/document?state=receipt', label: 'Receipt', note: 'Item rows as aligned columns, no photo.' },
     ],
   },

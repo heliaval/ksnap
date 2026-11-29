@@ -7,6 +7,7 @@ const phone = new Set([
   '/wireframes/library',
   '/wireframes/library?search=results',
   '/wireframes/document?state=done',
+  '/wireframes/document?state=sticky',
   '/wireframes/document?state=capture',
   '/wireframes/document?state=group',
 ])

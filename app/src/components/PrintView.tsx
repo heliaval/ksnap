@@ -1,9 +1,11 @@
-import type { Doc, Page } from '@/lib/types'
+import type { Doc, DocType, Page } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { LineBody } from './LineView'
+import { StickyNote } from './TypeView'
+import { stickyPages } from '@/lib/lines'
 
 /** Print layout: title, subject, date, lines grouped by label. No photos, no where-it-ran labels. */
-export default function PrintView({ doc, pages, className }: { doc: Doc; pages: Page[]; className?: string }) {
+export default function PrintView({ type, doc, pages, className }: { type: DocType; doc: Doc; pages: Page[]; className?: string }) {
   const lines = pages.flatMap((p) => p.lines)
   const groups: { label: string; lines: typeof lines }[] = []
   for (const l of lines) {
@@ -17,7 +19,9 @@ export default function PrintView({ doc, pages, className }: { doc: Doc; pages: 
       <p className="mt-1 text-[0.8125rem] text-muted-foreground">
         {doc.subject}, {doc.updatedAt.toLocaleDateString('en', { year: 'numeric', month: 'long', day: 'numeric' })}
       </p>
-      <div className="mt-8 space-y-4">
+      {type === 'sticky_note' ? (
+        <div className="mt-8 flex flex-wrap gap-4">{stickyPages(pages).map((p) => <StickyNote key={p.id} page={p} />)}</div>
+      ) : <div className="mt-8 space-y-4">
         {groups.map((g, i) => (
           <section key={i} className="grid grid-cols-[3rem_1fr] gap-x-4">
             <span className="text-right font-mono text-[0.8125rem] text-muted-foreground">{g.label}</span>
@@ -30,7 +34,7 @@ export default function PrintView({ doc, pages, className }: { doc: Doc; pages: 
             </div>
           </section>
         ))}
-      </div>
+      </div>}
     </article>
   )
 }

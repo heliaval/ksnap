@@ -1,5 +1,5 @@
 import { renderCheck } from './latex'
-import type { Line } from './types'
+import type { Line, Page } from './types'
 
 export class ReadParseError extends Error {}
 
@@ -33,3 +33,6 @@ export function groupByLabel(lines: Line[]): { label: string; lines: Line[] }[] 
   }
   return groups
 }
+
+/** Pages that have text to put on a note. */
+export const stickyPages = (pages: Page[]) => pages.filter((p) => p.status === 'done' && p.lines.length > 0)

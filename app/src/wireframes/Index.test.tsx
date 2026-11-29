@@ -22,6 +22,12 @@ describe('wireframe index', () => {
   })
 })
 
+describe('sticky note wireframe', () => {
+  it('links the sticky note state', () => {
+    expect(groups.flatMap((g) => g.links.map((l) => l.to))).toContain('/wireframes/document?state=sticky')
+  })
+})
+
 describe('LineView', () => {
   it('shows Fix LaTeX and the error for a line that will not render', () => {
     render(<LineView line={{ ...base, text: '$\\frac{1}{2$', render: 'failed' }} />)
