@@ -66,6 +66,7 @@ export default function Library({ uid }: { uid: string }) {
     <LibraryScreen
       docs={docs}
       suggestions={suggestions}
+      onDevice={nanoOn}
       onSignOut={() => void signOut()}
       onNew={() => createDoc(uid).then((id) => navigate(`/docs/${id}`), fail)}
       onGroup={(id, accept) => (accept ? acceptGroup : dismissGroup)(uid, id)}

@@ -1,0 +1,94 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import PromptBar from './PromptBar'
+
+afterEach(cleanup)
+
+function setup(props: Partial<Parameters<typeof PromptBar>[0]> = {}) {
+  const onSearch = vi.fn()
+  const onClear = vi.fn()
+  render(<PromptBar value="" onSearch={onSearch} onClear={onClear} {...props} />)
+  const box = screen.getByLabelText('Find a document') as HTMLTextAreaElement
+  return { onSearch, onClear, box }
+}
+const type = (box: HTMLElement, v: string) => fireEvent.change(box, { target: { value: v } })
+
+describe('PromptBar', () => {
+  it('submits trimmed text on Enter', () => {
+    const { onSearch, box } = setup()
+    type(box, '  receipts  ')
+    fireEvent.keyDown(box, { key: 'Enter' })
+    expect(onSearch).toHaveBeenCalledWith('receipts')
+  })
+
+  it('Shift+Enter does not submit', () => {
+    const { onSearch, box } = setup()
+    type(box, 'receipts')
+    fireEvent.keyDown(box, { key: 'Enter', shiftKey: true })
+    expect(onSearch).not.toHaveBeenCalled()
+  })
+
+  it('Enter while composing does not submit', () => {
+    const { onSearch, box } = setup()
+    type(box, 'receipts')
+    fireEvent.keyDown(box, { key: 'Enter', isComposing: true })
+    expect(onSearch).not.toHaveBeenCalled()
+  })
+
+  it('empty or whitespace does not submit and send is disabled', () => {
+    const { onSearch, box } = setup()
+    type(box, '   ')
+    expect((screen.getByRole('button', { name: 'Search' }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.keyDown(box, { key: 'Enter' })
+    expect(onSearch).not.toHaveBeenCalled()
+  })
+
+  it('send submits the text', () => {
+    const { onSearch, box } = setup()
+    type(box, 'tax')
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+    expect(onSearch).toHaveBeenCalledWith('tax')
+  })
+
+  it('busy disables send', () => {
+    const { onSearch, box } = setup({ busy: true })
+    type(box, 'tax')
+    const send = screen.getByRole('button', { name: 'Search' })
+    expect((send as HTMLButtonElement).disabled).toBe(true)
+    expect(send.getAttribute('aria-busy')).toBe('true')
+    fireEvent.keyDown(box, { key: 'Enter' })
+    expect(onSearch).not.toHaveBeenCalled()
+  })
+
+  it('clear shows only for an active search and calls onClear', () => {
+    cleanup()
+    setup()
+    expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull()
+    cleanup()
+    const { onClear, box } = setup({ value: 'tax' })
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
+    expect(onClear).toHaveBeenCalledTimes(1)
+    expect(box.value).toBe('')
+  })
+
+  it('labels', () => {
+    const { box } = setup()
+    expect(box.tagName).toBe('TEXTAREA')
+    expect(box.rows).toBe(1)
+    expect(box.placeholder).toBe('Ask your documents, like "receipts from last week over $30"')
+  })
+
+  it('Nano label follows onDevice', () => {
+    setup({ onDevice: true })
+    expect(screen.getByText('Gemini Nano')).toBeTruthy()
+    cleanup()
+    setup()
+    expect(screen.queryByText('Gemini Nano')).toBeNull()
+  })
+
+  it('touch rules', () => {
+    const { box } = setup()
+    expect(screen.getByRole('button', { name: 'Search' }).className).toContain('size-11')
+    expect(box.className).toContain('pointer-coarse:text-base')
+  })
+})
