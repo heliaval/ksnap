@@ -45,7 +45,7 @@ export default function HomeScreen({ actions, defaultOpen = false }: { actions: 
         />
       </div>
 
-      <header className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 md:px-6">
+      <header className="relative z-10 mx-auto flex h-14 max-w-6xl items-center justify-between px-4 md:px-6">
         <div className="flex items-center gap-2 pointer-coarse:min-h-11">
           <img src={mark} alt="" className="h-5 w-auto" />
           <img src={wordmark} alt="kSnap" className="h-3 w-auto" />
@@ -65,10 +65,10 @@ export default function HomeScreen({ actions, defaultOpen = false }: { actions: 
 
           <div className="md:col-span-7 md:pb-10">
             <div className="relative">
-              <img src="/fixtures/chem.jpg" alt="A photographed chemistry worksheet with handwritten answers" className="aspect-[4/3] w-full rounded-[6px] border border-border bg-card object-cover object-top md:aspect-[5/4] md:w-[78%]" />
+              <img src="/fixtures/chem.jpg" alt="A photographed chemistry worksheet with handwritten answers" className="aspect-[4/3] w-full rounded-[6px] border border-border bg-card object-cover object-top lg:aspect-[5/4] lg:w-[78%]" />
               {/* Sample lines for show: inert so they can't be edited or focused. */}
-              <div inert className="mt-4 rounded-[6px] border border-border bg-card px-3 py-2 md:absolute md:right-0 md:bottom-[-2.5rem] md:mt-0 md:w-[62%] md:shadow-[0_8px_24px_-12px_rgb(27_33_23/0.25)]">
-                {chemLines.slice(0, 6).map((line, i) => <LineView key={i} line={line} />)}
+              <div inert data-testid="home-sample" className="mt-4 rounded-[6px] [&_button]:hidden border border-border bg-card px-3 py-2 lg:absolute lg:right-0 lg:bottom-[-2.5rem] lg:mt-0 lg:max-h-[18rem] lg:w-[68%] lg:overflow-hidden lg:shadow-[0_8px_24px_-12px_rgb(27_33_23/0.25)]">
+                {chemLines.slice(0, 3).map((line, i) => <LineView key={i} line={line} />)}
               </div>
             </div>
           </div>

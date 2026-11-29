@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { GoogleLogoIcon } from '@phosphor-icons/react'
 import mark from '@/assets/brand/ksnap-mark.svg'
 import { authMessage } from '@/auth'
@@ -21,10 +21,12 @@ export default function SignInDialog({ open, onOpenChange, actions }: { open: bo
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [pending, setPending] = useState(false)
+  const busy = useRef(false) // blocks a second submit before state re-renders
   const [message, setMessage] = useState<string | null>(null)
 
   const run = async (go: () => Promise<void>, onError?: (code?: string) => string | null) => {
-    if (pending) return
+    if (busy.current) return
+    busy.current = true
     setPending(true)
     setMessage(null)
     try {
@@ -33,6 +35,7 @@ export default function SignInDialog({ open, onOpenChange, actions }: { open: bo
       const code = (e as { code?: string })?.code
       setMessage(onError ? onError(code) : authMessage(code))
     } finally {
+      busy.current = false
       setPending(false)
     }
   }

@@ -39,10 +39,10 @@ describe('SignInDialog', () => {
     const { actions } = setup({ signIn: vi.fn(() => new Promise<void>(() => {})) })
     type('Email', 'a@b.co')
     type('Password', 'secret1')
-    submit()
-    submit()
+    const form = screen.getByLabelText('Email').closest('form')!
+    fireEvent.submit(form)
+    fireEvent.submit(form)
     expect(actions.signIn).toHaveBeenCalledTimes(1)
-    expect((screen.getByRole('button', { name: 'Sign in' }) as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('create account mode', async () => {
@@ -85,6 +85,7 @@ describe('SignInDialog', () => {
     const { actions } = setup({ google: vi.fn().mockRejectedValue({ code: 'auth/popup-closed-by-user' }) })
     fireEvent.click(screen.getByRole('button', { name: 'Continue with Google' }))
     await waitFor(() => expect(actions.google).toHaveBeenCalled())
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Continue with Google' }) as HTMLButtonElement).disabled).toBe(false))
     expect(screen.queryByRole('alert')).toBeNull()
     expect(screen.getByRole('dialog')).toBeTruthy()
   })

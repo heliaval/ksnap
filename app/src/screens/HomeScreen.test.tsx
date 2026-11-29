@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import HomeScreen from './HomeScreen'
 
 vi.mock('@/components/CursorGrid', () => ({ default: () => null }))
@@ -21,5 +21,19 @@ describe('HomeScreen', () => {
     render(<HomeScreen actions={actions} />)
     fireEvent.click(screen.getAllByRole('button', { name })[0])
     expect(screen.getByRole('dialog', { name: 'Sign in to kSnap' })).toBeTruthy()
+  })
+
+  it('keeps the sample panel inert and button-free', () => {
+    render(<HomeScreen actions={actions} />)
+    const panel = screen.getByTestId('home-sample')
+    expect(panel.hasAttribute('inert')).toBe(true)
+    expect(panel.className).toContain('[&_button]:hidden')
+  })
+
+  it('passes actions to the card', async () => {
+    render(<HomeScreen actions={actions} />)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Sign in' })[0])
+    fireEvent.click(screen.getByRole('button', { name: 'Continue with Google' }))
+    await waitFor(() => expect(actions.google).toHaveBeenCalled())
   })
 })
