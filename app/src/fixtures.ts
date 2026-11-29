@@ -92,7 +92,7 @@ const page = (id: string, index: number, lines: Line[], extra: Partial<Page> = {
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3600_000)
 
 export const docs: Doc[] = [
-  { id: 'chem', title: 'Intermolecular forces practice', subject: 'Chemistry worksheet', titleUserSet: false, titleSource: 'device', pageCount: 1, tags: ['chemistry', 'worksheet', 'intermolecular forces'], updatedAt: hoursAgo(2) },
+  { id: 'chem', title: 'Intermolecular forces practice', subject: 'Chemistry worksheet', titleUserSet: false, titleSource: 'device', pageCount: 1, tags: ['chemistry', 'worksheet', 'intermolecular forces'], thumb: "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 52'%3E%3Crect width='40' height='52' fill='%23f6f1e4'/%3E%3Cpath d='M5 10h30M5 16h30M5 22h22M5 28h30M5 34h18' stroke='%23556' stroke-width='1.5'/%3E%3C/svg%3E", updatedAt: hoursAgo(2) },
   { id: 'math', title: 'Truth tables and implication', subject: 'Discrete mathematics', titleUserSet: false, titleSource: 'cloud', pageCount: 1, tags: ['discrete math', 'logic', 'truth tables'], updatedAt: hoursAgo(26) },
   { id: 'receipt', title: 'Greenway Market receipt', subject: 'Receipt', titleUserSet: false, titleSource: 'device', pageCount: 1, tags: ['receipt', 'groceries', 'greenway market'], updatedAt: hoursAgo(75) },
 ]

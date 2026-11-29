@@ -31,3 +31,39 @@ describe('DocRow title', () => {
     expect(screen.getByText('Untitled')).toBeTruthy()
   })
 })
+
+describe('DocRow picture', () => {
+  const base = { id: 'a', title: 'Lease', subject: 'Rental', titleUserSet: false, titleSource: 'device', pageCount: 2, tags: ['rent', 'flat'], updatedAt: now } as Doc
+  const show = (d: Partial<Doc>, why?: string) => render(<MemoryRouter><DocRow doc={{ ...base, ...d }} why={why} /></MemoryRouter>)
+  afterEach(cleanup)
+  it('shows the stored thumbnail as a decorative lazy image', () => {
+    const { container } = show({ thumb: 'data:image/jpeg;base64,AAAA' })
+    const img = container.querySelector('img')!
+    expect(img.getAttribute('src')).toBe('data:image/jpeg;base64,AAAA')
+    expect(img.getAttribute('alt')).toBe('')
+    expect(img.getAttribute('loading')).toBe('lazy')
+  })
+  it('shows a quiet placeholder without a thumbnail', () => {
+    const { container } = show({})
+    expect(screen.getByTestId('thumb-empty')).toBeTruthy()
+    expect(container.querySelector('img')).toBeNull()
+  })
+  it('masks a gift card even when it has a thumbnail', () => {
+    const { container } = show({ docTypeUser: 'gift_card', thumb: 'data:image/jpeg;base64,AAAA' })
+    expect(screen.getByTestId('thumb-masked')).toBeTruthy()
+    expect(container.querySelector('img')).toBeNull()
+  })
+  it('masks a gift card detected from the subject', () => {
+    show({ subject: 'Gift card from Aunt May', thumb: 'data:image/jpeg;base64,AAAA' })
+    expect(screen.getByTestId('thumb-masked')).toBeTruthy()
+  })
+  it('lets an explicit type override a gift card subject', () => {
+    show({ subject: 'Gift card', docTypeUser: 'receipt' })
+    expect(screen.getByTestId('thumb-empty')).toBeTruthy()
+  })
+  it('renders no tag chips but keeps the why-it-matched line', () => {
+    show({}, 'Mentions the deposit')
+    expect(screen.queryByText('rent')).toBeNull()
+    expect(screen.getByText('Mentions the deposit')).toBeTruthy()
+  })
+})
