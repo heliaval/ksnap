@@ -64,7 +64,7 @@ async function process(uid: string, docId: string, pageId: string, jpeg: string,
   const saveThumb: Parameters<typeof processPage>[0]['saveThumb'] = async (b64, meta) => {
     if (meta.docType === 'gift_card') return
     const thumb = await makeThumb('data:image/jpeg;base64,' + b64, meta.box, meta.quad)
-    if (thumb) await updateDoc(docRef(uid, docId), { thumb })
+    if (thumb) await updateDoc(docRef(uid, docId), { thumb, thumbV: 2 })
   }
   try {
     await processPage({ read: readPage, repair: repairLatex, savePage: (p) => updateDoc(pageRef(uid, docId, pageId), p), ...(index === 0 ? { saveThumb } : {}) }, jpeg)
@@ -147,7 +147,7 @@ export const updateLine = async (uid: string, docId: string, pageId: string, i: 
 export const applyFix = (uid: string, docId: string, pageId: string, i: number, text: string, source: Fixer, expectedText: string) =>
   editLine(uid, docId, pageId, i, text, source, expectedText)
 
-export async function setTitle(uid: string, docId: string, title: string, subject: string, source: Fixer | 'user', extra: { tags?: string[]; searchText?: string; fields?: Record<string, string>; paper?: Doc['paper'] } = {}): Promise<void> {
+export async function setTitle(uid: string, docId: string, title: string, subject: string, source: Fixer | 'user', extra: { tags?: string[]; searchText?: string; fields?: Record<string, string>; paper?: Doc['paper']; docType?: DocType } = {}): Promise<void> {
   const ref = docRef(uid, docId)
   await runTransaction(db, async (tx) => {
     const patch = titlePatch(toDoc(docId, (await tx.get(ref)).data()!), { title, subject, ...extra }, source)

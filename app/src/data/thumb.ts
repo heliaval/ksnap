@@ -1,18 +1,46 @@
 import { collection, doc as fdoc, getDocs, limit, orderBy, query, updateDoc } from 'firebase/firestore'
+import { readPage } from '@/ai/read'
 import { db } from '@/firebase'
 import { makeThumb } from '@/lib/thumb'
 import type { Doc, Page } from '@/lib/types'
 import { getImage } from './docs'
 
-/** A thumbnail for an older document, made from its first page; written back to the document best effort. Null when there is no page image or no small enough thumbnail. */
+/** A thumbnail for an older document, made from its first page; written back to the document best effort. Null when there is no page image or no small enough thumbnail.
+ *  A page without outline (read before quad/box existed) is read once more in the cloud for its outline, type and paper traits; the lines of that read are ignored. */
 export async function backfillThumb(uid: string, doc: Doc): Promise<string | null> {
+  if ((doc.docTypeUser ?? doc.docType) === 'gift_card') return null
   const ref = fdoc(db, 'users', uid, 'docs', doc.id)
   const first = (await getDocs(query(collection(ref, 'pages'), orderBy('index'), limit(1)))).docs[0]
   if (!first) return null
   const page = first.data() as Partial<Page>
   const jpeg = await getImage(uid, doc.id, first.id)
   if (!jpeg) return null
-  const thumb = await makeThumb('data:image/jpeg;base64,' + jpeg, page.box, page.quad)
-  if (thumb) await updateDoc(ref, { thumb }).catch(() => {}) // best effort: the card still shows it this session
+  let { box, quad } = page
+  let docType: Doc['docType']
+  let paper: Doc['paper']
+  let done = true // false: the cloud was needed and failed, so thumbV stays unset and the next session retries
+  if (!quad && !box) {
+    try {
+      if (navigator.onLine === false) throw new Error('offline')
+      const r = await readPage(jpeg)
+      const found = { ...(r.docType ? { docType: r.docType } : {}), ...(r.box ? { box: r.box } : {}), ...(r.quad ? { quad: r.quad } : {}), ...(r.paperColor ? { paperColor: r.paperColor } : {}), ...(r.ruling ? { ruling: r.ruling } : {}) }
+      const patch = Object.fromEntries(Object.entries(found).filter(([k]) => page[k as keyof Page] == null))
+      if (Object.keys(patch).length) await updateDoc(first.ref, patch).catch(() => {})
+      ;({ box, quad } = { box: page.box ?? r.box, quad: page.quad ?? r.quad ?? undefined })
+      docType = r.docType ?? undefined
+      const color = page.paperColor ?? r.paperColor
+      const ruling = page.ruling ?? r.ruling
+      if (color || ruling) paper = { ...(color ? { color } : {}), ...(ruling ? { ruling } : {}) }
+    } catch {
+      done = false
+    }
+  }
+  const meta = { ...(done ? { thumbV: 2 } : {}), ...(docType && !doc.docType ? { docType } : {}), ...(paper && !doc.paper ? { paper } : {}) }
+  if (docType === 'gift_card') {
+    await updateDoc(ref, meta).catch(() => {}) // never a picture for a gift card
+    return null
+  }
+  const thumb = await makeThumb('data:image/jpeg;base64,' + jpeg, box, quad)
+  if (thumb) await updateDoc(ref, { thumb, ...meta }).catch(() => {}) // best effort: the card still shows it this session
   return thumb
 }

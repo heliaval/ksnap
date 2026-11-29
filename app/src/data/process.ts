@@ -9,7 +9,7 @@ import type { Box, Doc, DocType, Line, Page, Quad } from '@/lib/types'
 export const MAX_LINES = 400 // firestore.rules limit on pages.lines
 
 type Source = 'device' | 'cloud'
-type TitleNext = { title: string; subject: string; tags?: string[]; searchText?: string; fields?: Record<string, string>; paper?: Doc['paper'] }
+type TitleNext = { title: string; subject: string; tags?: string[]; searchText?: string; fields?: Record<string, string>; paper?: Doc['paper']; docType?: DocType }
 
 export async function processPage(
   deps: { read: typeof readPage; repair: typeof repairLatex; savePage: (patch: Partial<Page>) => Promise<void>; saveThumb?: (photoBase64: string, meta: { docType: DocType | null; box: Box | null; quad: Quad | null }) => Promise<void> },
@@ -66,13 +66,14 @@ export async function fileIfReady(deps: {
   doc: Doc
   pages: Page[]
   fileDoc: typeof fileDocAi
-  save: (next: Required<Omit<TitleNext, 'paper'>> & Pick<TitleNext, 'paper'>, source: Source) => Promise<void>
+  save: (next: Required<Omit<TitleNext, 'paper' | 'docType'>> & Pick<TitleNext, 'paper' | 'docType'>, source: Source) => Promise<void>
 }): Promise<void> {
   const { doc, pages } = deps
   if (doc.titleUserSet || !pages.length || pages.some((p) => p.status !== 'done')) return
   const r = await deps.fileDoc(pages.flatMap((p) => p.lines), effectiveType(doc, pages)).catch(() => null) // no usable title: keep the existing one
   const paper = paperOf(pages)
-  if (r) await deps.save({ title: r.title, subject: r.subject, tags: r.tags, fields: r.fields, searchText: searchTextOf(pages), ...(paper ? { paper } : {}) }, r.source)
+  const docType = pages.filter((p) => p.status === 'done').sort((a, b) => a.index - b.index)[0]?.docType // page 1's detected type
+  if (r) await deps.save({ title: r.title, subject: r.subject, tags: r.tags, fields: r.fields, searchText: searchTextOf(pages), ...(paper ? { paper } : {}), ...(docType ? { docType } : {}) }, r.source)
 }
 
 export async function pickGroup(

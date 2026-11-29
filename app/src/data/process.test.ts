@@ -180,6 +180,17 @@ describe('fileIfReady paper', () => {
   })
 })
 
+describe('fileIfReady docType', () => {
+  const fileDoc = vi.fn(async (_l: Line[], _t?: string) => ({ title: 'T', subject: 'S', tags: [], fields: {}, source: 'cloud' as const }))
+  it("copies page 1's detected docType onto the save only when present", async () => {
+    const save = vi.fn(async (_n: unknown, _s: unknown) => {})
+    await fileIfReady({ doc: doc(), pages: [{ ...page('done'), docType: 'ticket_or_pass' }], fileDoc, save })
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ docType: 'ticket_or_pass' }), 'cloud')
+    await fileIfReady({ doc: doc(), pages: [page('done')], fileDoc, save })
+    expect(save.mock.calls[1][0]).not.toHaveProperty('docType')
+  })
+})
+
 describe('pickGroup', () => {
   const c = [{ docId: 'a', title: 'A', tail: 'ta' }, { docId: 'b', title: 'B', tail: 'tb' }, { docId: 'c', title: 'C', tail: 'tc' }]
   it('returns the first yes and stops asking', async () => {

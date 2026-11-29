@@ -75,6 +75,14 @@ describe.skipIf(!emu)('firestore.rules for document types', () => {
     await expect(setDoc(docRef(as('alice'), 'm'), { thumb: 'x'.repeat(40000) })).rejects.toThrow()
     await expect(setDoc(docRef(as('alice'), 'n'), { thumb: 5 })).rejects.toThrow()
   })
+  it('allows a detected doc docType, denies an unknown one', async () => {
+    await expect(setDoc(docRef(as('alice'), 'o'), { docType: 'ticket_or_pass' })).resolves.toBeUndefined()
+    await expect(setDoc(docRef(as('alice'), 'p'), { docType: 'passport' })).rejects.toThrow()
+  })
+  it('allows a numeric thumbV, denies other types', async () => {
+    await expect(setDoc(docRef(as('alice'), 'q'), { thumbV: 2 })).resolves.toBeUndefined()
+    await expect(setDoc(docRef(as('alice'), 'r'), { thumbV: '2' })).rejects.toThrow()
+  })
   it('denies another user reading the doc', async () => {
     await setDoc(docRef(as('alice'), 'f'), { title: 't' })
     await expect(getDoc(docRef(as('bob'), 'f'))).rejects.toThrow()

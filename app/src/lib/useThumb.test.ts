@@ -13,7 +13,7 @@ class FakeIO {
   unobserve() {}
 }
 const show = (i = observers.length - 1) => act(async () => observers[i].cb([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver))
-const mk = (id: string, thumb?: string) => ({ id, thumb, title: '' }) as unknown as Doc
+const mk = (id: string, thumb?: string) => ({ id, thumb, thumbV: thumb ? 2 : undefined, title: '' }) as unknown as Doc
 const mount = (d: Doc, enabled: boolean, load?: (d: Doc) => Promise<string | null>, scope = 'u1') => {
   const h = renderHook(() => useThumb(d, enabled, load, scope))
   act(() => h.result.current.ref(document.createElement('div')))

@@ -20,6 +20,8 @@ service cloud.firestore {
         && (!('paper' in d) || (d.paper is map && d.paper.keys().hasOnly(['color', 'ruling'])
             && (!('color' in d.paper) || paperColor(d.paper.color))
             && (!('ruling' in d.paper) || ruling(d.paper.ruling))))
+        && (!('docType' in d) || d.docType == null || docType(d.docType))
+        && (!('thumbV' in d) || d.thumbV is number)
         && (!('thumb' in d) || (d.thumb is string && d.thumb.size() < 40000));
     }
     // Explicit matches, not users/{uid}/{document=**}: Firestore ORs matching rules, so a recursive

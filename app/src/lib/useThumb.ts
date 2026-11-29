@@ -50,7 +50,7 @@ export function useThumb(doc: Doc, enabled: boolean, load?: (doc: Doc) => Promis
   const [got, setGot] = useState<{ key: string; src: string | null } | null>(null)
   const ref = useCallback((e: Element | null) => setEl(e), [])
   const key = `${scope}/${doc.id}`
-  const active = !doc.thumb && enabled && !!load && typeof IntersectionObserver === 'function'
+  const active = (!doc.thumb || !doc.thumbV) && enabled && !!load && typeof IntersectionObserver === 'function'
 
   useEffect(() => {
     if (!active || !el || !load) return
