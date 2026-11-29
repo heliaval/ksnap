@@ -37,6 +37,7 @@ export interface MicroSlatsProps extends Partial<WaveValues> {
   intro?: boolean;
   introDuration?: number;
   paused?: boolean;
+  maxDpr?: number;
   className?: string;
   style?: CSSProperties;
 }
@@ -58,6 +59,7 @@ interface Settings extends WaveValues {
   intro: boolean;
   introDuration: number;
   paused: boolean;
+  maxDpr: number;
 }
 
 interface GridLayout {
@@ -457,6 +459,7 @@ const MicroSlats = ({
   intro = true,
   introDuration = 1.5,
   paused = false,
+  maxDpr = 2,
   className = '',
   style
 }: MicroSlatsProps) => {
@@ -501,7 +504,8 @@ const MicroSlats = ({
       lean,
       intro,
       introDuration,
-      paused
+      paused,
+      maxDpr
     };
     wakeRef.current?.();
   });
@@ -712,7 +716,7 @@ const MicroSlats = ({
     const applyResize = () => {
       width = Math.max(1, container.clientWidth);
       height = Math.max(1, container.clientHeight);
-      renderer.dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(PIXEL_BUDGET / (width * height)));
+      renderer.dpr = Math.min(window.devicePixelRatio || 1, settingsRef.current?.maxDpr ?? 2, Math.sqrt(PIXEL_BUDGET / (width * height)));
       renderer.setSize(width, height);
       buildFluid();
     };

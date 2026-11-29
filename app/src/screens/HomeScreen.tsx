@@ -6,6 +6,7 @@ import SignInDialog, { type AuthActions } from '@/components/SignInDialog'
 import { Button } from '@/components/ui/button'
 import SpecularButton from '@/components/ui/specular-button'
 import WhereLabel from '@/components/WhereLabel'
+import { readBgProfile } from '@/lib/bgProfile'
 import { useWalkthrough, WalkthroughChrome, WalkthroughOverlay } from '@/components/Walkthrough'
 
 const steps = [
@@ -19,10 +20,11 @@ const matches = (q: string) => !!window.matchMedia?.(q)?.matches
 
 export default function HomeScreen({ actions, defaultOpen = false, signedIn = false, onOpenLibrary }: { actions: AuthActions; defaultOpen?: boolean; signedIn?: boolean; onOpenLibrary?: () => void }) {
   const [open, setOpen] = useState(defaultOpen)
-  // Coarse pointers and reduced motion get static slats.
-  const still = matches('(pointer: coarse)') || matches('(prefers-reduced-motion: reduce)')
+  // Reduced motion gets static slats; touch gets a slow ambient drift with no pointer input.
   const reduced = matches('(prefers-reduced-motion: reduce)')
   const coarse = matches('(pointer: coarse)')
+  const still = coarse || reduced
+  const bg = readBgProfile()
   const { step: walk, typed, start, cont, close, setTyped } = useWalkthrough(steps.length, noop)
   const walking = walk !== null
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -41,25 +43,25 @@ export default function HomeScreen({ actions, defaultOpen = false, signedIn = fa
 
   return (
     <div className="min-h-svh pb-24 md:pb-0">
-      <div aria-hidden="true" data-testid="home-grid" className="pointer-events-none fixed inset-0 -z-10">
+      <div aria-hidden="true" data-testid="home-grid" className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-lvh">
         {/* color and glintColor mirror DESIGN.md palette #92 tokens (sage, mint) */}
         <MicroSlats
           preset="swell"
           color="#cdd8b5"
           glintColor="#e9ffe1"
           backgroundColor="transparent"
-          slatWidth={12}
-          slatHeight={34}
-          gap={4}
+          {...bg.slats}
+          speed={bg.speed}
+          maxDpr={bg.phone ? bg.dpr : undefined}
           glint={0.7}
-          contrast={still ? 2.8 : 2.3}
+          contrast={reduced ? 2.8 : 2.3}
           fog={0.35}
           cursorStrength={1.6}
           cursorSize={60}
           roundness={0.75}
           swirl={0}
           lean={0}
-          paused={still}
+          paused={reduced}
           interactive={!still}
           intro={!still}
         />
