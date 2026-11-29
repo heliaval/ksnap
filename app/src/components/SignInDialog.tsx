@@ -82,7 +82,7 @@ export default function SignInDialog({ open, onOpenChange, actions }: { open: bo
       <DialogContent className="font-sans">
         <img src={mark} alt="" className="h-6 w-auto justify-self-start" />
         <DialogTitle className="text-xl leading-tight">{creating ? 'Create your kSnap account' : 'Sign in to kSnap'}</DialogTitle>
-        <Button variant="outline" size="lg" disabled={pending} onClick={() => void run(actions.google)}>
+        <Button variant="outline" size="lg" className="rounded-full" disabled={pending} onClick={() => void run(actions.google)}>
           <GoogleLogoIcon />
           Continue with Google
         </Button>
@@ -114,7 +114,7 @@ export default function SignInDialog({ open, onOpenChange, actions }: { open: bo
               {message}
             </p>
           )}
-          <Button type="submit" size="lg" disabled={pending}>
+          <Button type="submit" size="lg" className="rounded-full" disabled={pending}>
             {creating ? 'Create account' : 'Sign in'}
           </Button>
         </form>

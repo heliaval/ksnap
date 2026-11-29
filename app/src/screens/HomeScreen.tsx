@@ -55,22 +55,25 @@ export default function HomeScreen({ actions, defaultOpen = false }: { actions: 
             <img src={mark} alt="" className="h-5 w-auto" />
             <img src={wordmark} alt="kSnap" className="h-3 w-auto" />
           </div>
-          <Button variant="ghost" className="pointer-coarse:min-h-11 pointer-coarse:min-w-11" onClick={() => setOpen(true)}>Sign in</Button>
+          <Button variant="ghost" className="rounded-full pointer-coarse:min-h-11 pointer-coarse:min-w-11" onClick={() => setOpen(true)}>Sign in</Button>
         </header>
 
         <main className="mx-auto max-w-6xl px-4 pb-10 md:flex md:min-h-[calc(100svh-3.5rem)] md:flex-col md:justify-center md:px-6">
           <div className="mx-auto flex max-w-2xl flex-col items-center pt-16 text-center md:pt-0">
-            <h1 className="font-page text-[1.75rem] leading-tight font-medium md:text-[2.25rem]">Paper pages, typed up.</h1>
-            <p className="mt-4 font-page text-[1.125rem] leading-relaxed text-muted-foreground">
-              Photograph a paper page on your phone. The text appears on your laptop, ready to edit and save as a PDF.
+            <h1 className="font-page text-[2.25rem] leading-tight font-medium md:text-[3rem]">Snap!</h1>
+            <p className="mt-4 max-w-xl font-page text-[1.125rem] leading-relaxed text-muted-foreground">
+              Snap a picture of anything: homework, receipts, sticky notes, gift cards or passes. kSnap turns it into clean, typeset text in a layout that is easy to read, ready to edit, print or save as a PDF.
+            </p>
+            <p className="mt-3 max-w-lg font-sans text-[0.8125rem] leading-relaxed text-muted-foreground">
+              Gemini reads the page in the cloud. Gemini Nano on your laptop names it, files it, groups related pages and fixes broken math, all on your device.
             </p>
             <div className="mt-8 flex gap-3">
-              <div className="hidden md:block">{getStarted('h-11 px-6')}</div>
-              <Button variant="outline" className="h-11 px-6" onClick={toSteps}>How it works</Button>
+              <div className="hidden md:block">{getStarted('h-11 rounded-full px-6')}</div>
+              <Button variant="outline" className="h-11 rounded-full px-6" onClick={toSteps}>How it works</Button>
             </div>
           </div>
 
-          <ol id="steps" className="mt-16 scroll-mt-6 grid rounded-md border border-border/60 bg-background/90 supports-[backdrop-filter]:bg-background/30 supports-[backdrop-filter]:backdrop-blur-xl px-4 md:px-6 divide-y divide-border/60 md:mt-24 md:grid-cols-3 md:divide-x md:divide-y-0">
+          <ol id="steps" className="mt-16 scroll-mt-6 grid rounded-md border border-border/60 bg-background/90 supports-[backdrop-filter]:bg-background/30 supports-[backdrop-filter]:backdrop-blur-md px-4 md:px-6 divide-y divide-border/60 md:mt-24 md:grid-cols-3 md:divide-x md:divide-y-0">
             {steps.map((s, i) => (
               <li key={s.name} className="py-5 md:px-6 md:first:pl-0 md:last:pr-0">
                 <div className="flex items-center gap-3">
@@ -85,7 +88,7 @@ export default function HomeScreen({ actions, defaultOpen = false }: { actions: 
         </main>
 
         <div className="fixed inset-x-0 bottom-0 border-t border-border bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
-          {getStarted('h-12 w-full')}
+          {getStarted('h-12 w-full rounded-full')}
         </div>
       </div>
       <SignInDialog open={open} onOpenChange={setOpen} actions={actions} />

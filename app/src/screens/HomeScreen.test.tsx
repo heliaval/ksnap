@@ -11,10 +11,25 @@ afterEach(cleanup)
 describe('HomeScreen', () => {
   it('shows the headline and a non-interactive grid wrapper', () => {
     render(<HomeScreen actions={actions} />)
-    expect(screen.getByRole('heading', { level: 1, name: 'Paper pages, typed up.' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1, name: 'Snap!' })).toBeTruthy()
     const grid = screen.getByTestId('home-grid')
     expect(grid.getAttribute('aria-hidden')).toBe('true')
     expect(grid.className).toContain('pointer-events-none')
+  })
+
+  it('shows the sentence and the technical line', () => {
+    render(<HomeScreen actions={actions} />)
+    expect(screen.getByText(/^Snap a picture of anything: homework, receipts, sticky notes, gift cards or passes\. kSnap turns it into clean, typeset text/)).toBeTruthy()
+    expect(screen.getByText(/^Gemini reads the page in the cloud\. Gemini Nano on your laptop names it/)).toBeTruthy()
+  })
+
+  it('uses pill buttons on the home page and in the card', () => {
+    render(<HomeScreen actions={actions} />)
+    for (const name of ['Get started', 'How it works', 'Sign in']) {
+      for (const b of screen.getAllByRole('button', { name })) expect(b.className).toContain('rounded-full')
+    }
+    fireEvent.click(screen.getAllByRole('button', { name: 'Sign in' })[0])
+    expect(screen.getByRole('button', { name: 'Continue with Google' }).className).toContain('rounded-full')
   })
 
   it.each(['Sign in', 'Get started'])('%s opens the sign-in card', (name) => {

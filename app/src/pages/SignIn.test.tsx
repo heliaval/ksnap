@@ -20,7 +20,7 @@ const show = () => render(<MemoryRouter><SignIn /></MemoryRouter>)
 describe('SignIn page', () => {
   it('names the page', () => {
     show()
-    expect(screen.getByRole('heading', { level: 1, name: 'Paper pages, typed up.' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1, name: 'Snap!' })).toBeTruthy()
   })
   it('both buttons open the card', async () => {
     show()
