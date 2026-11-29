@@ -17,10 +17,10 @@ describe('HomeScreen', () => {
     expect(grid.className).toContain('pointer-events-none')
   })
 
-  it('shows the sentence and the technical line', () => {
+  it('shows the sentence and no technical line', () => {
     render(<HomeScreen actions={actions} />)
-    expect(screen.getByText(/^Snap a picture of anything: homework, receipts, sticky notes, gift cards or passes\. kSnap turns it into clean, typeset text/)).toBeTruthy()
-    expect(screen.getByText(/^Gemini reads the page in the cloud\. Gemini Nano on your laptop names it/)).toBeTruthy()
+    expect(screen.getByText(/^Take a picture of anything: homework, receipts, sticky notes, gift cards or passes\. kSnap turns it into clean, typeset text/)).toBeTruthy()
+    expect(screen.queryByText(/Gemini reads the page in the cloud/)).toBeNull()
   })
 
   it('uses pill buttons on the home page and in the card', () => {
