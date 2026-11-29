@@ -63,6 +63,17 @@ describe('Typewriter', () => {
     expect(onDone).toHaveBeenCalledTimes(1)
   })
 
+  it('finishes at once when instant turns on mid-typing', () => {
+    const onDone = vi.fn()
+    const { rerender } = render(<Typewriter text="abcdef" onDone={onDone} />)
+    advance(50)
+    expect(typed()).toBe('ab')
+    rerender(<Typewriter text="abcdef" onDone={onDone} instant />)
+    expect(typed()).toBe('abcdef')
+    expect(onDone).toHaveBeenCalled()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
   it('shows the cursor while typing', () => {
     render(<Typewriter text="abc" />)
     expect(screen.getByTestId('typewriter-cursor')).toBeTruthy()

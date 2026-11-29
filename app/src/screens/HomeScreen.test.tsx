@@ -96,7 +96,14 @@ describe('How it works walkthrough', () => {
   }
   const advance = (ms: number) => act(() => void vi.advanceTimersByTime(ms))
   const active = () => [...document.querySelectorAll('#steps li')].findIndex((l) => l.getAttribute('data-active') === 'true')
-  const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+  const cont = () => screen.getByRole('button', { name: /^Click to (continue|finish)$/ })
+  const typed = () => screen.getByTestId('typewriter-typed').textContent
+  const closeBtn = () => screen.getByRole('button', { name: 'Close walkthrough' })
+  // First click finishes the text, the second moves on.
+  const next = () => {
+    fireEvent.click(cont())
+    fireEvent.click(cont())
+  }
 
   beforeEach(() => {
     vi.useFakeTimers()
@@ -112,87 +119,140 @@ describe('How it works walkthrough', () => {
   it.each([
     [true, 'auto'],
     [false, 'smooth'],
-  ])('opens on step 1 and scrolls it into view (reduced motion %s)', (reduced, behavior) => {
+  ])('opens on step 1 and scrolls the caption and panel into view (reduced motion %s)', (reduced, behavior) => {
     setup(reduced)
-    const li = document.querySelectorAll('#steps li')[0]
-    expect(li.getAttribute('data-active')).toBe('true')
+    expect(document.querySelectorAll('#steps li')[0].getAttribute('data-active')).toBe('true')
     expect(scroll).toHaveBeenCalledWith({ block: 'center', behavior })
-    expect(scroll.mock.contexts[0]).toBe(li)
+    const dialog = screen.getByRole('dialog', { name: 'How kSnap works' })
+    expect(scroll.mock.contexts[0]).toBe(dialog)
+    expect(dialog.contains(document.getElementById('steps'))).toBe(true)
   })
 
-  it('opens with step 1 typing', () => {
+  it('opens with step 1 typing and focus on the continue button', () => {
     setup()
     expect(screen.getByRole('status').textContent).toContain(MORE[0])
-    expect(screen.getByTestId('typewriter-typed').textContent).toBe('')
+    expect(typed()).toBe('')
     expect([...document.querySelectorAll('#steps li')].map((l) => l.getAttribute('data-active'))).toEqual(['true', 'false', 'false'])
     expect(screen.getByTestId('walkthrough-overlay')).toBeTruthy()
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Next' }))
+    expect(document.activeElement).toBe(cont())
+    expect(cont().textContent).toBe('Click to continue')
   })
 
-  it('auto-advances 1.5 s after typing', () => {
+  it('has no Back, Next or Done buttons', () => {
     setup()
-    advance(typeTime(0))
-    advance(1499)
-    expect(active()).toBe(0)
-    advance(1)
-    expect(active()).toBe(1)
+    for (const name of ['Back', 'Next', 'Done']) expect(screen.queryByRole('button', { name })).toBeNull()
   })
 
-  it('Next during the wait advances once', () => {
+  it('puts one shared caption above the panel, outside the cells', () => {
     setup()
-    advance(typeTime(0))
-    click('Next')
-    advance(1500)
-    expect(active()).toBe(1)
+    const steps = document.getElementById('steps')!
+    const caption = screen.getByRole('status')
+    expect(steps.contains(caption)).toBe(false)
+    expect(steps.querySelector('[data-testid="typewriter-typed"]')).toBeNull()
+    expect(caption.compareDocumentPosition(steps) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByRole('dialog', { name: 'How kSnap works' }).contains(caption)).toBe(true)
   })
 
-  it('Next mid-typing does not skip a step', () => {
+  it('keeps the panel the same size on every step', () => {
+    setup()
+    const steps = document.getElementById('steps')!
+    const cls = steps.className
+    const texts = () => [...steps.querySelectorAll('li p')].map((p) => p.textContent)
+    const before = texts()
+    next()
+    next()
+    expect(active()).toBe(2)
+    expect(steps.className).toBe(cls)
+    expect(texts()).toEqual(before)
+  })
+
+  it('first click finishes the text, the next click moves on', () => {
     setup()
     advance(500)
-    click('Next')
+    expect(typed()!.length).toBeLessThan(MORE[0].length)
+    fireEvent.click(cont())
+    expect(typed()).toBe(MORE[0])
+    expect(active()).toBe(0)
+    fireEvent.click(cont())
     expect(active()).toBe(1)
+    expect(typed()).toBe('')
+  })
+
+  it('a click after the text typed on its own moves on', () => {
+    setup()
     advance(typeTime(0))
+    expect(typed()).toBe(MORE[0])
+    fireEvent.click(cont())
     expect(active()).toBe(1)
   })
 
-  it('step 3 stops and Done closes', () => {
+  it('never advances by itself', () => {
     setup()
-    click('Next')
-    click('Next')
+    advance(typeTime(0) + 20000)
+    expect(active()).toBe(0)
+  })
+
+  it('last step says Click to finish and a click on the finished text closes', () => {
+    setup()
+    next()
+    next()
     expect(active()).toBe(2)
-    advance(10000)
-    expect(active()).toBe(2)
-    expect(screen.queryByRole('button', { name: 'Next' })).toBeNull()
-    click('Done')
+    expect(cont().textContent).toBe('Click to finish')
+    fireEvent.click(cont())
+    expect(typed()).toBe(MORE[2])
+    expect(screen.getByTestId('walkthrough-overlay')).toBeTruthy()
+    fireEvent.click(cont())
     expect(screen.queryByTestId('walkthrough-overlay')).toBeNull()
   })
 
-  it('Back, arrows and clamping', () => {
+  it('keeps the same button node across steps', () => {
     setup()
-    expect((screen.getByRole('button', { name: 'Back' }) as HTMLButtonElement).disabled).toBe(true)
+    const b = cont()
+    next()
+    expect(cont()).toBe(b)
+    expect(document.activeElement).toBe(b)
+    next()
+    expect(cont()).toBe(b)
+    expect(b.textContent).toBe('Click to finish')
+  })
+
+  it('arrows: right continues like a click, left goes back, clamped at step 1', () => {
+    setup()
+    fireEvent.keyDown(window, { key: 'ArrowLeft' })
+    expect(active()).toBe(0)
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    expect(typed()).toBe(MORE[0])
+    expect(active()).toBe(0)
     fireEvent.keyDown(window, { key: 'ArrowRight' })
     expect(active()).toBe(1)
     fireEvent.keyDown(window, { key: 'ArrowLeft' })
     expect(active()).toBe(0)
-    fireEvent.keyDown(window, { key: 'ArrowLeft' })
-    expect(active()).toBe(0)
-    fireEvent.keyDown(window, { key: 'ArrowRight' })
-    fireEvent.keyDown(window, { key: 'ArrowRight' })
-    fireEvent.keyDown(window, { key: 'ArrowRight' })
-    expect(active()).toBe(2)
+    expect(typed()).toBe('')
+  })
+
+  it('clicking the blurred overlay or the page area continues, not closes', () => {
+    setup()
+    fireEvent.click(screen.getByTestId('walkthrough-overlay'))
+    expect(typed()).toBe(MORE[0])
+    fireEvent.click(screen.getByTestId('walkthrough-overlay'))
+    expect(active()).toBe(1)
     expect(screen.getByTestId('walkthrough-overlay')).toBeTruthy()
-    click('Back')
-    expect(active()).toBe(1)
+    fireEvent.click(document.querySelectorAll('#steps li')[1])
+    expect(typed()).toBe(MORE[1])
+  })
+
+  it('a click on the continue button counts once', () => {
+    setup()
+    fireEvent.click(cont())
+    expect(typed()).toBe(MORE[0])
+    expect(active()).toBe(0)
   })
 
   it.each([
     ['Escape', () => fireEvent.keyDown(window, { key: 'Escape' })],
-    ['Close', () => fireEvent.click(screen.getByRole('button', { name: 'Close walkthrough' }))],
-    ['overlay click', () => fireEvent.click(screen.getByTestId('walkthrough-overlay'))],
-    ['Done', () => {
-      fireEvent.keyDown(window, { key: 'ArrowRight' })
-      fireEvent.keyDown(window, { key: 'ArrowRight' })
-      fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    ['Close', () => fireEvent.click(closeBtn())],
+    ['the last click', () => {
+      for (let k = 0; k < 3; k++) next()
     }],
   ])('closes and restores with %s', (_n, close) => {
     const trigger = setup()
@@ -209,7 +269,7 @@ describe('How it works walkthrough', () => {
   it('close stops timers', () => {
     setup()
     advance(500)
-    click('Close walkthrough')
+    fireEvent.click(closeBtn())
     advance(10000)
     expect(screen.queryByTestId('walkthrough-overlay')).toBeNull()
     expect(vi.getTimerCount()).toBe(0)
@@ -220,17 +280,18 @@ describe('How it works walkthrough', () => {
     const parts = () => [document.querySelector('header')!, screen.getByTestId('home-hero'), screen.getByTestId('home-bottom-bar')]
     for (const el of parts()) expect(el.hasAttribute('inert')).toBe(true)
     expect(screen.getByTestId('home-content').hasAttribute('inert')).toBe(false)
-    click('Close walkthrough')
+    fireEvent.click(closeBtn())
     for (const el of parts()) expect(el.hasAttribute('inert')).toBe(false)
   })
 
-  it('reduced motion shows the text at once and never auto-advances', () => {
+  it('reduced motion shows the text at once and the first click goes to the next step', () => {
     setup(true)
-    expect(screen.getByTestId('typewriter-typed').textContent).toBe(MORE[0])
+    expect(typed()).toBe(MORE[0])
     advance(10000)
     expect(active()).toBe(0)
-    click('Next')
+    fireEvent.click(cont())
     expect(active()).toBe(1)
+    expect(typed()).toBe(MORE[1])
   })
 
   it('keeps the overlay out of the page content and the content out of a stacking context', () => {
@@ -243,34 +304,20 @@ describe('How it works walkthrough', () => {
     expect(content.className).not.toMatch(/relative|z-|transform|filter/)
   })
 
-  it('edge arrows keep auto-advance alive and Done working', () => {
+  it.each([0, 1, 2])('the continue button describes itself with the full explanation on step %i', (i) => {
     setup()
-    advance(typeTime(0))
-    fireEvent.keyDown(window, { key: 'ArrowLeft' })
-    advance(1500)
-    expect(active()).toBe(1)
-    fireEvent.keyDown(window, { key: 'ArrowRight' })
-    fireEvent.keyDown(window, { key: 'ArrowRight' })
-    fireEvent.keyDown(window, { key: 'ArrowRight' })
-    expect(active()).toBe(2)
-    click('Done')
-    expect(screen.queryByTestId('walkthrough-overlay')).toBeNull()
-  })
-
-  it.each([0, 1, 2])('Next describes itself with the full explanation on step %i', (i) => {
-    setup()
-    for (let k = 0; k < i; k++) click('Next')
-    const next = screen.getByRole('button', { name: i === 2 ? 'Done' : 'Next' })
-    const el = document.getElementById(next.getAttribute('aria-describedby')!)
+    for (let k = 0; k < i; k++) next()
+    const el = document.getElementById(cont().getAttribute('aria-describedby')!)
     expect(el!.textContent).toBe(MORE[i])
   })
 
-  it('is a named modal dialog only while walking', () => {
+  it('is a named modal dialog holding the controls only while walking', () => {
     setup()
     const d = screen.getByRole('dialog', { name: 'How kSnap works' })
     expect(d.getAttribute('aria-modal')).toBe('true')
-    expect(d.contains(screen.getByRole('button', { name: 'Next' }))).toBe(true)
-    click('Close walkthrough')
+    expect(d.contains(cont())).toBe(true)
+    expect(d.contains(closeBtn())).toBe(true)
+    fireEvent.click(closeBtn())
     expect(screen.queryByRole('dialog', { name: 'How kSnap works' })).toBeNull()
   })
 
