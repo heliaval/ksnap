@@ -89,7 +89,6 @@ export default function Library({ uid }: { uid: string }) {
       status={status}
       onAddFiles={(f) => void addFiles(f)}
       account={user ? { name: user.displayName, email: user.email, photoURL: user.photoURL, onSignOut: () => void signOut() } : undefined}
-      onNew={() => createDoc(uid).then((id) => navigate(`/docs/${id}`), fail)}
       onGroup={(id, accept) => (accept ? acceptGroup : dismissGroup)(uid, id)}
       runSearch={async (q) => {
         const found = keywordCandidates(docs, Object.fromEntries(docs.map((d) => [d.id, d.searchText ?? ''])), q)

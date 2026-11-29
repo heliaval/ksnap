@@ -51,20 +51,23 @@ describe('docSummary', () => {
 })
 
 describe('Library', () => {
-  it('shows the empty invitation and a New document button', () => {
+  it('shows the empty invitation and an Add your first document button', () => {
     show()
     expect(screen.getByText('No documents yet')).toBeTruthy()
-    expect(screen.getByRole('button', { name: /New document/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Add your first document' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /New document/ })).toBeNull()
   })
   it('names the header logo link for screen readers', () => {
     show()
     expect(screen.getByRole('link', { name: 'kSnap, home' }).getAttribute('href')).toBe('/')
   })
-  it('creates a document and opens it', async () => {
+  it('adds the first document from the empty state and opens it', async () => {
     show()
-    fireEvent.click(screen.getByRole('button', { name: /New document/ }))
-    await waitFor(() => screen.getByText('doc page'))
+    const f = new File(['x'], 'a.png', { type: 'image/png' })
+    fireEvent.change(document.querySelector('input[type=file]')!, { target: { files: [f] } })
+    await screen.findByText('doc page')
     expect(createDoc).toHaveBeenCalledWith('u1')
+    expect(addPage).toHaveBeenCalledWith('u1', 'abc', f)
   })
   it('renders one row per document with its page count', () => {
     state.docs = [mk('a', 'Alpha'), mk('b', 'Beta', 1)]
