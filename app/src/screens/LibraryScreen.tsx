@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import AppHeader from '@/components/AppHeader'
 import type { Account } from '@/components/AccountMenu'
 import DebugStrip from '@/components/DebugStrip'
-import DocRow from '@/components/DocRow'
+import DocList from '@/components/DocList'
 import LibraryBackground from '@/components/LibraryBackground'
 import GroupSuggestion from '@/components/GroupSuggestion'
 import mark from '@/assets/brand/ksnap-mark.svg'
@@ -13,6 +13,7 @@ import SampleNote, { type SamplePhase } from '@/components/walkthrough/SampleNot
 import WhereLabel from '@/components/WhereLabel'
 import { LIFTED, useWalkthrough, WalkthroughChrome, WalkthroughOverlay } from '@/components/Walkthrough'
 import { cn } from '@/lib/utils'
+import { CARDS_READY, useLibraryView, type LibraryView } from '@/lib/libraryView'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { exampleQuery, noMatchQuery, searchFixture, suggestion } from '@/fixtures'
@@ -117,6 +118,7 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
     }
     return <GroupSuggestion {...s} pending={pending.includes(id)} onAccept={() => void done(true)} onKeep={() => void done(false)} />
   }
+  const { view, setView } = useLibraryView()
   const empty = docs.length === 0
   return (
     <div ref={root} className="min-h-screen" {...(walking && { role: 'dialog', 'aria-modal': true, 'aria-label': 'How the library works', onClick: cont })}>
@@ -150,10 +152,17 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
               <p className="mt-6 text-center text-[0.9375rem] text-muted-foreground">Add a page with the + button.</p>
             ) : (
               <section className="pt-10 md:pt-14">
-                <h2 className="pb-3 text-[0.9375rem] font-semibold">Your documents</h2>
-                <div className="border-t border-border">
-                  {rows.map(({ d, why }) => <DocRow key={d.id} doc={d} why={why} below={below(d.id)} />)}
+                <div className="flex items-center justify-between pb-3">
+                  <h2 className="text-[0.9375rem] font-semibold">Your documents</h2>
+                  {CARDS_READY && (
+                    <div className="flex gap-1.5">
+                      {(['cards', 'list'] as LibraryView[]).map((v) => (
+                        <Button key={v} variant="outline" aria-pressed={view === v} onClick={() => setView(v)} className="rounded-[6px] capitalize pointer-coarse:min-h-11 aria-pressed:bg-accent">{v === 'cards' ? 'Cards' : 'List'}</Button>
+                      ))}
+                    </div>
+                  )}
                 </div>
+                <DocList rows={rows} below={below} />
               </section>
             )) : (
               <section className="mx-auto mt-8 w-full max-w-[640px]">
@@ -171,7 +180,7 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
                         )}
                       </p>
                     )}
-                    <div className={phase === 'none' ? '' : 'border-t border-border'} aria-busy={phase === 'searching'}>
+                    <div className={phase === 'searching' ? 'border-t border-border' : ''} aria-busy={phase === 'searching'}>
                       {phase === 'searching' && [0, 1].map((i) => (
                         <div key={i} className="border-b border-border px-2 py-3.5" aria-label="Searching">
                           <Skeleton className="h-4 w-1/2" />
@@ -185,7 +194,7 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
                           <Button variant="outline" className="mt-3" onClick={clear}>Clear search</Button>
                         </div>
                       )}
-                      {phase === 'results' && rows.map(({ d, why }) => <DocRow key={d.id} doc={d} why={why} below={below(d.id)} />)}
+                      {phase === 'results' && <DocList rows={rows} below={below} />}
                     </div>
                   </div>
                 </div>
