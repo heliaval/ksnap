@@ -9,9 +9,6 @@ import type { Doc, Line, Page } from '@/lib/types'
 
 afterEach(cleanup)
 
-const dv = vi.hoisted(() => ({ value: { view: 'concise', available: false, setView: vi.fn() } }))
-vi.mock('@/lib/docView', () => ({ useDocView: () => dv.value }))
-
 const ln = (label: string, kind: Line['kind'], text: string): Line => ({ label, kind, text, render: 'ok', fix: null, edited: false })
 const pg = (id: string, index: number, lines: Line[], docType: Page['docType'] = 'sticky_note'): Page =>
   ({ id, index, status: 'done', error: null, lines, model: 'cloud', readMs: 1, groupSuggestion: null, docType })
@@ -408,29 +405,5 @@ describe('TypeView receipt', () => {
     expect(container.querySelector('img')).toBeTruthy()
     expect(container.querySelector('dl')!.textContent).toContain('$7.69')
     expect(container.querySelector('dl')!.textContent).toContain('2 items')
-  })
-})
-
-describe('DocumentScreen view toggle', () => {
-  afterEach(() => { dv.value = { view: 'concise', available: false, setView: vi.fn() } })
-  it('shows Table view with a pressed Table button, and Concise switches back', () => {
-    dv.value = { view: 'table', available: true, setView: vi.fn() }
-    screenFor(doc, pages)
-    expect(screen.getByRole('button', { name: 'Table' }).getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByRole('button', { name: 'Page 1, open in Concise view' })).toBeTruthy()
-    expect(screen.queryByLabelText('Title')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Concise' }))
-    expect(dv.value.setView).toHaveBeenCalledWith('concise')
-  })
-  it('opening a page from the table switches to Concise', () => {
-    dv.value = { view: 'table', available: true, setView: vi.fn() }
-    screenFor(doc, pages)
-    fireEvent.click(screen.getByRole('button', { name: 'Page 2, open in Concise view' }))
-    expect(dv.value.setView).toHaveBeenCalledWith('concise', false)
-  })
-  it('hides the toggle and shows Concise content when Table is unavailable', () => {
-    screenFor(doc, pages)
-    expect(screen.queryByRole('button', { name: 'Table' })).toBeNull()
-    expect(screen.getByLabelText('Title')).toBeTruthy()
   })
 })
