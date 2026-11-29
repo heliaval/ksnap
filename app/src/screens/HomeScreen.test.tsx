@@ -19,7 +19,13 @@ describe('HomeScreen', () => {
 
   it('shows the sentence and no technical line', () => {
     render(<HomeScreen actions={actions} />)
-    expect(screen.getByText(/^Take a picture of anything: homework, receipts, sticky notes, gift cards or passes\. kSnap turns it into clean, typeset text/)).toBeTruthy()
+    const one = screen.getByText('Take a picture of anything: homework, receipts, sticky notes, gift cards or passes.')
+    const two = screen.getByText('kSnap turns it into clean, typeset text in a layout that is easy to read, ready to edit, print or save as a PDF.')
+    expect(one).not.toBe(two)
+    expect(one.className).toContain('block')
+    expect(two.className).toContain('block')
+    expect(one.parentElement).toBe(two.parentElement)
+    expect(one.parentElement!.textContent).toBe(`${one.textContent}${two.textContent}`)
     expect(screen.queryByText(/Gemini reads the page in the cloud/)).toBeNull()
   })
 

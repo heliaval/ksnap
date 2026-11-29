@@ -59,10 +59,11 @@ export default function HomeScreen({ actions, defaultOpen = false }: { actions: 
         </header>
 
         <main className="mx-auto max-w-6xl px-4 pb-10 md:flex md:min-h-[calc(100svh-3.5rem)] md:flex-col md:justify-center md:px-6">
-          <div className="mx-auto flex max-w-2xl flex-col items-center pt-16 text-center md:pt-0">
+          <div className="mx-auto flex max-w-5xl flex-col items-center pt-16 text-center md:pt-0">
             <h1 className="font-page text-[2.25rem] leading-tight font-medium md:text-[3rem]">Snap!</h1>
-            <p className="mt-4 max-w-xl font-page text-[1.125rem] leading-relaxed text-muted-foreground">
-              Take a picture of anything: homework, receipts, sticky notes, gift cards or passes. kSnap turns it into clean, typeset text in a layout that is easy to read, ready to edit, print or save as a PDF.
+            <p className="mt-4 font-page text-base leading-relaxed text-muted-foreground">
+              <span className="block">Take a picture of anything: homework, receipts, sticky notes, gift cards or passes.</span>
+              <span className="mt-1 block">kSnap turns it into clean, typeset text in a layout that is easy to read, ready to edit, print or save as a PDF.</span>
             </p>
             <div className="mt-8 flex gap-3">
               <div className="hidden md:block">{getStarted('h-11 rounded-full px-6')}</div>
