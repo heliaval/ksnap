@@ -8,7 +8,7 @@ Spec: `docs/superpowers/specs/2026-11-26-ksnap-design.md`.
 **Purpose and audience.** Anyone with paper to turn into clean digital text: homework and worksheets (the origin case, often cursive with math), notes, receipts, forms. They snap pages on the phone and finish on the laptop: check the transcription, fix a line, save as PDF or copy. It must be understandable at first sight with no homework-specific wording, calm, legible, and fast to scan.
 
 **Sitemap.**
-- `/` Home for signed-out visitors: what kSnap does in a headline and one sentence, three steps, and a sign-in card opened from the corner "Sign in" button or "Get started" (Google, or email and password). Signed-in users go straight to `/docs`.
+- `/` Home for everyone: what kSnap does in a headline and one sentence, three steps, and a sign-in card opened from the corner "Sign in" button or "Get started" (Google, or email and password). Signed-in users see the same page with "Open library" in place of "Sign in" and "Get started"; the top-left logo on every screen returns here.
 - `/docs` Library: the user's documents, newest first, and "New document".
 - `/docs/:id` Document: pages in order; each page shows its photo and its transcribed lines; Add page; Export.
 - Print layout: the document page under print media (title, subject, lines; no chrome, no photos).
@@ -23,9 +23,9 @@ Links: Home → sign-in card → Library → Document; Document has a back link 
 4. Fix a line: a line that won't render shows the error → Fix LaTeX → fixed line, labelled "Fixed on device" or "Fixed in cloud".
 
 **Content per page.**
-- Home: small K mark and wordmark top left, Sign in top right; centered headline "Paper pages, typed up." and one sentence; Get started and a quiet "How it works" link; three steps (Snap, Read in cloud, Finish on device) with where-it-ran labels; a MicroSlats background. No sample page, no label above the headline.
+- Home: small K mark and wordmark top left, Sign in top right; centered headline "Snap!" and a sentence naming what to photograph and that it becomes clean, readable, typeset text (which AI runs where is said by the steps, not a separate line); Get started and a quiet "How it works" button that starts a short walkthrough (the page blurs except the active step box; the boxes keep their size and the step's longer explanation types out once as big plain text above all three, no box; plain "Click or tab to continue" text at the bottom ("Tap to continue" on touch); a click or Tab moves to the next step and the last one closes; Escape closes; the step boxes never change size); three steps (Snap, Read in cloud, Finish on device) with where-it-ran labels; a MicroSlats background. No sample page, no label above the headline.
 - Sign-in card: K mark, title, Continue with Google, email and password, Sign in / Create account toggle, Forgot password, one inline message line.
-- Library: document rows (title, subject, page count, last edited); empty state inviting the first document.
+- Library: a chat-style flow. A profile picture button top right (the Google photo, initials as fallback) opens a small menu (name and email, Home, Sign out); there is no New document button. Idle: a short heading "What are you looking for?", the centered prompt bar (Gemini Nano on the device does the finding; a plus button adds a new document from a photo or file; a rotating one-line status with a dot says whether the model is on this device or the cloud), two or three example prompt chips, then "Your documents" (title, subject, page count, last edited). After a question: the latest question as a message on the right and kSnap's answer on the left (the existing result texts and rows with why they matched); Clear returns to idle. On phones the prompt bar is docked at the bottom like a chat app. Empty library: an "Add your first document" action (no bar until there are documents).
 - Document: title and subject (editable), per-page block: photo, status, lines (each line: label, text with rendered math, kind marker printed/handwritten, where-it-ran label when AI touched it); Add page; Export; on-device status.
 - Print: title, type, date, lines in order grouped by label. Printed lines in the muted ink, handwritten lines in full ink. Table rows (receipt items) print as aligned columns.
 
@@ -34,7 +34,7 @@ Links: Home → sign-in card → Library → Document; Document has a back link 
 ## 2. Dials
 
 - `DESIGN_VARIANCE: 6`: considered, offset layout (photo and text side by side with unequal widths), never experimental; it is a weekly tool.
-- `MOTION_INTENSITY: 4`: motion only where it says something: lines arriving live, status changes, the download progress, and on the home page only, the slat background rippling and lighting under a fine pointer. Everything else still.
+- `MOTION_INTENSITY: 4`: motion only where it says something: lines arriving live, status changes, the download progress, and on the home page only, the slat background rippling and lighting under a fine pointer, and the How it works walkthrough (blur overlay and a one-shot typewriter caption; no typing under reduced motion). Everything else still.
 - `VISUAL_DENSITY: 5`: daily-app spacing; a transcription page carries a lot of text and must stay readable next to the photo.
 
 ## 3. Color scheme
@@ -89,7 +89,7 @@ How colors are used: the screen is mostly near-white and dark green-black ink. D
 
 - Desktop document: a two-column page per sheet, photo in a narrower left column (about 5/12, sticky while its lines scroll), lines in the wider right column. Mobile: single column, photo collapsed to a thumbnail strip that expands on tap.
 - Library: rows separated by hairlines, not cards. Each row: title, subject, page count, last edited.
-- One radius: 6px for everything (buttons, inputs, panels, labels). No pills.
+- One radius: 6px for everything (buttons, inputs, panels, labels). No pills, with one exception by the user's choice: the buttons on the home page and in its sign-in card are fully rounded (pills), and the Library prompt bar and message bubbles have a 16px radius, and the profile picture is a circle; everything else inside the app stays 6px.
 - Elevation: panels are flat `--card` on `--background` with a 1px `--border`; no drop shadows except the popover/dialog default, tinted, small.
 - Line labels (problem numbers like "15", "18b") sit in a narrow mono gutter to the left of the line text, like a margin note.
 - Print: single column, generous margins, no photos, no labels about where AI ran.
@@ -106,7 +106,7 @@ How colors are used: the screen is mostly near-white and dark green-black ink. D
 - Cards on a grid for the library.
 - Purple/blue gradients, glows, glassmorphism. One exception, by the user's choice: the three-steps panel on the home page is frosted (translucent near-white, background blur, 1px border, 6px radius, no glow, gradient or shadow).
 - Spinners for page reading; use a skeleton shaped like lines.
-- Colored status dots; the where-it-ran label is a small text label on sand or slate.
+- Colored status dots; the where-it-ran label is a small text label on sand or slate. One exception, by the user's choice: the Library prompt bar's connection line has a small dot (deep green `--primary` when connected to the device model, muted when on the cloud model or offline).
 - Eyebrow labels above headings.
 - Em-dashes in any UI string.
 - Default shadcn look: change radius, tokens, and spacing on every pulled component.
