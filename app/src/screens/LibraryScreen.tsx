@@ -4,6 +4,7 @@ import AppHeader from '@/components/AppHeader'
 import type { Account } from '@/components/AccountMenu'
 import DebugStrip from '@/components/DebugStrip'
 import DocRow from '@/components/DocRow'
+import LibraryBackground from '@/components/LibraryBackground'
 import GroupSuggestion from '@/components/GroupSuggestion'
 import mark from '@/assets/brand/ksnap-mark.svg'
 import PaperObjects from '@/components/PaperObjects'
@@ -119,6 +120,7 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
   const empty = docs.length === 0
   return (
     <div ref={root} className="min-h-screen" {...(walking && { role: 'dialog', 'aria-modal': true, 'aria-label': 'How the library works', onClick: cont })}>
+      <LibraryBackground />
       <div inert={walking}>
       <AppHeader account={account} />
       <DebugStrip />
