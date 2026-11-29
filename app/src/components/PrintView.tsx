@@ -41,7 +41,7 @@ export default function PrintView({ type, doc, pages, photos, className }: { typ
       {type === 'homework' && <HomeworkPrintStrip doc={doc} pages={pages} />}
       {(type === 'gift_card' || type === 'ticket_or_pass' || type === 'receipt') && (
         <section aria-label="Scanned item" className="mt-6 break-inside-avoid">
-          <ScanFrame type={type} photo={first && photos?.[first.id]} box={first?.box} blurred={hide} />
+          <ScanFrame type={type} photo={first && photos?.[first.id]} box={first?.box} quad={first?.quad} blurred={hide} />
           <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2">
             {FIELD_KEYS[type].map((k) => (
               <div key={k}>

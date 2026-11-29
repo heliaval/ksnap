@@ -5,7 +5,8 @@ import { Input } from '@/components/ui/input'
 import { cropRect, cropToDataUrl, frameAspect } from '@/lib/crop'
 import { cleanFields, FIELD_KEYS, maskDigits, itemsText, questionsAnswered } from '@/lib/doctype'
 import { groupByLabel, stickyPages } from '@/lib/lines'
-import type { Box, Doc, DocType, Page } from '@/lib/types'
+import { parseQuad, straightenToDataUrl, warpSize } from '@/lib/quad'
+import type { Box, Doc, DocType, Page, Quad } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { LineBody } from './LineView'
 import { Photo } from './PageBlock'
@@ -88,20 +89,26 @@ function HomeworkStrip({ doc, pages, onFields }: { doc: Doc; pages: Page[]; onFi
 const SCAN_ALT: Partial<Record<DocType, string>> = { gift_card: 'Photo of the gift card', ticket_or_pass: 'Photo of the pass or ticket', receipt: 'Photo of the receipt' }
 const isScan = (t: DocType) => t === 'gift_card' || t === 'ticket_or_pass' || t === 'receipt'
 
-/** The first page's photo cropped to the item and drawn at the item's shape. Shows the full photo until the crop is ready, and when there is no usable box. */
-export function ScanFrame({ type, photo, box, blurred }: { type: DocType; photo?: string; box?: Box | null; blurred?: boolean }) {
+/** The first page's photo straightened along the item's outline (or cropped to its box) and drawn at the item's shape. Shows the full photo until it is ready, and when there is neither. */
+export function ScanFrame({ type, photo, box, quad, blurred }: { type: DocType; photo?: string; box?: Box | null; quad?: Quad | null; blurred?: boolean }) {
   const [done, setCrop] = useState<{ key: string; src: string; aspect: number } | null>(null)
   const boxKey = box?.join(',')
-  const key = `${type}|${photo}|${boxKey}`
+  const key = `${type}|${photo}|${boxKey}|${quad?.join(',')}`
   useEffect(() => {
     if (!photo) return
     let alive = true
     const img = new Image()
     img.onload = () => {
-      const r = cropRect(box, img.naturalWidth, img.naturalHeight)
-      if (!r) return
-      const aspect = frameAspect(type, r)
-      cropToDataUrl(photo, r, aspect).then((src) => alive && setCrop({ key, src, aspect }), () => {})
+      const crop = () => {
+        const r = cropRect(box, img.naturalWidth, img.naturalHeight)
+        if (!r) return
+        const aspect = frameAspect(type, r)
+        cropToDataUrl(photo, r, aspect).then((src) => alive && setCrop({ key, src, aspect }), () => {})
+      }
+      const q = parseQuad(quad)
+      const size = q && warpSize(q, img.naturalWidth, img.naturalHeight)
+      if (!q || !size) return crop()
+      straightenToDataUrl(photo, q).then((src) => alive && setCrop({ key, src, aspect: frameAspect(type, { x: 0, y: 0, w: size.w, h: size.h }) }), crop)
     }
     img.src = photo
     return () => { alive = false }
@@ -128,7 +135,7 @@ export function ScanCard({ type, pages, photos, doc, revealed, onReveal, onField
   return (
     <section aria-label="Scanned item" className="grid gap-6 md:grid-cols-12 md:gap-x-10">
       <div className={receipt ? 'md:col-span-4' : 'md:col-span-7'}>
-        <ScanFrame type={type} photo={first && photos?.[first.id]} box={first?.box} blurred={hidden} />
+        <ScanFrame type={type} photo={first && photos?.[first.id]} box={first?.box} quad={first?.quad} blurred={hidden} />
         {type === 'gift_card' && (
           <Button variant="outline" aria-label={`${revealed ? 'Hide' : 'Show'} gift card details`} onClick={() => onReveal(!revealed)} className="mt-3">
             {revealed ? <EyeSlashIcon data-icon="inline-start" /> : <EyeIcon data-icon="inline-start" />}

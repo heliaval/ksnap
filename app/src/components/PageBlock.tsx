@@ -3,9 +3,11 @@ import { motion, useReducedMotion } from 'motion/react'
 import { ImageIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { coversPage } from '@/lib/quad'
 import { readIsStale } from '@/lib/stale'
 import type { Page } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { useStraightened } from '@/lib/useStraightened'
 import LineView from './LineView'
 import WhereLabel from './WhereLabel'
 
@@ -40,6 +42,8 @@ export default function PageBlock({
   onRetry?: () => void
 }) {
   const [showPhoto, setShowPhoto] = useState(false)
+  const [view, setView] = useState<'straightened' | 'original'>('straightened')
+  const straight = useStraightened(page.id, photo, page.quad && coversPage(page.quad) ? page.quad : null)
   const still = useReducedMotion()
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
@@ -74,7 +78,19 @@ export default function PageBlock({
 
       <div className={cn('md:col-span-5 md:block', showPhoto ? 'mb-4 block' : 'hidden')}>
         <div className="md:sticky md:top-4">
-          <Photo src={photo} alt={`Photo of page ${page.index + 1}`} blurred={masked} />
+          <Photo src={straight && view === 'straightened' ? straight : photo} alt={`Photo of page ${page.index + 1}`} blurred={masked} />
+          {straight && (
+            <div className="mt-3 space-y-2">
+              <div role="group" aria-label="Photo view" className="flex gap-2">
+                {(['straightened', 'original'] as const).map((v) => (
+                  <Button key={v} variant="outline" aria-pressed={view === v} onClick={() => setView(v)} className={cn('h-11 md:h-8', view === v && 'bg-accent')}>
+                    {v === 'straightened' ? 'Straightened' : 'Original'}
+                  </Button>
+                ))}
+              </div>
+              {view === 'straightened' && <p className="text-[0.8125rem] text-muted-foreground">Outline found in the cloud, straightened on this device</p>}
+            </div>
+          )}
         </div>
       </div>
 

@@ -115,7 +115,8 @@ const [chem, math, receipt] = docs
 const reading = { status: 'reading', model: null, readMs: null, groupSuggestion: null } as const
 
 export const scenarios: Record<string, Scenario> = {
-  done: { doc: chem, pages: [page('p1', 0, chemLines)], photos: { p1: '/fixtures/chem.jpg' } },
+  // the quad is made up for this sample photo
+  done: { doc: chem, pages: [page('p1', 0, chemLines, { quad: [120, 90, 880, 140, 860, 930, 100, 880] })], photos: { p1: '/fixtures/chem.jpg' } },
   states: {
     doc: { ...chem, pageCount: 3 },
     pages: [

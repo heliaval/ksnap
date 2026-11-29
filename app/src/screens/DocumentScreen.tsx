@@ -15,6 +15,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioG
 import { Input } from '@/components/ui/input'
 import { cleanFields, DOC_TYPES, detectedType, effectiveType, TYPE_LABEL } from '@/lib/doctype'
 import type { Doc, DocType, Page } from '@/lib/types'
+import { coversPage } from '@/lib/quad'
+import { useStraightened } from '@/lib/useStraightened'
 import { cn } from '@/lib/utils'
 
 export interface DocumentScreenProps {
@@ -37,6 +39,12 @@ export interface DocumentScreenProps {
   onRetry?: (pageId: string) => void
   onEditLine?: (pageId: string, line: number, text: string) => void
   onFixLine?: (pageId: string, line: number) => void
+}
+
+/** Thumbnail in the page strip: the straightened photo when the page photo shows it (same cache, no second warp). */
+function Thumb({ page, src, masked }: { page: Page; src?: string; masked: boolean }) {
+  const straight = useStraightened(page.id, src, page.quad && coversPage(page.quad) ? page.quad : null)
+  return <Photo small blurred={masked} src={straight ?? src} alt={`Page ${page.index + 1} thumbnail`} className="h-[5.25rem] aspect-auto" />
 }
 
 export default function DocumentScreen(p: DocumentScreenProps) {
@@ -106,7 +114,7 @@ export default function DocumentScreen(p: DocumentScreenProps) {
         <nav aria-label="Pages" className="-mx-4 mt-6 flex gap-3 overflow-x-auto px-4 pb-1 md:hidden">
           {p.pages.map((pg) => (
             <a key={pg.id} href={`#${pg.id}`} className="w-16 shrink-0 text-[0.8125rem] text-muted-foreground">
-              <Photo small blurred={masked} src={p.photos[pg.id]} alt={`Page ${pg.index + 1} thumbnail`} className="h-[5.25rem] aspect-auto" />
+              <Thumb page={pg} src={p.photos[pg.id]} masked={masked} />
               <span className="mt-1 block font-mono">{pg.index + 1}{pg.status === 'reading' ? ' Reading' : pg.status === 'error' ? ' Error' : ''}</span>
             </a>
           ))}
