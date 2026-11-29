@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
 import SignInDialog, { type AuthActions } from './SignInDialog'
@@ -112,5 +113,49 @@ describe('SignInDialog', () => {
     const { onOpenChange } = setup()
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
     expect(onOpenChange.mock.calls[0][0]).toBe(false)
+  })
+
+  it('resets when it closes', async () => {
+    const actions = { google: vi.fn(), signIn: vi.fn().mockRejectedValue({ code: 'auth/wrong-password' }), signUp: vi.fn(), reset: vi.fn() }
+    const Host = () => {
+      const [open, setOpen] = useState(true)
+      return (
+        <>
+          <button onClick={() => setOpen(true)}>reopen</button>
+          <SignInDialog open={open} onOpenChange={setOpen} actions={actions} />
+        </>
+      )
+    }
+    render(<Host />)
+    type('Email', 'a@b.co')
+    type('Password', 'secret1')
+    submit()
+    await screen.findByRole('alert')
+    fireEvent.click(screen.getByRole('button', { name: 'Create an account' }))
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    fireEvent.click(screen.getByText('reopen'))
+    expect((await screen.findByRole('dialog', { name: 'Sign in to kSnap' })) && true).toBe(true)
+    expect((screen.getByLabelText('Email') as HTMLInputElement).value).toBe('')
+    expect((screen.getByLabelText('Password') as HTMLInputElement).value).toBe('')
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('disables Forgot password while pending', () => {
+    setup({ signIn: vi.fn(() => new Promise<void>(() => {})) })
+    type('Email', 'a@b.co')
+    type('Password', 'secret1')
+    fireEvent.submit(screen.getByLabelText('Email').closest('form')!)
+    expect((screen.getByRole('button', { name: 'Forgot password?' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('puts the message above the submit button', async () => {
+    setup({ signIn: vi.fn().mockRejectedValue({ code: 'auth/wrong-password' }) })
+    type('Email', 'a@b.co')
+    type('Password', 'secret1')
+    submit()
+    const alert = await screen.findByRole('alert')
+    const btn = screen.getAllByRole('button', { name: 'Sign in' }).find((b) => (b as HTMLButtonElement).type === 'submit')!
+    expect(alert.compareDocumentPosition(btn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })

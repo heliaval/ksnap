@@ -36,4 +36,19 @@ describe('HomeScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continue with Google' }))
     await waitFor(() => expect(actions.google).toHaveBeenCalled())
   })
+
+  it('makes the page behind the card inert only while it is open', () => {
+    render(<HomeScreen actions={actions} />)
+    expect(screen.getByTestId('home-content').hasAttribute('inert')).toBe(false)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Sign in' })[0])
+    expect(screen.getByTestId('home-content').hasAttribute('inert')).toBe(true)
+  })
+
+  it('shows three sample lines with distinct labels and no drop shadow', () => {
+    render(<HomeScreen actions={actions} />)
+    const panel = screen.getByTestId('home-sample')
+    expect(panel.className).not.toContain('shadow')
+    const labels = ['15', '16', '17'].filter((n) => panel.textContent!.includes(n))
+    expect(labels).toHaveLength(3)
+  })
 })

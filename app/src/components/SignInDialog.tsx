@@ -63,10 +63,22 @@ export default function SignInDialog({ open, onOpenChange, actions }: { open: bo
     setMessage(null)
   }
 
+  const change = (o: boolean) => {
+    if (!o) {
+      setCreating(false)
+      setEmail('')
+      setPassword('')
+      setMessage(null)
+      setPending(false)
+      busy.current = false
+    }
+    onOpenChange(o)
+  }
+
   const link = 'text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring rounded-sm pointer-coarse:min-h-11 pointer-coarse:px-1'
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={change}>
       <DialogContent className="font-sans">
         <img src={mark} alt="" className="h-6 w-auto justify-self-start" />
         <DialogTitle className="text-xl leading-tight">{creating ? 'Create your kSnap account' : 'Sign in to kSnap'}</DialogTitle>
@@ -97,12 +109,17 @@ export default function SignInDialog({ open, onOpenChange, actions }: { open: bo
               className="h-10 pointer-coarse:h-11"
             />
           </div>
+          {message && (
+            <p role="alert" className="text-sm text-foreground">
+              {message}
+            </p>
+          )}
           <Button type="submit" size="lg" disabled={pending}>
             {creating ? 'Create account' : 'Sign in'}
           </Button>
         </form>
         {!creating && (
-          <button type="button" onClick={forgot} className={`${link} justify-self-start text-sm`}>
+          <button type="button" onClick={forgot} disabled={pending} className={`${link} justify-self-start text-sm`}>
             Forgot password?
           </button>
         )}
@@ -112,11 +129,6 @@ export default function SignInDialog({ open, onOpenChange, actions }: { open: bo
             {creating ? 'Sign in' : 'Create an account'}
           </button>
         </p>
-        {message && (
-          <p role="alert" className="text-sm text-foreground">
-            {message}
-          </p>
-        )}
       </DialogContent>
     </Dialog>
   )
