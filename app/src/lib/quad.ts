@@ -28,3 +28,99 @@ export function parseQuad(raw: unknown): Quad | null {
 
 /** True when the outline is the page itself (at least 25% of the photo), not a small item on a table. */
 export const coversPage = (q: Quad): boolean => area(q) >= PAGE_AREA
+
+type Pt = [number, number]
+
+/** The 3x3 matrix (row-major, h[8] = 1) taking each src point to its dst point. Null when the system is singular. */
+export function homography(src: Pt[], dst: Pt[]): number[] | null {
+  const m = src.flatMap(([x, y], i) => {
+    const [u, v] = dst[i]
+    return [[x, y, 1, 0, 0, 0, -u * x, -u * y, u], [0, 0, 0, x, y, 1, -v * x, -v * y, v]]
+  })
+  for (let c = 0; c < 8; c++) {
+    let p = c
+    for (let r = c + 1; r < 8; r++) if (Math.abs(m[r][c]) > Math.abs(m[p][c])) p = r
+    if (Math.abs(m[p][c]) < 1e-12) return null
+    ;[m[c], m[p]] = [m[p], m[c]]
+    for (let r = 0; r < 8; r++) {
+      if (r === c) continue
+      const f = m[r][c] / m[c][c]
+      for (let k = c; k < 9; k++) m[r][k] -= f * m[c][k]
+    }
+  }
+  return [...m.map((row, i) => row[8] / row[i]), 1]
+}
+
+export function applyH(h: number[], x: number, y: number): Pt {
+  const w = h[6] * x + h[7] * y + h[8]
+  return [(h[0] * x + h[1] * y + h[2]) / w, (h[3] * x + h[4] * y + h[5]) / w]
+}
+
+const px = (q: Quad, w: number, h: number): Pt[] => [0, 1, 2, 3].map((i) => [(q[2 * i] / 1000) * w, (q[2 * i + 1] / 1000) * h])
+
+/** Output size of the straightened page: edge lengths in photo pixels, long side at most maxSide. Null when a side is under 64 px. */
+export function warpSize(q: Quad, imgW: number, imgH: number, maxSide = 1024): { w: number; h: number } | null {
+  const [a, b, c, d] = px(q, imgW, imgH)
+  const len = (p: Pt, r: Pt) => Math.hypot(p[0] - r[0], p[1] - r[1])
+  let w = (len(a, b) + len(d, c)) / 2
+  let h = (len(a, d) + len(b, c)) / 2
+  const s = Math.min(1, maxSide / Math.max(w, h))
+  w = Math.round(w * s)
+  h = Math.round(h * s)
+  return w < 64 || h < 64 ? null : { w, h }
+}
+
+/** Warps the page outline onto a flat rectangle (inverse mapping, bilinear sampling) and returns a JPEG data URL. Needs a real canvas; not covered in jsdom. */
+export function straightenToDataUrl(src: string, q: Quad, maxSide = 1024): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    img.onload = () => {
+      try {
+        const [iw, ih] = [img.naturalWidth, img.naturalHeight]
+        const size = warpSize(q, iw, ih, maxSide)
+        if (!size) return reject(new Error('outline too small'))
+        const { w, h } = size
+        const from = document.createElement('canvas')
+        from.width = iw
+        from.height = ih
+        const fctx = from.getContext('2d', { willReadFrequently: true })
+        const to = document.createElement('canvas')
+        to.width = w
+        to.height = h
+        const tctx = to.getContext('2d')
+        if (!fctx || !tctx) return reject(new Error('no canvas'))
+        fctx.drawImage(img, 0, 0)
+        const H = homography([[0, 0], [w, 0], [w, h], [0, h]], px(q, iw, ih))
+        if (!H) return reject(new Error('degenerate outline'))
+        const s = fctx.getImageData(0, 0, iw, ih).data
+        const out = tctx.createImageData(w, h)
+        let outside = 0
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const [sx, sy] = applyH(H, x + 0.5, y + 0.5)
+            const o = 4 * (y * w + x)
+            out.data[o + 3] = 255
+            if (!(sx >= 0 && sy >= 0 && sx <= iw && sy <= ih)) { outside++; continue }
+            const fx = Math.min(iw - 1, Math.max(0, sx - 0.5))
+            const fy = Math.min(ih - 1, Math.max(0, sy - 0.5))
+            const x0 = Math.floor(fx), y0 = Math.floor(fy)
+            const x1 = Math.min(iw - 1, x0 + 1), y1 = Math.min(ih - 1, y0 + 1)
+            const tx = fx - x0, ty = fy - y0
+            for (let c = 0; c < 3; c++) {
+              const top = s[4 * (y0 * iw + x0) + c] * (1 - tx) + s[4 * (y0 * iw + x1) + c] * tx
+              const bot = s[4 * (y1 * iw + x0) + c] * (1 - tx) + s[4 * (y1 * iw + x1) + c] * tx
+              out.data[o + c] = top * (1 - ty) + bot * ty
+            }
+          }
+        }
+        if (outside > (w * h) / 2) return reject(new Error('mostly outside the photo'))
+        tctx.putImageData(out, 0, 0)
+        resolve(to.toDataURL('image/jpeg', 0.85))
+      } catch (e) {
+        reject(e)
+      }
+    }
+    img.onerror = () => reject(new Error('image failed'))
+    img.src = src
+  })
+}

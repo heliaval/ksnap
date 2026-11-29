@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { coversPage, parseQuad } from './quad'
+import type { Quad } from './types'
+import { applyH, coversPage, homography, parseQuad, warpSize } from './quad'
 
 describe('parseQuad', () => {
   it('keeps a valid tilted quad', () => {
@@ -32,4 +33,62 @@ describe('coversPage', () => {
     expect(coversPage([100, 100, 900, 120, 880, 900, 120, 880])).toBe(true)
     expect(coversPage([300, 300, 620, 300, 620, 620, 300, 620])).toBe(false)
   })
+})
+
+describe('homography', () => {
+  const unit: [number, number][] = [[0, 0], [1, 0], [1, 1], [0, 1]]
+  it('is the identity for the unit square onto itself', () => {
+    const [x, y] = applyH(homography(unit, unit)!, 0.5, 0.5)
+    expect(x).toBeCloseTo(0.5, 9)
+    expect(y).toBeCloseTo(0.5, 9)
+  })
+  it('maps each corner onto its partner', () => {
+    const src: [number, number][] = [[0, 0], [400, 0], [400, 300], [0, 300]]
+    const dst: [number, number][] = [[120, 90], [880, 140], [860, 930], [100, 880]]
+    const h = homography(src, dst)!
+    src.forEach(([x, y], i) => {
+      const [px, py] = applyH(h, x, y)
+      expect(px).toBeCloseTo(dst[i][0], 6)
+      expect(py).toBeCloseTo(dst[i][1], 6)
+    })
+  })
+  it('is null when the source points are collinear', () => {
+    expect(homography([[0, 0], [1, 0], [2, 0], [3, 0]], unit)).toBeNull()
+  })
+})
+
+describe('warpSize', () => {
+  const full: Quad = [0, 0, 1000, 0, 1000, 1000, 0, 1000]
+  it('uses the photo size when it fits', () => expect(warpSize(full, 1024, 768)).toEqual({ w: 1024, h: 768 }))
+  it('caps the long side at 1024', () => expect(warpSize(full, 2048, 1536)).toEqual({ w: 1024, h: 768 }))
+  it('is null under 64 px', () => expect(warpSize([0, 0, 200, 0, 200, 200, 0, 200], 200, 200)).toBeNull())
+})
+
+describe('homography', () => {
+  const unit: [number, number][] = [[0, 0], [1, 0], [1, 1], [0, 1]]
+  it('is the identity for the unit square onto itself', () => {
+    const [x, y] = applyH(homography(unit, unit)!, 0.5, 0.5)
+    expect(x).toBeCloseTo(0.5, 9)
+    expect(y).toBeCloseTo(0.5, 9)
+  })
+  it('maps each corner onto its partner', () => {
+    const src: [number, number][] = [[0, 0], [400, 0], [400, 300], [0, 300]]
+    const dst: [number, number][] = [[120, 90], [880, 140], [860, 930], [100, 880]]
+    const h = homography(src, dst)!
+    src.forEach(([x, y], i) => {
+      const [px, py] = applyH(h, x, y)
+      expect(px).toBeCloseTo(dst[i][0], 6)
+      expect(py).toBeCloseTo(dst[i][1], 6)
+    })
+  })
+  it('is null when the source points are collinear', () => {
+    expect(homography([[0, 0], [1, 0], [2, 0], [3, 0]], unit)).toBeNull()
+  })
+})
+
+describe('warpSize', () => {
+  const full: Quad = [0, 0, 1000, 0, 1000, 1000, 0, 1000]
+  it('uses the photo size when it fits', () => expect(warpSize(full, 1024, 768)).toEqual({ w: 1024, h: 768 }))
+  it('caps the long side at 1024', () => expect(warpSize(full, 2048, 1536)).toEqual({ w: 1024, h: 768 }))
+  it('is null under 64 px', () => expect(warpSize([0, 0, 200, 0, 200, 200, 0, 200], 200, 200)).toBeNull())
 })
