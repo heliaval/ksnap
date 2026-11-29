@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import type { Doc, Page } from '@/lib/types'
 
@@ -34,8 +34,17 @@ const show = () => render(<MemoryRouter><DocumentPage uid="u1" docId="d1" /></Me
 describe('print', () => {
   it('Export calls window.print', () => {
     const print = vi.spyOn(window, 'print').mockImplementation(() => {})
-    show()
-    fireEvent.click(screen.getByRole('button', { name: 'Export' }))
+    const { container } = show()
+    fireEvent.click(within(container.querySelector('header')!).getByRole('button', { name: 'Export' }))
+    expect(print).toHaveBeenCalledTimes(1)
+  })
+  it('phone bottom bar is hidden in print and its Export prints', () => {
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {})
+    const { container } = show()
+    const bar = container.querySelector('.fixed.bottom-0')!
+    expect(bar.getAttribute('data-print')).toBe('hide')
+    expect(bar.className).toContain('print:hidden')
+    fireEvent.click(within(bar as HTMLElement).getByRole('button', { name: 'Export' }))
     expect(print).toHaveBeenCalledTimes(1)
   })
   it('hides photos, controls and AI labels in print', async () => {

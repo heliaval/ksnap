@@ -45,13 +45,13 @@ export default function DocumentScreen(p: DocumentScreenProps) {
   const save = () => { dirty.current = false; if (title !== doc.title || subject !== doc.subject) p.onTitle?.(title, subject) }
   const enter = (e: React.KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Enter') e.currentTarget.blur() }
   return (
-    <div className="min-h-screen pb-24 print:min-h-0 print:pb-0">
+    <div className="min-h-screen pb-28 md:pb-24 print:min-h-0 print:pb-0">
       <AppHeader back={{ to: '/docs', label: 'Library' }}>
-        <Button variant="ghost" onClick={() => setPreview((v) => !v)} aria-pressed={preview}>
+        <Button variant="ghost" onClick={() => setPreview((v) => !v)} aria-pressed={preview} className="hidden md:inline-flex">
           {preview ? <XIcon data-icon="inline-start" /> : <EyeIcon data-icon="inline-start" />}
           {preview ? 'Close preview' : 'Preview print'}
         </Button>
-        <Button onClick={() => window.print()}>
+        <Button onClick={() => window.print()} className="hidden md:inline-flex">
           <PrinterIcon data-icon="inline-start" />
           Export
         </Button>
@@ -81,7 +81,6 @@ export default function DocumentScreen(p: DocumentScreenProps) {
               <span className="mt-1 block font-mono">{pg.index + 1}{pg.status === 'reading' ? ' Reading' : pg.status === 'error' ? ' Error' : ''}</span>
             </a>
           ))}
-          <AddPage mode="camera" onFile={p.onAddFile} onReject={p.onReject} className="h-[5.25rem] w-24 shrink-0 flex-col whitespace-normal" />
         </nav>
 
         <div className="mt-6 md:mt-8">
@@ -103,6 +102,13 @@ export default function DocumentScreen(p: DocumentScreenProps) {
           <AddPage mode="file" onFile={p.onAddFile} onReject={p.onReject} />
         </div>
       </main>
+      <div data-print="hide" className="fixed inset-x-0 bottom-0 flex gap-3 border-t border-border bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden print:hidden">
+        <AddPage mode="camera" variant="default" onFile={p.onAddFile} onReject={p.onReject} className="h-12 flex-1" />
+        <Button variant="outline" onClick={() => window.print()} className="h-12 flex-1">
+          <PrinterIcon data-icon="inline-start" />
+          Export
+        </Button>
+      </div>
     </div>
   )
 }

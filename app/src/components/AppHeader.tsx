@@ -9,7 +9,7 @@ export default function AppHeader({ back, children }: { back?: { to: string; lab
       <div className="mx-auto flex h-12 max-w-6xl items-center gap-3 px-4 md:px-6">
         <Link to="/docs" aria-label="kSnap, Library" className="flex items-center shrink-0 gap-2 pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center">
           <img src={mark} alt="" className="h-5 w-auto" />
-          <img src={wordmark} alt="" className="hidden h-3 w-auto sm:block" />
+          <img src={wordmark} alt="" className="h-3 w-auto" />
         </Link>
         {back && (
           <Link to={back.to} className="flex items-center gap-0.5 pointer-coarse:min-h-11 pointer-coarse:px-2 pointer-coarse:-mx-2 text-[0.8125rem] text-muted-foreground hover:text-foreground">

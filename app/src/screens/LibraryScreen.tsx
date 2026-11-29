@@ -41,8 +41,8 @@ export default function LibraryScreen({ docs, onNew, onSignOut, initialSearch = 
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const alive = useRef(true)
   useEffect(() => { alive.current = true; return () => { alive.current = false; run.current++; clearTimeout(timer.current) } }, [])
-  const newButton = (
-    <Button onClick={onNew}>
+  const newButton = (className?: string) => (
+    <Button onClick={onNew} className={className}>
       <PlusIcon data-icon="inline-start" />
       New document
     </Button>
@@ -90,11 +90,11 @@ export default function LibraryScreen({ docs, onNew, onSignOut, initialSearch = 
   return (
     <div className="min-h-screen">
       <AppHeader>
-        {docs.length > 0 && newButton}
+        {docs.length > 0 && newButton('hidden md:inline-flex')}
         {onSignOut && <Button variant="ghost" onClick={onSignOut}>Sign out</Button>}
       </AppHeader>
       <DebugStrip />
-      <main className="mx-auto max-w-6xl px-4 md:px-6">
+      <main className="mx-auto max-w-6xl px-4 pb-28 md:px-6 md:pb-0">
         <h1 className="pt-10 pb-4 text-[1.5rem] font-semibold tracking-tight">Documents</h1>
         {docs.length === 0 ? (
           <div className="max-w-md border-t border-border pt-8">
@@ -102,7 +102,7 @@ export default function LibraryScreen({ docs, onNew, onSignOut, initialSearch = 
             <p className="mt-2 mb-6 leading-relaxed text-muted-foreground">
               Start a document, then photograph a page on your phone. The text shows up here as you go.
             </p>
-            {newButton}
+            {newButton()}
           </div>
         ) : (
           <>
@@ -136,6 +136,11 @@ export default function LibraryScreen({ docs, onNew, onSignOut, initialSearch = 
           </>
         )}
       </main>
+      {docs.length > 0 && (
+        <div data-print="hide" className="fixed inset-x-0 bottom-0 border-t border-border bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden print:hidden">
+          {newButton('h-12 w-full')}
+        </div>
+      )}
     </div>
   )
 }
