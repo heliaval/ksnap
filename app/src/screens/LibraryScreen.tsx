@@ -95,7 +95,7 @@ export default function LibraryScreen({ docs, onNew, onSignOut, initialSearch = 
       </AppHeader>
       <DebugStrip />
       <main className="mx-auto max-w-6xl px-4 pb-28 md:px-6 md:pb-0">
-        <h1 className="pt-10 pb-4 text-[1.5rem] font-semibold tracking-tight">Documents</h1>
+        <h1 className="pt-10 pb-4 text-[1.5rem] font-bold tracking-tight">Documents</h1>
         {docs.length === 0 ? (
           <div className="max-w-md border-t border-border pt-8">
             <p className="text-[1.125rem] font-medium">No documents yet</p>

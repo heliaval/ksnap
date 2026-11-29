@@ -25,13 +25,6 @@
   font-display: swap;
 }
 @font-face {
-  font-family: "kSnap Optima";
-  src: url("./assets/fonts/optima-400-italic.ttf") format("truetype");
-  font-weight: 400;
-  font-style: italic;
-  font-display: swap;
-}
-@font-face {
   font-family: "Satoshi";
   src: url("./assets/fonts/satoshi-variable.woff2") format("woff2");
   font-weight: 300 900;

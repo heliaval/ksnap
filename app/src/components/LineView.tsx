@@ -77,7 +77,7 @@ export default function LineView({ line, defaultEditing = false, onSave, onFix }
           </div>
         ) : (
           <div className="flex items-start gap-1">
-            <p className={cn('min-w-0 flex-1 cursor-text font-page text-[1rem] leading-[1.6]', printed ? 'font-normal text-muted-foreground' : 'font-medium text-foreground')} onClick={(e) => {
+            <p className={cn('min-w-0 max-w-full flex-1 cursor-text overflow-x-auto font-page text-[1rem] leading-[1.6]', printed ? 'font-normal text-muted-foreground' : 'font-medium text-foreground')} onClick={(e) => {
               // Drag-selecting text to copy it must not open the editor.
               const sel = window.getSelection()
               if (sel && !sel.isCollapsed && e.currentTarget.contains(sel.anchorNode)) return
@@ -86,7 +86,7 @@ export default function LineView({ line, defaultEditing = false, onSave, onFix }
               <span className="sr-only">{printed ? 'Printed: ' : 'Handwritten: '}</span>
               <LineBody text={line.text} />
             </p>
-            <Button variant="ghost" size="icon-xs" aria-label={line.label ? `Edit line ${line.label}` : 'Edit line'} className="mt-1 opacity-0 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100 print:hidden" onClick={() => setEditing(true)}>
+            <Button variant="ghost" size="icon-xs" aria-label={line.label ? `Edit line ${line.label}` : 'Edit line'} className="mt-1 pointer-coarse:-mt-2 pointer-coarse:-mb-2 opacity-0 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100 print:hidden" onClick={() => setEditing(true)}>
               <PencilSimpleIcon />
             </Button>
           </div>

@@ -63,6 +63,6 @@ describe('LineView', () => {
   })
   it('names the edit button without a number when the line has no label', () => {
     render(<LineView line={{ ...base, label: '' }} />)
-    expect(screen.getByRole('button', { name: 'Edit line' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Edit line' }).getAttribute('aria-label')).toBe('Edit line')
   })
 })
