@@ -24,7 +24,7 @@ export default function PromptBar({ value, busy = false, status, onAddFiles, onS
     <form
       ref={form}
       role="search"
-      className="rounded-[16px] bg-muted px-4 pt-4 pb-3 transition-shadow focus-within:ring-3 focus-within:ring-ring/50"
+      className="rounded-[16px] bg-muted/40 px-4 pt-4 pb-3 transition-shadow focus-within:ring-3 focus-within:ring-ring/50"
       onSubmit={(e) => { e.preventDefault(); if (canSend) onSearch(trimmed) }}
     >
       <textarea

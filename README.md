@@ -27,6 +27,8 @@ Two models, each doing the work it was good at in testing. Every result in the U
 
 **Why Nano never reads pages.** In testing it rewrote handwritten answers toward the textbook answer, misread math, invented lines and took 15 to 27 s per page. Reading is the one job where changing the text is a failure, so the cloud does it.
 
+**The cloud model also finds the page outline.** The same read returns the four corners of the paper, and the browser straightens the photo from them. A Straightened | Original switch under each photo shows both.
+
 **Phones and unsupported laptops** have no Nano. Every on-device call uses `PREFER_ON_DEVICE`, so it falls back to the cloud on its own and the label says "in cloud".
 
 The gain is workflow. You snap on the phone and the copy is waiting on the laptop.
