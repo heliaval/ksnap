@@ -15,7 +15,7 @@ const steps = [
 
 const matches = (q: string) => !!window.matchMedia?.(q)?.matches
 
-export default function HomeScreen({ actions, defaultOpen = false }: { actions: AuthActions; defaultOpen?: boolean }) {
+export default function HomeScreen({ actions, defaultOpen = false, signedIn = false, onOpenLibrary }: { actions: AuthActions; defaultOpen?: boolean; signedIn?: boolean; onOpenLibrary?: () => void }) {
   const [open, setOpen] = useState(defaultOpen)
   // Coarse pointers and reduced motion get static slats.
   const still = matches('(pointer: coarse)') || matches('(prefers-reduced-motion: reduce)')
@@ -64,7 +64,7 @@ export default function HomeScreen({ actions, defaultOpen = false }: { actions: 
     was.current = walking
   }, [walking, reduced])
   const getStarted = (cls: string) => (
-    <Button className={cls} onClick={() => setOpen(true)}>Get started</Button>
+    <Button className={cls} onClick={signedIn ? onOpenLibrary : () => setOpen(true)}>{signedIn ? 'Open library' : 'Get started'}</Button>
   )
 
   return (
@@ -95,11 +95,11 @@ export default function HomeScreen({ actions, defaultOpen = false }: { actions: 
 
       <div inert={open} data-testid="home-content">
         <header inert={walking} className="relative z-10 mx-auto flex h-14 max-w-6xl items-center justify-between px-4 md:px-6">
-          <div className="flex items-center gap-2 pointer-coarse:min-h-11">
+          <a href="/" aria-label="kSnap, home" onClick={(e) => { e.preventDefault(); window.scrollTo?.({ top: 0 }) }} className="flex items-center gap-2 pointer-coarse:min-h-11">
             <img src={mark} alt="" className="h-5 w-auto" />
-            <img src={wordmark} alt="kSnap" className="h-3 w-auto" />
-          </div>
-          <Button variant="ghost" className="rounded-full pointer-coarse:min-h-11 pointer-coarse:min-w-11" onClick={() => setOpen(true)}>Sign in</Button>
+            <img src={wordmark} alt="" className="h-3 w-auto" />
+          </a>
+          <Button variant="ghost" className="rounded-full pointer-coarse:min-h-11 pointer-coarse:min-w-11" onClick={signedIn ? onOpenLibrary : () => setOpen(true)}>{signedIn ? 'Open library' : 'Sign in'}</Button>
         </header>
 
         <main className="mx-auto max-w-6xl px-4 pb-10 md:flex md:min-h-[calc(100svh-3.5rem)] md:flex-col md:justify-center md:px-6">
@@ -154,7 +154,7 @@ export default function HomeScreen({ actions, defaultOpen = false }: { actions: 
         </div>
       </div>
       {walking && <div aria-hidden="true" data-testid="walkthrough-overlay" onClick={cont} className="fixed inset-0 z-40 bg-background/60 backdrop-blur-xl motion-safe:transition-opacity motion-safe:duration-300 starting:opacity-0" />}
-      <SignInDialog open={open} onOpenChange={setOpen} actions={actions} />
+      {!signedIn && <SignInDialog open={open} onOpenChange={setOpen} actions={actions} />}
     </div>
   )
 }

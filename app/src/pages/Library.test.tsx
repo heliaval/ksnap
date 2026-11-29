@@ -57,7 +57,7 @@ describe('Library', () => {
   })
   it('names the header logo link for screen readers', () => {
     show()
-    expect(screen.getByRole('link', { name: 'kSnap, Library' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'kSnap, home' }).getAttribute('href')).toBe('/')
   })
   it('creates a document and opens it', async () => {
     show()

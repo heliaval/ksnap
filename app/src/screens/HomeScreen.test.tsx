@@ -387,4 +387,28 @@ describe('How it works walkthrough', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Sign in' })[0])
     expect(screen.getByRole('button', { name: 'How it works', hidden: true }).closest('[inert]')).not.toBeNull()
   })
+
+  describe('signed in', () => {
+    it('swaps Sign in and Get started for Open library', () => {
+      const open = vi.fn()
+      render(<HomeScreen actions={actions} signedIn onOpenLibrary={open} />)
+      expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Get started' })).toBeNull()
+      const btns = screen.getAllByRole('button', { name: 'Open library' })
+      expect(btns).toHaveLength(3)
+      fireEvent.click(btns[0])
+      expect(open).toHaveBeenCalledTimes(1)
+      expect(screen.queryByRole('dialog', { name: 'Sign in to kSnap' })).toBeNull()
+    })
+    it('keeps How it works', () => {
+      render(<HomeScreen actions={actions} signedIn />)
+      fireEvent.click(screen.getByRole('button', { name: 'How it works' }))
+      expect(screen.getByRole('dialog', { name: 'How kSnap works' })).toBeTruthy()
+    })
+  })
+
+  it('links the header logo home', () => {
+    render(<HomeScreen actions={actions} />)
+    expect(screen.getByRole('link', { name: 'kSnap, home' }).getAttribute('href')).toBe('/')
+  })
 })

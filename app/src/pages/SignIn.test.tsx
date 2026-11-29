@@ -2,12 +2,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 
-const a = vi.hoisted(() => ({ signIn: vi.fn(), user: null as null | { uid: string } }))
+const a = vi.hoisted(() => ({ signIn: vi.fn(), signInWithEmail: vi.fn(), resetPassword: vi.fn(), user: null as null | undefined | { uid: string } }))
 vi.mock('@/auth', () => ({
   signIn: a.signIn,
-  signInWithEmail: vi.fn(),
+  signInWithEmail: a.signInWithEmail,
   signUpWithEmail: vi.fn(),
-  resetPassword: vi.fn(),
+  resetPassword: a.resetPassword,
   useUser: () => a.user,
 }))
 vi.mock('@/components/MicroSlats', () => ({ default: () => null }))
@@ -43,9 +43,55 @@ describe('SignIn page', () => {
     expect(grid.className).toContain('pointer-events-none')
     expect(grid.getAttribute('aria-hidden')).toBe('true')
   })
-  it('sends a signed-in user to /docs', () => {
+  const routed = () => render(<MemoryRouter initialEntries={['/']}><Routes><Route path="/" element={<SignIn />} /><Route path="/docs" element={<p>docs page</p>} /></Routes></MemoryRouter>)
+  it('shows the home page to a signed-in user with no redirect', () => {
     a.user = { uid: 'u' }
-    render(<MemoryRouter initialEntries={['/']}><Routes><Route path="/" element={<SignIn />} /><Route path="/docs" element={<p>docs page</p>} /></Routes></MemoryRouter>)
+    routed()
+    expect(screen.getByRole('heading', { level: 1, name: 'Snap!' })).toBeTruthy()
+    expect(screen.queryByText('docs page')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull()
+  })
+  it('Open library goes to /docs', () => {
+    a.user = { uid: 'u' }
+    routed()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Open library' })[0])
     expect(screen.getByText('docs page')).toBeTruthy()
+  })
+  it('renders nothing while auth is loading', () => {
+    a.user = undefined
+    const { container } = routed()
+    expect(container.innerHTML).toBe('')
+  })
+  it('goes to /docs after a successful Google sign-in', async () => {
+    a.signIn.mockResolvedValue(undefined)
+    routed()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Sign in' })[0])
+    fireEvent.click(screen.getByRole('button', { name: /Continue with Google/ }))
+    await waitFor(() => expect(screen.getByText('docs page')).toBeTruthy())
+  })
+  it('stays put when the popup is closed', async () => {
+    a.signIn.mockRejectedValue({ code: 'auth/popup-closed-by-user' })
+    routed()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Sign in' })[0])
+    fireEvent.click(screen.getByRole('button', { name: /Continue with Google/ }))
+    await waitFor(() => expect(a.signIn).toHaveBeenCalled())
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByText('docs page')).toBeNull()
+    expect(screen.getByRole('dialog', { name: 'Sign in to kSnap' })).toBeTruthy()
+  })
+  it('goes to /docs after email sign-in and sign-up, not after reset', async () => {
+    a.signInWithEmail.mockResolvedValue(undefined)
+    a.resetPassword.mockResolvedValue(undefined)
+    routed()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Sign in' })[0])
+    fireEvent.change(screen.getByLabelText(/Email/), { target: { value: 'a@b.co' } })
+    fireEvent.click(screen.getByRole('button', { name: /Forgot password/ }))
+    await waitFor(() => expect(a.resetPassword).toHaveBeenCalled())
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByText('docs page')).toBeNull()
+    fireEvent.change(screen.getByLabelText(/Password/), { target: { value: 'secret12' } })
+    fireEvent.submit(screen.getByLabelText(/Email/).closest('form')!)
+    await waitFor(() => expect(screen.getByText('docs page')).toBeTruthy())
+    expect(a.signInWithEmail).toHaveBeenCalled()
   })
 })

@@ -1,12 +1,16 @@
-import { Navigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import HomeScreen from '@/screens/HomeScreen'
 import { resetPassword, signIn, signInWithEmail, signUpWithEmail, useUser } from '@/auth'
 
-const actions = { google: signIn, signIn: signInWithEmail, signUp: signUpWithEmail, reset: resetPassword }
-
 export default function SignIn() {
   const user = useUser()
-  if (user) return <Navigate to="/docs" replace />
+  const navigate = useNavigate()
   if (user === undefined) return null
-  return <HomeScreen actions={actions} />
+  // A rejected action (closed popup, wrong password) skips the navigate.
+  const then = <A extends unknown[]>(f: (...a: A) => Promise<void>) => async (...a: A) => {
+    await f(...a)
+    navigate('/docs')
+  }
+  const actions = { google: then(signIn), signIn: then(signInWithEmail), signUp: then(signUpWithEmail), reset: resetPassword }
+  return <HomeScreen actions={actions} signedIn={!!user} onOpenLibrary={() => navigate('/docs')} />
 }
