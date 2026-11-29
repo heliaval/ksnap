@@ -6,7 +6,7 @@ import WhereLabel from '@/components/WhereLabel'
 import { tutorialAsset } from './assets'
 import { cn } from '@/lib/utils'
 
-const NOTE_LINES = ['Call the dentist', 'Milk, eggs, rice', 'x² + 1 = 5']
+const NOTE_LINES = ['Call the dentist', 'Milk, eggs, rice', 'x/2 + 1 = 5']
 
 /** The one sticky note: the dropped-in artwork when it exists, else a square in the accent colour. */
 function Note({ small, className }: { small?: boolean; className?: string }) {
@@ -131,7 +131,7 @@ export default function Stage({ step }: { step: number }) {
                 animate={{ opacity: [1, 1, 0] }}
                 transition={swap}
               >
-                <Line className="text-destructive">x^2 + 1 = 5</Line>
+                <Line className="text-destructive">{'\frac{x}{2} + 1 = 5'}</Line>
                 <span className="rounded-[6px] border border-destructive px-1.5 text-[0.8125rem] leading-5 font-medium text-destructive">Fix LaTeX</span>
               </motion.span>
             )}
@@ -141,7 +141,7 @@ export default function Stage({ step }: { step: number }) {
               animate={{ opacity: [0, 0, 1] }}
               transition={swap}
             >
-              <Line>x² + 1 = 5</Line>
+              <Line>x/2 + 1 = 5</Line>
             </motion.span>
           </span>
         </Sheet>
