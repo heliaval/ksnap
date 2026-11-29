@@ -92,7 +92,7 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
     <div className="min-h-screen">
       <AppHeader account={account} />
       <DebugStrip />
-      <main className="mx-auto max-w-6xl px-4 pb-32 md:px-6 md:pb-10">
+      <main className="mx-auto max-w-6xl px-4 pb-56 md:px-6 md:pb-10">
         {docs.length > 0 ? (
           <>
             <div className="mx-auto w-full max-w-[640px] pt-12 md:pt-20">
@@ -118,18 +118,22 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
                 </div>
               </section>
             ) : (
-              <section className="mx-auto mt-8 w-full max-w-3xl">
+              <section className="mx-auto mt-8 w-full max-w-[640px]">
                 <p data-testid="question" className="ml-auto w-fit max-w-[80%] rounded-2xl bg-secondary px-4 py-2.5 text-base break-words">{query}</p>
                 <div className="mt-5 flex items-start gap-3">
-                  <img src={mark} alt="" className="mt-0.5 size-7 shrink-0" />
+                  <img src={mark} alt="" className="size-7 shrink-0" />
                   <div className="min-w-0 flex-1">
-                    {phase === 'results' && (
-                      <p className="mb-2 flex items-center gap-2 text-[0.8125rem] text-muted-foreground">
-                        <WhereLabel where={source}>{source === 'device' ? 'Searched on device' : 'Searched in the cloud'}</WhereLabel>
-                        <span><span className="font-mono">{hits.length}</span> {hits.length === 1 ? 'match' : 'matches'}</span>
+                    {phase !== 'none' && (
+                      <p className="mb-1 flex min-h-7 items-center gap-2 text-[0.8125rem] text-muted-foreground">
+                        {phase === 'results' && (
+                          <>
+                            <WhereLabel where={source}>{source === 'device' ? 'Searched on device' : 'Searched in the cloud'}</WhereLabel>
+                            <span><span className="font-mono">{hits.length}</span> {hits.length === 1 ? 'match' : 'matches'}</span>
+                          </>
+                        )}
                       </p>
                     )}
-                    <div className="border-t border-border" aria-busy={phase === 'searching'}>
+                    <div className={phase === 'none' ? '' : 'border-t border-border'} aria-busy={phase === 'searching'}>
                       {phase === 'searching' && [0, 1].map((i) => (
                         <div key={i} className="border-b border-border px-2 py-3.5" aria-label="Searching">
                           <Skeleton className="h-4 w-1/2" />
@@ -138,8 +142,8 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
                         </div>
                       ))}
                       {phase === 'none' && (
-                        <div className="border-b border-border px-2 py-6">
-                          <p className="text-[0.9375rem]">Nothing matches that. Try different words, or clear the search.</p>
+                        <div className="pb-2">
+                          <p className="text-[0.9375rem] leading-7">Nothing matches that. Try different words, or clear the search.</p>
                           <Button variant="outline" className="mt-3" onClick={clear}>Clear search</Button>
                         </div>
                       )}

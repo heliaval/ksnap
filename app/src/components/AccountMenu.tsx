@@ -21,7 +21,7 @@ export default function AccountMenu({ account }: { account: Account }) {
           <AvatarFallback className="text-[0.75rem] font-medium text-foreground">{initials(name, email)}</AvatarFallback>
         </Avatar>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-60 rounded-[6px] bg-card shadow-none ring-0 border border-border">
+      <DropdownMenuContent align="end" className="w-60 rounded-[6px] border border-border bg-card shadow-none ring-0 motion-reduce:animate-none!">
         {(name || email) && (
           <>
             <DropdownMenuGroup>

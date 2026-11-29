@@ -77,7 +77,7 @@ describe('LibraryScreen chat layout', () => {
     const wrap = screen.getByRole('search').parentElement!
     for (const c of ['fixed', 'inset-x-0', 'bottom-0', 'md:static', 'bg-background']) expect(wrap.classList.contains(c)).toBe(true)
     expect(wrap.className).toMatch(/pb-\[max\(env\(safe-area-inset-bottom\)/)
-    expect(screen.getByRole('main').classList.contains('pb-32')).toBe(true)
+    expect(screen.getByRole('main').classList.contains('pb-56')).toBe(true)
     expect(screen.getByRole('main').classList.contains('md:pb-10')).toBe(true)
   })
   it('empty library: inviting state, Add your first document opens the file picker, no prompt bar', () => {
