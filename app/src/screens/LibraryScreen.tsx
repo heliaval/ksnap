@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import AppHeader from '@/components/AppHeader'
 import type { Account } from '@/components/AccountMenu'
 import DebugStrip from '@/components/DebugStrip'
+import DocGrid from '@/components/DocGrid'
 import DocList from '@/components/DocList'
 import LibraryBackground from '@/components/LibraryBackground'
 import GroupSuggestion from '@/components/GroupSuggestion'
@@ -13,9 +14,10 @@ import SampleNote, { type SamplePhase } from '@/components/walkthrough/SampleNot
 import WhereLabel from '@/components/WhereLabel'
 import { LIFTED, useWalkthrough, WalkthroughChrome, WalkthroughOverlay } from '@/components/Walkthrough'
 import { cn } from '@/lib/utils'
-import { CARDS_READY, useLibraryView, type LibraryView } from '@/lib/libraryView'
+import { useLibraryView, type LibraryView } from '@/lib/libraryView'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { backfillThumb } from '@/data/thumb'
 import { exampleQuery, noMatchQuery, searchFixture, suggestion } from '@/fixtures'
 import type { ModelStatus } from '@/ai/status'
 import type { Doc } from '@/lib/types'
@@ -150,20 +152,18 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
           )}
         </div>
             {phase === 'idle' ? (empty ? (
-              <p className="mt-6 text-center text-[0.9375rem] text-muted-foreground">Add a page with the + button.</p>
+              <section className="pt-10 md:pt-14"><DocGrid docs={[]} /><p className="mt-6 text-center text-[0.9375rem] text-muted-foreground">Add a page with the + button.</p></section>
             ) : (
               <section className="pt-10 md:pt-14">
                 <div className="flex items-center justify-between pb-3">
                   <h2 className="text-[0.9375rem] font-semibold">Your documents</h2>
-                  {CARDS_READY && (
-                    <div className="flex gap-1.5">
-                      {(['cards', 'list'] as LibraryView[]).map((v) => (
-                        <Button key={v} variant="outline" aria-pressed={view === v} onClick={() => setView(v)} className="rounded-[6px] capitalize pointer-coarse:min-h-11 aria-pressed:bg-accent">{v === 'cards' ? 'Cards' : 'List'}</Button>
-                      ))}
-                    </div>
-                  )}
+                  <div className="flex gap-1.5">
+                    {(['cards', 'list'] as LibraryView[]).map((v) => (
+                      <Button key={v} variant="outline" aria-pressed={view === v} onClick={() => setView(v)} className="rounded-[6px] capitalize pointer-coarse:min-h-11 aria-pressed:bg-accent">{v === 'cards' ? 'Cards' : 'List'}</Button>
+                    ))}
+                  </div>
                 </div>
-                <DocList rows={rows} below={below} uid={uid} />
+                {view === 'cards' ? <DocGrid docs={docs} below={below} loadThumb={uid ? (d) => backfillThumb(uid, d) : undefined} scope={uid} /> : <DocList rows={rows} below={below} uid={uid} />}
               </section>
             )) : (
               <section className="mx-auto mt-8 w-full max-w-[640px]">

@@ -176,3 +176,31 @@ describe('LibraryScreen row pictures', () => {
     expect(backfillThumb).not.toHaveBeenCalled()
   })
 })
+
+describe('LibraryScreen views', () => {
+  afterEach(() => localStorage.clear())
+  const cards = () => document.querySelectorAll('[data-testid="doc-grid"] [data-shape]').length
+  it('Cards by default, never with rows; the toggle switches and back', () => {
+    show()
+    expect(cards()).toBeGreaterThanOrEqual(2)
+    expect(screen.getByRole('button', { name: 'Cards' }).getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: 'List' }))
+    expect(cards()).toBe(0)
+    expect(document.querySelector('[data-testid="doc-grid"]')).toBeNull()
+    expect(screen.getByText('Alpha')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Cards' }))
+    expect(cards()).toBeGreaterThanOrEqual(2)
+  })
+  it('search results are rows only', async () => {
+    show({ runSearch: async () => ({ hits: [{ id: 'b', why: 'Because beta' }], source: 'device' as const }) })
+    fireEvent.click(screen.getByRole('button', { name: CHIPS[0] }))
+    await waitFor(() => screen.getByText('Searched on device'))
+    expect(cards()).toBe(0)
+  })
+  it('the grouping suggestion renders inside its card', () => {
+    show({ suggestFor: 'a' })
+    const g = screen.getByRole('group', { name: 'Suggested grouping' })
+    expect(g.closest('[data-testid="doc-grid"] [data-shape]')).toBeTruthy()
+    expect(g.closest('a')).toBeNull()
+  })
+})

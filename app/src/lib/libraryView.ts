@@ -2,9 +2,6 @@ import { useState } from 'react'
 
 export type LibraryView = 'cards' | 'list'
 
-/** Flip to true when the card grid exists; until then the Cards / List toggle stays hidden. */
-export const CARDS_READY = false
-
 const KEY = 'ksnap.libraryView'
 
 export function useLibraryView() {
