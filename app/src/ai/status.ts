@@ -24,25 +24,13 @@ export const statusTexts = (s: ModelStatus): string[] => {
 export const statusSentence = (s: ModelStatus): string =>
   [...(s.where === 'cloud' ? ['Using the cloud model', ...(s.detail ? [s.detail] : [])] : [s.model, 'running on this device', ...(s.hardware ? [s.hardware] : [])]), s.online ? 'online' : 'offline'].join(', ')
 
-const cap = (s: string) => (s.length > 28 ? `${s.slice(0, 27)}…` : s)
-
 let hardware: Promise<string | undefined> | undefined
 export const _resetHardware = () => { hardware = undefined }
 
-/** A short device string computed in the browser; never sent or stored. Resolved once. */
+/** The core count only, never a chip or GPU name; computed in the browser, never sent or stored. */
 export function hardwareLabel(): Promise<string | undefined> {
-  hardware ??= (async () => {
-    try {
-      const adapter = (navigator as { gpu?: { requestAdapter(): Promise<{ info?: { description?: string; vendor?: string; architecture?: string } } | null> } }).gpu?.requestAdapter()
-      const info = (await Promise.race([adapter, new Promise<undefined>((r) => setTimeout(r, 2000))]))?.info
-      const gpu = info?.description?.trim() || `${info?.vendor ?? ''} ${info?.architecture ?? ''}`.trim()
-      if (gpu) return cap(gpu)
-    } catch {
-      // fall through to CPU cores
-    }
-    const n = navigator.hardwareConcurrency
-    return n ? `${n} CPU cores` : undefined
-  })()
+  const n = navigator.hardwareConcurrency
+  hardware ??= Promise.resolve(n ? `${n} CPU cores` : undefined)
   return hardware
 }
 
