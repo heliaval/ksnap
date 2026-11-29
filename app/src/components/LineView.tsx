@@ -77,7 +77,7 @@ export default function LineView({ line, defaultEditing = false, onSave, onFix }
           </div>
         ) : (
           <div className="flex items-start gap-1">
-            <p className={cn('flex-1 text-[0.9375rem] leading-[1.6]', printed ? 'font-normal text-muted-foreground' : 'font-medium text-foreground')} onDoubleClick={() => setEditing(true)}>
+            <p className={cn('flex-1 font-page text-[1rem] leading-[1.6]', printed ? 'font-normal text-muted-foreground' : 'font-medium text-foreground')} onDoubleClick={() => setEditing(true)}>
               <span className="sr-only">{printed ? 'Printed: ' : 'Handwritten: '}</span>
               <LineBody text={line.text} />
             </p>

@@ -62,7 +62,7 @@ export default function DocumentScreen(p: DocumentScreenProps) {
       <main data-print="hide" className={cn('mx-auto max-w-6xl px-4 md:px-6', preview ? 'hidden' : 'print:hidden')}>
         <div className="pt-8 pb-6">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <Input value={title} onChange={(e) => { dirty.current = true; setTitle(e.target.value) }} onBlur={save} onKeyDown={enter} aria-label="Title" className="h-auto min-w-0 flex-1 basis-72 border-transparent bg-transparent px-1 py-0.5 text-[1.5rem] font-semibold tracking-tight hover:border-input md:text-[1.5rem]" />
+            <Input value={title} onChange={(e) => { dirty.current = true; setTitle(e.target.value) }} onBlur={save} onKeyDown={enter} aria-label="Title" className="h-auto min-w-0 flex-1 basis-72 border-transparent bg-transparent px-1 py-0.5 font-page text-[1.75rem] font-bold tracking-tight hover:border-input md:text-[1.75rem]" />
             {doc.titleSource === 'device' && <WhereLabel where="device">Filed on device</WhereLabel>}
             {doc.titleSource === 'cloud' && <WhereLabel where="cloud">Filed in cloud</WhereLabel>}
           </div>

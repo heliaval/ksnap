@@ -1,13 +1,49 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
+
+@font-face {
+  font-family: "kSnap Optima";
+  src: url("./assets/fonts/optima-400.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "kSnap Optima";
+  src: url("./assets/fonts/optima-500.ttf") format("truetype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "kSnap Optima";
+  src: url("./assets/fonts/optima-700.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "kSnap Optima";
+  src: url("./assets/fonts/optima-400-italic.ttf") format("truetype");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Satoshi";
+  src: url("./assets/fonts/satoshi-variable.woff2") format("woff2");
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+}
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: "Geist Variable", sans-serif;
+  --font-sans: "Satoshi", ui-sans-serif, system-ui, sans-serif;
+  --font-page: "kSnap Optima", Optima, Candara, "Segoe UI", sans-serif;
   --font-heading: var(--font-sans);
   --font-mono: "Geist Mono Variable", monospace;
   --color-background: var(--background);
@@ -41,26 +77,26 @@
 
 :root {
   --radius: 6px;
-  --background: #f3f3f1;
-  --foreground: #1f1e21;
-  --card: #fbfbfa;
-  --card-foreground: #1f1e21;
-  --popover: #fbfbfa;
-  --popover-foreground: #1f1e21;
-  --primary: #3d4154;
-  --primary-foreground: #f3f3f1;
-  --secondary: #e2c99f;
-  --secondary-foreground: #2a2620;
-  --accent: #ebe9e3;
-  --accent-foreground: #1f1e21;
-  --muted: #e7e6e2;
-  --muted-foreground: #5b5c5d;
-  --khaki: #6b6449;
-  --border: #d3d1ca;
-  --input: #7a7b7c;
-  --ring: #3d4154;
+  --background: #fefffa;
+  --foreground: #1b2117;
+  --card: #ffffff;
+  --card-foreground: #1b2117;
+  --popover: #ffffff;
+  --popover-foreground: #1b2117;
+  --primary: #2f4a2e;
+  --primary-foreground: #fefffa;
+  --secondary: #d6e6c3;
+  --secondary-foreground: #1b2117;
+  --accent: #e9ffe1;
+  --accent-foreground: #1b2117;
+  --muted: #e4e6cf;
+  --muted-foreground: #565d4b;
+  --khaki: #5f6445;
+  --border: #cdcfb7;
+  --input: #8b9078;
+  --ring: #2f4a2e;
   --destructive: #a3352b;
-  --destructive-foreground: #fbfbfa;
+  --destructive-foreground: #fefffa;
 }
 
 @layer base {

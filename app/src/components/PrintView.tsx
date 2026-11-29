@@ -13,7 +13,7 @@ export default function PrintView({ doc, pages, className }: { doc: Doc; pages: 
   }
   return (
     <article className={cn('text-foreground', className)}>
-      <h1 className="text-[1.5rem] font-semibold tracking-tight">{doc.title}</h1>
+      <h1 className="font-page text-[1.75rem] font-bold tracking-tight">{doc.title}</h1>
       <p className="mt-1 text-[0.8125rem] text-muted-foreground">
         {doc.subject}, {doc.updatedAt.toLocaleDateString('en', { year: 'numeric', month: 'long', day: 'numeric' })}
       </p>
@@ -23,7 +23,7 @@ export default function PrintView({ doc, pages, className }: { doc: Doc; pages: 
             <span className="text-right font-mono text-[0.8125rem] text-muted-foreground">{g.label}</span>
             <div className="space-y-1">
               {g.lines.map((l, j) => (
-                <p key={j} className={cn('break-inside-avoid text-[0.9375rem] leading-[1.6]', l.kind === 'printed' ? 'text-muted-foreground' : 'font-medium')}>
+                <p key={j} className={cn('break-inside-avoid font-page text-[1rem] leading-[1.6]', l.kind === 'printed' ? 'font-normal text-muted-foreground' : 'font-medium text-foreground')}>
                   <LineBody text={l.text} />
                 </p>
               ))}
