@@ -41,7 +41,7 @@ type Where = 'device' | 'cloud'
 type Suggestion = { into: string; pageNumber: number; source?: 'device' | 'cloud' }
 
 /** Wireframes pass fixtures; the live library passes `runSearch`, `suggestions` and `onGroup`. */
-export default function LibraryScreen({ docs, account, initialSearch = 'idle', suggestFor, runSearch, suggestions, onGroup, status, onAddFiles, walkthrough = false, onWalkthroughDone }: {
+export default function LibraryScreen({ docs, account, initialSearch = 'idle', suggestFor, runSearch, suggestions, onGroup, status, onAddFiles, walkthrough = false, onWalkthroughDone, uid }: {
   docs: Doc[]
   account?: Account
   initialSearch?: SearchPhase
@@ -53,6 +53,7 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
   onAddFiles?: (files: File[]) => void
   walkthrough?: boolean
   onWalkthroughDone?: () => void
+  uid?: string
 }) {
   const [phase, setPhase] = useState<SearchPhase>(initialSearch)
   const [query, setQuery] = useState(startQuery[initialSearch])
@@ -162,7 +163,7 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
                     </div>
                   )}
                 </div>
-                <DocList rows={rows} below={below} />
+                <DocList rows={rows} below={below} uid={uid} />
               </section>
             )) : (
               <section className="mx-auto mt-8 w-full max-w-[640px]">
@@ -194,7 +195,7 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
                           <Button variant="outline" className="mt-3" onClick={clear}>Clear search</Button>
                         </div>
                       )}
-                      {phase === 'results' && <DocList rows={rows} below={below} />}
+                      {phase === 'results' && <DocList rows={rows} below={below} uid={uid} />}
                     </div>
                   </div>
                 </div>

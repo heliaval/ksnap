@@ -2,14 +2,14 @@ import type { ReactNode } from 'react'
 import DocRow from '@/components/DocRow'
 import type { Doc } from '@/lib/types'
 
-export default function DocList({ rows, below }: {
+export default function DocList({ rows, below, uid }: {
   rows: { d: Doc; why?: string }[]
   below: (id: string) => ReactNode
-  loadThumb?: (doc: Doc) => Promise<string | null> // used from the cards task on
+  uid?: string // set on the live library: older rows then make their own picture
 }) {
   return (
     <div className="border-t border-border">
-      {rows.map(({ d, why }) => <DocRow key={d.id} doc={d} why={why} below={below(d.id)} />)}
+      {rows.map(({ d, why }) => <DocRow key={d.id} doc={d} why={why} below={below(d.id)} uid={uid} />)}
     </div>
   )
 }

@@ -3,6 +3,9 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { MemoryRouter } from 'react-router'
 import LibraryScreen, { LIBRARY_STEPS } from './LibraryScreen'
 import type { Doc } from '@/lib/types'
+import { backfillThumb } from '@/data/thumb'
+
+vi.mock('@/data/thumb', () => ({ backfillThumb: vi.fn(async () => 'data:image/jpeg;base64,MADE') }))
 
 const mk = (id: string, title: string): Doc => ({ id, title, subject: 'Receipt', titleUserSet: false, titleSource: 'device', pageCount: 2, tags: ['food'], updatedAt: new Date('2026-11-22T15:00:00') })
 const docs = [mk('a', 'Alpha'), mk('b', 'Beta')]
@@ -141,5 +144,35 @@ describe('LibraryScreen walkthrough', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close walkthrough' }))
     expect(screen.getByText('Alpha')).toBeTruthy()
     expect(screen.getByText('Beta')).toBeTruthy()
+  })
+})
+
+describe('LibraryScreen row pictures', () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.mocked(backfillThumb).mockClear() })
+  const watch = () => {
+    const cbs: IntersectionObserverCallback[] = []
+    vi.stubGlobal('IntersectionObserver', class { constructor(cb: IntersectionObserverCallback) { cbs.push(cb) } observe() {} disconnect() {} unobserve() {} })
+    return () => act(async () => { for (const cb of cbs) cb([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver) })
+  }
+  it('a row without a picture gets one made when it scrolls into view, bound to the uid', async () => {
+    const intersect = watch()
+    show({ uid: 'u1' })
+    expect(backfillThumb).not.toHaveBeenCalled()
+    await intersect()
+    expect(backfillThumb).toHaveBeenCalledWith('u1', expect.objectContaining({ id: 'a' }))
+    await waitFor(() => expect(document.querySelectorAll('img[src="data:image/jpeg;base64,MADE"]')).toHaveLength(2))
+  })
+  it('never loads a gift card row', async () => {
+    const intersect = watch()
+    show({ uid: 'u1', docs: [{ ...mk('g', 'Gift'), docTypeUser: 'gift_card' }] })
+    await intersect()
+    expect(backfillThumb).not.toHaveBeenCalled()
+    expect(screen.getByTestId('thumb-masked')).toBeTruthy()
+  })
+  it('loads nothing without a uid (wireframes)', async () => {
+    const intersect = watch()
+    show()
+    await intersect()
+    expect(backfillThumb).not.toHaveBeenCalled()
   })
 })

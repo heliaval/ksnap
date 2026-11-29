@@ -96,6 +96,7 @@ export default function Library({ uid, walkthrough, onWalkthroughDone }: { uid: 
   return (
     <LibraryScreen
       docs={docs}
+      uid={uid}
       suggestions={suggestions}
       status={status}
       walkthrough={walkthrough}
