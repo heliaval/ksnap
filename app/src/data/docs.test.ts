@@ -75,13 +75,15 @@ describe('setDocType', () => {
 })
 
 describe('setFields', () => {
-  it('writes the cleaned map and marks it user set', async () => {
-    await setFields('u', 'd', { Store: ' Target ', Balance: '', Seat: 'unknown' })
-    expect(fs.updateDoc).toHaveBeenLastCalledWith('ref', { fields: { Store: 'Target' }, fieldsUserSet: true, updatedAt: 'ts' })
+  it('setFields replaces only touched keys and records them', async () => {
+    fs.current = { fields: { Subject: 'Math', Store: 'Target' }, fieldsUserKeys: ['Subject'] }
+    await setFields('u', 'd', ['Store', 'Date', 'Total'], { Store: 'Costco' })
+    expect(fs.txUpdate).toHaveBeenLastCalledWith('ref', { fields: { Subject: 'Math', Store: 'Costco' }, fieldsUserKeys: ['Subject', 'Store'], fieldsUserSet: true, updatedAt: 'ts' })
   })
-  it('an empty map still marks it user set, so filing does not refill it', async () => {
-    await setFields('u', 'd', {})
-    expect(fs.updateDoc).toHaveBeenLastCalledWith('ref', { fields: {}, fieldsUserSet: true, updatedAt: 'ts' })
+  it('setFields records a cleared key', async () => {
+    fs.current = { fields: { Store: 'Target' } }
+    await setFields('u', 'd', ['Store', 'Date', 'Total'], {})
+    expect(fs.txUpdate).toHaveBeenLastCalledWith('ref', { fields: {}, fieldsUserKeys: ['Store'], fieldsUserSet: true, updatedAt: 'ts' })
   })
 })
 

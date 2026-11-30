@@ -160,7 +160,17 @@ describe('DocumentScreen homework', () => {
     const subject = within(container.querySelector('main')!).getByLabelText('Subject')
     fireEvent.change(subject, { target: { value: 'unknown' } })
     fireEvent.blur(subject)
-    expect(onFields).toHaveBeenCalledWith({ Assignment: 'Set 2' })
+    expect(onFields).toHaveBeenCalledWith({ Assignment: 'Set 2' }, ['Subject', 'Assignment'])
+  })
+  it('DocumentScreen passes the type keys to onFields', () => {
+    const onFields = vi.fn()
+    const rDoc: Doc = { ...hwDoc, docTypeUser: 'receipt', fields: {} }
+    const { container } = render(<MemoryRouter><DocumentScreen doc={rDoc} pages={hwPages} photos={{}} device="unavailable" onFields={onFields} /></MemoryRouter>)
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }))
+    const store = within(container.querySelector('main')!).getByLabelText('Store')
+    fireEvent.change(store, { target: { value: 'X' } })
+    fireEvent.blur(store)
+    expect(onFields).toHaveBeenCalledWith({ Store: 'X' }, ['Store', 'Date', 'Total'])
   })
   it('shows no strip for other types', () => {
     const { container } = render(<MemoryRouter><DocumentScreen doc={hwDoc} pages={hwPages.map((p) => ({ ...p, docType: 'receipt' as const }))} photos={{}} device="unavailable" /></MemoryRouter>)

@@ -37,7 +37,7 @@ export interface DocumentScreenProps {
   onTurnOn?: () => void
   onTitle?: (title: string, subject: string) => void
   onShowAs?: (t: DocType | null) => void
-  onFields?: (fields: Record<string, string>) => void
+  onFields?: (fields: Record<string, string>, keys: string[]) => void
   onAddFile?: (f: File, onAdded: (id: string) => void) => void
   onReject?: (reason: string) => void
   onRetry?: (pageId: string) => void
@@ -152,7 +152,7 @@ export default function DocumentScreen(p: DocumentScreenProps) {
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </div>
-                {FIELD_KEYS[type].length > 0 && <FieldList key={type} keys={FIELD_KEYS[type]} fields={doc.fields} masked={masked} placeholder="" clean={(f) => cleanFields(type, f)} onSave={p.onFields} className="grid max-w-xl gap-3 sm:grid-cols-2 [&_input]:border-input" />}
+                {FIELD_KEYS[type].length > 0 && <FieldList key={type} keys={FIELD_KEYS[type]} fields={doc.fields} masked={masked} placeholder="" clean={(f) => cleanFields(type, f)} onSave={(f) => p.onFields?.(f, FIELD_KEYS[type])} className="grid max-w-xl gap-3 sm:grid-cols-2 [&_input]:border-input" />}
                 {(doc.tags.length > 0 || hiddenLabels.length > 0) && (
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">

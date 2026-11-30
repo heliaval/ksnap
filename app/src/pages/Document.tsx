@@ -198,7 +198,7 @@ export default function Document({ uid, docId }: { uid: string; docId: string })
       onTurnOn={turnOn}
       onTitle={(title, subject) => setTitle(uid, docId, title, subject, 'user').catch(fail('The title did not save. Try again.'))}
       onShowAs={(t) => setDocType(uid, docId, t).catch(fail('The view did not change. Try again.'))}
-      onFields={(f) => setFields(uid, docId, f).catch(fail('The fields did not save. Try again.'))}
+      onFields={(f, keys) => setFields(uid, docId, keys, f).catch(fail('The fields did not save. Try again.'))}
       onAddFile={(f, onAdded) => addPage(uid, docId, f, (id) => { if (alive.current) onAdded(id) }).catch(fail('That page could not be added. Try again.'))}
       onReject={(reason) => toast.error('File not added', { description: reason })}
       onRetry={(id) => retryPage(uid, docId, id).catch(fail('That page could not be read again. Try again.'))}
