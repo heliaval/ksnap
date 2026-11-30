@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import mark from '@/assets/brand/ksnap-mark.svg'
 import TearTicket from '@/components/ui/tear-ticket'
 import { useThumb } from '@/lib/useThumb'
+import { PAPER_TINT } from '@/lib/paper'
 import type { Doc } from '@/lib/types'
 
 const W = 560
@@ -26,6 +27,7 @@ export default function TicketCard({ doc, below, loadThumb, scope }: {
   const shadow = useRef<HTMLDivElement>(null)
   const sheen = useRef<HTMLDivElement>(null)
   const f = doc.fields ?? {}
+  const tint = doc.paper?.color && PAPER_TINT[doc.paper.color]
   const title = f.Event || doc.title || 'Untitled'
   const line = [f.Time, f.Seat && `Seat ${f.Seat}`, f.Number && `No. ${f.Number}`].filter(Boolean).join(' · ')
 
@@ -63,8 +65,8 @@ export default function TicketCard({ doc, below, loadThumb, scope }: {
         {lean && <div ref={shadow} data-depth aria-hidden className="pointer-events-none absolute inset-0 rounded-[6px] bg-foreground opacity-0 blur-xl transition-opacity duration-200" />}
         <TearTicket
           width={W} height={H} stubSize={STUB} radius={6} rotate={0}
-          background="var(--card)" stubBackground="var(--secondary)" color="var(--foreground)" borderColor="var(--border)"
-          image={src ?? undefined} imageRadius={6}
+          background={tint || 'var(--card)'} stubBackground={tint || 'var(--secondary)'} color="var(--foreground)" border={false}
+          image={src ?? undefined} imageRadius={6} parallax={0} className="[&_img]:object-contain!"
           tilt={lean} tiltMax={9} tiltReach={REACH} keyboard={false}
           stub={(
             <div className="flex size-full flex-col items-center justify-center gap-1 px-2 text-center">

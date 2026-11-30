@@ -49,4 +49,29 @@ describe('DocGrid', () => {
     expect(screen.queryAllByRole('link')).toHaveLength(0)
     expect(screen.getAllByText('Sample').length).toBe(3)
   })
+  it('cards are clean surfaces: no border, whole picture, no picture border', () => {
+    show([mk('h', 'Chem', { docTypeUser: 'homework', thumb: 'data:image/jpeg;base64,AA' })])
+    const card = screen.getByRole('link', { name: 'Open Chem' })
+    expect(card.className).not.toMatch(/(^|\s)border/)
+    const img = card.querySelector('img')!
+    expect(img.className).toContain('object-contain')
+    expect(img.className).not.toMatch(/border/)
+    expect(card.querySelector('[data-cursor-light]')).toBeTruthy()
+  })
+  it('the label follows the cloud type', () => {
+    show([mk('t', 'Concert', { subject: 'Other', docType: 'ticket_or_pass' }), mk('r', 'Cafe', { subject: 'Other', docType: 'receipt' })])
+    expect(shape('ticket_or_pass')).toBeTruthy()
+    expect(shape('receipt').textContent).toContain('Receipt')
+    expect(shape('ticket_or_pass').textContent).not.toContain('Homework')
+  })
+  it('paper colour fills the card and ruling shows only without a picture', () => {
+    show([mk('a', 'Pink', { docTypeUser: 'homework', paper: { color: 'pink', ruling: 'lined' } }), mk('b', 'Pic', { docTypeUser: 'homework', paper: { ruling: 'lined' }, thumb: 'data:image/jpeg;base64,AA' })])
+    expect(screen.getByRole('link', { name: 'Open Pink' }).style.backgroundColor).toBe('rgb(244, 228, 226)')
+    expect(screen.getByRole('link', { name: 'Open Pink' }).querySelector('[data-ruling="lined"]')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Open Pic' }).querySelector('[data-ruling]')).toBeNull()
+  })
+  it('keeps the ruling behind a text-only sticky note', () => {
+    show([mk('note', 'Reminder', { docType: 'sticky_note', searchText: 'Bring the keys', paper: { ruling: 'dotted' } })])
+    expect(screen.getByText('Bring the keys').closest('[data-ruling="dotted"]')).toBeTruthy()
+  })
 })
