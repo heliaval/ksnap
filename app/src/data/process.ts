@@ -106,11 +106,12 @@ export async function fileIfReady(deps: {
 }): Promise<void> {
   const { doc, pages } = deps
   if (doc.titleUserSet || !pages.length || pages.some((p) => p.status !== 'done')) return
-  const r = await deps.fileDoc(pages.flatMap((p) => p.lines)).catch(() => null) // no usable title: keep the existing one
+  const page1 = pages.reduce((a, p) => (p.index < a.index ? p : a))
+  const r = await deps.fileDoc(pages.flatMap((p) => p.lines), { docType: page1.docType ?? null, labels: page1.labels ?? [] }).catch(() => null) // no usable title: keep the existing one
   if (!r) return
   const paper = paperOf(pages)
-  const meta = derivedMeta({ ...doc, tags: r.tags, subject: r.subject }, pages)
-  await deps.save({ title: r.title, subject: r.subject, tags: r.tags, searchText: searchTextOf(pages), ...(paper ? { paper } : {}), ...meta }, r.source)
+  const meta = derivedMeta({ ...doc, tags: r.tags, subject: r.subject, fileLabels: r.labels }, pages)
+  await deps.save({ title: r.title, subject: r.subject, tags: r.tags, fileLabels: r.labels, searchText: searchTextOf(pages), ...(paper ? { paper } : {}), ...meta }, r.source)
 }
 
 export async function pickGroup(

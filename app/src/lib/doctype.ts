@@ -98,6 +98,9 @@ export const TYPE_WORDS: Record<DocType, string[]> = {
   other: [],
 }
 
+/** The type as a filing subject, used when Nano gives no Type line. */
+export const TYPE_NAME: Record<DocType, string> = { homework: 'Worksheet', receipt: 'Receipt', ticket_or_pass: 'Ticket', gift_card: 'Gift card', sticky_note: 'Sticky note', other: '' }
+
 /** The user's "Show as" choice wins; it is never overwritten by a page read. */
 /** The shape a library card takes: the chosen type, else the read type, else one guessed from the subject. */
 export const cardShape = (doc: Doc): DocType => doc.docTypeUser ?? doc.docType ?? detectedType([], doc.subject)

@@ -137,13 +137,24 @@ describe('titlePatch', () => {
 })
 
 describe('fileIfReady', () => {
-  const fileDoc = vi.fn(async (_lines: Line[]) => ({ title: 'T', subject: 'S', tags: ['a'], source: 'cloud' as const }))
+  const fileDoc = vi.fn(async (_lines: Line[]) => ({ title: 'T', subject: 'S', tags: ['a'], labels: [] as string[], source: 'cloud' as const }))
   it('files once every page is done', async () => {
     const save = vi.fn(async () => {})
     await fileIfReady({ doc: doc(), pages: [page('done'), page('done')], fileDoc, save })
-    expect(fileDoc).toHaveBeenCalledWith([line('hi'), line('hi')])
+    expect(fileDoc).toHaveBeenCalledWith([line('hi'), line('hi')], { docType: null, labels: [] })
     // The caller saves through the setTitle transaction, which re-checks titleUserSet on fresh data.
-    expect(save).toHaveBeenCalledWith({ title: 'T', subject: 'S', tags: ['a'], searchText: 'hi hi', docType: 'other', labels: ['a'], fields: {} }, 'cloud')
+    expect(save).toHaveBeenCalledWith({ title: 'T', subject: 'S', tags: ['a'], fileLabels: [], searchText: 'hi hi', docType: 'other', labels: ['a'], fields: {} }, 'cloud')
+  })
+  it('fileIfReady passes page 1 docType and labels as the hint and saves fileLabels', async () => {
+    const save = vi.fn(async (_n: unknown, _s: unknown) => {})
+    const withLabels = vi.fn(async (_l: Line[], _h?: unknown) => ({ title: 'T', subject: 'S', tags: ['a'], labels: ['chem', 'science'], source: 'device' as const }))
+    const pages = [{ ...page('done'), index: 1, docType: 'receipt' as const, labels: ['late'] }, { ...page('done'), index: 0, docType: 'homework' as const, labels: ['chemistry'] }]
+    await fileIfReady({ doc: doc(), pages, fileDoc: withLabels, save })
+    expect(withLabels).toHaveBeenCalledWith(expect.any(Array), { docType: 'homework', labels: ['chemistry'] })
+    const saved = save.mock.calls[0][0] as { fileLabels: string[]; labels: string[] }
+    expect(saved.fileLabels).toEqual(['chem', 'science'])
+    expect(saved.labels).toEqual(derivedMeta({ ...doc(), tags: ['a'], subject: 'S', fileLabels: ['chem', 'science'] }, pages).labels)
+    expect(saved.labels).toContain('chem')
   })
   it('saves docType, labels and fields equal to derivedMeta of the doc with the new tags', async () => {
     const save = vi.fn(async (_n: unknown, _s: unknown) => {})
@@ -248,7 +259,7 @@ describe('paperOf', () => {
 })
 
 describe('fileIfReady paper', () => {
-  const fileDoc = vi.fn(async (_l: Line[]) => ({ title: 'T', subject: 'S', tags: [], source: 'cloud' as const }))
+  const fileDoc = vi.fn(async (_l: Line[]) => ({ title: 'T', subject: 'S', tags: [], labels: [] as string[], source: 'cloud' as const }))
   it('adds paper to the save only when present', async () => {
     const save = vi.fn(async (_n: unknown, _s: unknown) => {})
     await fileIfReady({ doc: doc(), pages: [{ ...page('done'), paperColor: 'kraft' }], fileDoc, save })
@@ -259,7 +270,7 @@ describe('fileIfReady paper', () => {
 })
 
 describe('fileIfReady docType', () => {
-  const fileDoc = vi.fn(async (_l: Line[]) => ({ title: 'T', subject: 'S', tags: [], source: 'cloud' as const }))
+  const fileDoc = vi.fn(async (_l: Line[]) => ({ title: 'T', subject: 'S', tags: [], labels: [] as string[], source: 'cloud' as const }))
   it("saves page 1's detected docType, else other", async () => {
     const save = vi.fn(async (_n: unknown, _s: unknown) => {})
     await fileIfReady({ doc: doc(), pages: [{ ...page('done'), docType: 'ticket_or_pass' }], fileDoc, save })

@@ -1,28 +1,60 @@
 import { InferenceMode } from 'firebase/ai'
 import { getSetting } from '@/firebase'
-import { maskDigits } from '@/lib/doctype'
-import type { Doc, Line } from '@/lib/types'
-import { fill, GROUP_PROMPT, SEARCH_PROMPT } from './prompts'
+import { cleanLabels, maskDigits, TYPE_NAME } from '@/lib/doctype'
+import type { Doc, DocType, Line } from '@/lib/types'
+import { fill, GROUP_PROMPT, SEARCH_PROMPT, TITLE_TAIL } from './prompts'
 import { run, type Source } from './run'
 
 const ask = (prompt: string) => run(InferenceMode.PREFER_ON_DEVICE, prompt)
 
-/** Auto-filing: title, type, tags. Fields come from the cloud page read. Throws on an empty reply so callers keep the existing title. Labelled lines first, else first line = title, second = type, third = tags. */
-export async function fileDoc(lines: Line[]): Promise<{ title: string; subject: string; tags: string[]; source: Source }> {
-  const { text, source } = await ask(`${getSetting('title_prompt')}\n${lines.map((l) => l.text).join('\n').slice(0, 3000)}`)
-  const rows = text.split(/\n| \/ /).map((r) => r.trim()).filter(Boolean)
-  const labelled = (name: string) => rows.find((r) => new RegExp(`^\\W*${name}\\W*:`, 'i').test(r))?.replace(/^[^:]*:/, '').trim()
-  const unlabelled = rows.filter((r) => !/^\W*(title|type|tags)\W*:/i.test(r))
-  const title = (labelled('Title') ?? unlabelled[0] ?? '').replace(/^["*\s]+|["*\s]+$/g, '').slice(0, 60)
-  const subject = labelled('Type') ?? (labelled('Title') ? '' : unlabelled[1]) ?? ''
-  const tags = (labelled('Tags') ?? (labelled('Title') ? '' : unlabelled[2]) ?? '')
-    .split(',')
-    .map((t) => t.trim().replace(/^#/, '').toLowerCase())
+const KEY = /^(title|type|category|kind|tags|labels|keywords)(?:\s*:|\s+[-–—](?=\s|$))\s*(.*)$/i
+const ALIAS: Record<string, string> = { category: 'type', kind: 'type', keywords: 'labels' }
+
+/** Reads Title/Type/Tags/Labels from a messy reply: code fences, bullets, numbering, ** and # are ignored, a value may sit on the next line, " / " splits lines. Without a Title line: first line = title, second = type, third = tags. Exported for tests. */
+export function parseFiling(text: string): { title: string; subject: string; tags: string; labels: string } {
+  const rows = text
+    .replace(/^```.*$/gm, '')
+    .split(/\n| \/ /)
+    .map((r) => r.replace(/\*\*/g, '').replace(/^(?:[\s>*#`-]|\d+[.)](?=\s))+/, '').trim())
     .filter(Boolean)
-    .slice(0, 5)
-  if (!title) throw new Error('Filing reply had no title')
-  // A card number or PIN never lands in the title, subject or tags.
-  return { title: maskDigits(title), subject: maskDigits(subject), tags: tags.map(maskDigits), source }
+  const got: Record<string, string> = {}
+  const unlabelled: string[] = []
+  for (let i = 0; i < rows.length; i++) {
+    const m = KEY.exec(rows[i])
+    if (!m) { unlabelled.push(rows[i]); continue }
+    const key = ALIAS[m[1].toLowerCase()] ?? m[1].toLowerCase()
+    let value = m[2].trim()
+    if (!value && i + 1 < rows.length && !KEY.test(rows[i + 1])) value = rows[++i]
+    got[key] ??= value
+  }
+  const positional = got.title === undefined
+  return {
+    title: (got.title ?? unlabelled[0] ?? '').replace(/^["*\s]+|["*\s]+$/g, '').slice(0, 60),
+    subject: got.type ?? (positional ? unlabelled[1] : '') ?? '',
+    tags: got.tags ?? (positional ? unlabelled[2] : '') ?? '',
+    labels: got.labels ?? '',
+  }
+}
+
+const list = (s: string) => s.split(',').map((t) => t.trim().replace(/^#/, ''))
+
+/** Auto-filing: title, type, tags and up to 15 search labels, from the text plus page 1's read as a hint. Fields come from the cloud page read. An empty title is asked once more, then throws so callers keep the existing title. */
+export async function fileDoc(
+  lines: Line[],
+  hint?: { docType?: DocType | null; labels?: string[] },
+): Promise<{ title: string; subject: string; tags: string[]; labels: string[]; source: Source }> {
+  const tpl = getSetting('title_prompt')
+  const hintText = hint?.docType || hint?.labels?.length ? `type: ${hint.docType ?? 'unknown'}; labels: ${(hint.labels ?? []).slice(0, 15).join(', ')}` : 'none'
+  const prompt = fill(tpl.includes('{text}') ? tpl : tpl + TITLE_TAIL, { hint: hintText, text: lines.map((l) => l.text).join('\n').slice(0, 3000) })
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const { text, source } = await ask(prompt)
+    const r = parseFiling(text)
+    if (!r.title) continue
+    // A card number or PIN never lands in the title, subject, tags or labels.
+    const subject = r.subject || TYPE_NAME[hint?.docType ?? 'other']
+    return { title: maskDigits(r.title), subject: maskDigits(subject), tags: cleanLabels(list(r.tags), 5), labels: cleanLabels(list(r.labels), 15), source }
+  }
+  throw new Error('Filing reply had no title')
 }
 
 /** One yes/no per candidate document. */
