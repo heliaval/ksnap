@@ -8,6 +8,7 @@ import DebugStrip from '@/components/DebugStrip'
 import DeleteDocumentAction from '@/components/DeleteDocumentAction'
 import DocGrid from '@/components/DocGrid'
 import DocList from '@/components/DocList'
+import ScanViewer from '@/components/ScanViewer'
 import LibraryBackground from '@/components/LibraryBackground'
 import GroupSuggestion from '@/components/GroupSuggestion'
 import mark from '@/assets/brand/ksnap-mark.svg'
@@ -23,7 +24,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { backfillThumb } from '@/data/thumb'
 import { exampleQuery, noMatchQuery, searchFixture, suggestion } from '@/fixtures'
 import type { ModelStatus } from '@/ai/status'
-import type { Doc } from '@/lib/types'
+import type { Doc, Page } from '@/lib/types'
 
 export const LIBRARY_STEPS: { target: 'add' | 'sample' | 'status' | 'bar'; caption: string }[] = [
   { target: 'add', caption: 'Start here. The + button adds a photo of any page: homework, a receipt, a sticky note.' },
@@ -43,8 +44,11 @@ export type Hit = { id: string; why?: string }
 type Where = 'device' | 'cloud'
 type Suggestion = { into: string; pageNumber: number; source?: 'device' | 'cloud' }
 
+// Wireframes have no store: one empty page, so the viewer shows its no-photo state.
+const NO_PAGES: Page[] = [{ id: 'p1', index: 0, status: 'done', error: null, lines: [], model: null, readMs: null, groupSuggestion: null }]
+
 /** Wireframes pass fixtures; the live library passes `runSearch`, `suggestions` and `onGroup`. */
-export default function LibraryScreen({ docs, account, initialSearch = 'idle', suggestFor, runSearch, suggestions, onGroup, status, onAddFiles, walkthrough = false, onWalkthroughDone, uid, onDelete }: {
+export default function LibraryScreen({ docs, account, initialSearch = 'idle', suggestFor, runSearch, suggestions, onGroup, status, onAddFiles, walkthrough = false, onWalkthroughDone, uid, onDelete, loadPages, loadPhoto }: {
   docs: Doc[]
   account?: Account
   initialSearch?: SearchPhase
@@ -58,6 +62,8 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
   onWalkthroughDone?: () => void
   uid?: string
   onDelete?: (doc: Doc) => Promise<void>
+  loadPages?: (doc: Doc) => Promise<Page[]>
+  loadPhoto?: (doc: Doc, pageId: string) => Promise<string | null>
 }) {
   const [phase, setPhase] = useState<SearchPhase>(initialSearch)
   const [query, setQuery] = useState(startQuery[initialSearch])
@@ -115,6 +121,19 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
     : docs.map((d) => ({ d, why: undefined }))
   const actions = onDelete && ((doc: Doc) => <DeleteDocumentAction title={doc.title} onDelete={() => onDelete(doc)} menu />)
 
+  const [scanDoc, setScanDoc] = useState<Doc>()
+  const [scanPages, setScanPages] = useState<Page[]>()
+  const scanRun = useRef(0)
+  function showScan(doc: Doc) {
+    const id = ++scanRun.current
+    setScanDoc(doc)
+    setScanPages(undefined)
+    ;(loadPages ? loadPages(doc) : Promise.resolve(NO_PAGES)).then(
+      (p) => { if (id === scanRun.current) setScanPages(p) },
+      () => { if (id === scanRun.current) { setScanDoc(undefined); toast.error('The scan could not be opened. Try again.') } },
+    )
+  }
+
   function below(id: string) {
     const s = suggestions?.[id] ?? (id === suggestFor ? suggestion : undefined)
     if (!s || handled.includes(id)) return undefined
@@ -167,7 +186,7 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
                     ))}
                   </div>
                 </div>
-                {view === 'cards' ? <DocGrid docs={docs} below={below} loadThumb={uid ? (d) => backfillThumb(uid, d) : undefined} scope={uid} actions={actions} /> : <DocList rows={rows} below={below} uid={uid} actions={actions} />}
+                {view === 'cards' ? <DocGrid docs={docs} below={below} loadThumb={uid ? (d) => backfillThumb(uid, d) : undefined} scope={uid} actions={actions} onShowScan={showScan} /> : <DocList rows={rows} below={below} uid={uid} actions={actions} />}
               </section>
             )) : (
               <section className="mx-auto mt-8 w-full max-w-[640px]">
@@ -207,6 +226,11 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
             )}
       </main>
       </div>
+      <ScanViewer
+        open={!!scanDoc} onOpenChange={(o) => { if (!o) { scanRun.current++; setScanDoc(undefined) } }}
+        title={scanDoc?.title ?? ''} pages={scanPages} startId={scanPages?.[0]?.id} masked={false}
+        photo={(pageId) => (scanDoc && loadPhoto ? loadPhoto(scanDoc, pageId) : Promise.resolve(null))}
+      />
       {walking && (
         <>
           <WalkthroughOverlay />

@@ -1,6 +1,8 @@
 import { Link } from 'react-router'
 import type { CSSProperties, ReactNode } from 'react'
 import { motion } from 'motion/react'
+import { ScanIcon } from '@phosphor-icons/react'
+import { Button } from '@/components/ui/button'
 import mark from '@/assets/brand/ksnap-mark.svg'
 import { cardShape, maskDigits, TYPE_LABEL } from '@/lib/doctype'
 import { shortDate, stubDate } from '@/lib/date'
@@ -53,9 +55,22 @@ export const Count = ({ doc }: { doc: Doc }) => (
   <span className="shrink-0 font-mono tabular-nums"><span>{doc.pageCount} {doc.pageCount === 1 ? 'page' : 'pages'}</span> · {shortDate(doc.updatedAt)}</span>
 )
 
-function Meta({ doc, title, menu }: { doc: Doc; title: ReactNode; menu: boolean }) {
+/** Show scan: sits above the card link and beside More; it never opens the document. */
+export function ScanButton({ doc, onShowScan }: { doc: Doc; onShowScan: (doc: Doc) => void }) {
   return (
-    <span className={cn('mt-3 block shrink-0', menu && 'pr-10')}>
+    <Button
+      variant="ghost" size="icon" title="Show scan" aria-label={`Show scan of ${doc.title || 'Untitled'}`}
+      className="size-9 rounded-[6px] bg-card/95 pointer-coarse:size-11"
+      onClick={(e) => { e.preventDefault(); e.stopPropagation(); onShowScan(doc) }}
+    >
+      <ScanIcon className="size-5" aria-hidden />
+    </Button>
+  )
+}
+
+function Meta({ doc, title, pad }: { doc: Doc; title: ReactNode; pad?: string }) {
+  return (
+    <span className={cn('mt-3 block shrink-0', pad)}>
       <span className="block truncate font-page text-[1.0625rem] leading-tight font-medium text-foreground">{title}</span>
       <span className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 text-[0.75rem] text-muted-foreground">
         <span className="truncate">{TYPE_LABEL[cardShape(doc)]}</span>
@@ -72,9 +87,10 @@ const Bars = ({ widths }: { widths: string[] }) => (
   </span>
 )
 
-export default function DocCard({ doc, sample = false, below, loadThumb, scope, actions }: {
+export default function DocCard({ doc, sample = false, below, loadThumb, scope, actions, onShowScan }: {
   doc: Doc
   sample?: boolean
+  onShowScan?: (doc: Doc) => void
   actions?: ReactNode
   below?: ReactNode
   loadThumb?: (doc: Doc) => Promise<string | null>
@@ -92,7 +108,10 @@ export default function DocCard({ doc, sample = false, below, loadThumb, scope, 
   const light = useCursorLight<HTMLDivElement>()
   const tilt = useProximityTilt<HTMLDivElement>(TILT[shape])
   const fill = tint ? { backgroundColor: tint } : undefined
-  const footerMenu = !!actions && !sample && shape !== 'ticket_or_pass' && !gift
+  const scan = onShowScan && !sample && !gift ? onShowScan : undefined
+  const cluster = !sample && (!!actions || !!scan)
+  const footerMenu = cluster && shape !== 'ticket_or_pass' && !gift
+  const pad = footerMenu ? (actions && scan ? 'pr-[5.5rem]' : 'pr-10') : undefined
 
   let face: ReactNode
   if (shape === 'ticket_or_pass') {
@@ -144,7 +163,7 @@ export default function DocCard({ doc, sample = false, below, loadThumb, scope, 
             </Blank>
           )}
         </span>
-        <span className={cn('mt-4 block shrink-0', footerMenu && 'pr-10')}>
+        <span className={cn('mt-4 block shrink-0', pad)}>
           <span className="flex items-baseline justify-between gap-2">
             <span className="min-w-0 truncate font-page text-[1.0625rem] leading-tight font-medium text-foreground">{f.Store || shown}</span>
             {f.Total && <span className="shrink-0 font-mono text-[0.9375rem] font-medium tabular-nums">{f.Total}</span>}
@@ -166,7 +185,7 @@ export default function DocCard({ doc, sample = false, below, loadThumb, scope, 
             </Blank>
           )}
         </span>
-        <Meta doc={doc} title={shown} menu={footerMenu} />
+        <Meta doc={doc} title={shown} pad={pad} />
       </>
     )
   } else {
@@ -180,7 +199,7 @@ export default function DocCard({ doc, sample = false, below, loadThumb, scope, 
             </Blank>
           )}
         </span>
-        <Meta doc={doc} title={shown} menu={footerMenu} />
+        <Meta doc={doc} title={shown} pad={pad} />
       </>
     )
   }
@@ -209,7 +228,7 @@ export default function DocCard({ doc, sample = false, below, loadThumb, scope, 
             <Light />
           </Link>
         )}
-        {!sample && actions && <div className={cn('absolute right-1 z-20', footerMenu ? 'bottom-1' : 'top-1')}>{actions}</div>}
+        {cluster && <div className={cn('absolute right-1 z-20 flex gap-1', footerMenu ? 'bottom-1' : 'top-1 flex-col items-end')}>{scan && <ScanButton doc={doc} onShowScan={scan} />}{actions}</div>}
       </motion.div>
       {below && <div className="mt-4">{below}</div>}
     </div>

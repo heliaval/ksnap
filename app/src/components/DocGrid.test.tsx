@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import DocGrid from './DocGrid'
 import { CARD_H, TILT } from './DocCard'
@@ -132,5 +132,30 @@ describe('DocGrid', () => {
   it('keeps the ruling behind a text-only sticky note', () => {
     show([mk('note', 'Reminder', { docType: 'sticky_note', searchText: 'Bring the keys', paper: { ruling: 'dotted' } })])
     expect(screen.getByText('Bring the keys').closest('[data-ruling="dotted"]')).toBeTruthy()
+  })
+})
+
+describe('Show scan on cards', () => {
+  const grid = (docs: Doc[], onShowScan = vi.fn(), sample?: Doc) => {
+    render(<MemoryRouter><DocGrid docs={docs} sample={sample} onShowScan={onShowScan} /></MemoryRouter>)
+    return onShowScan
+  }
+  it('page, note, receipt and ticket cards have it; gift cards and the sample do not', () => {
+    grid([mk('p', 'Chem', { docTypeUser: 'homework' }), mk('n', 'Note', { docTypeUser: 'sticky_note' }), mk('r', 'Cafe', { docTypeUser: 'receipt' }), mk('t', 'Pass', { docTypeUser: 'ticket_or_pass' }), mk('g', 'Gift', { docTypeUser: 'gift_card' })], vi.fn(), mk('s', 'Sample'))
+    for (const t of ['Chem', 'Note', 'Cafe', 'Pass']) expect(screen.getByRole('button', { name: `Show scan of ${t}` }).getAttribute('title')).toBe('Show scan')
+    expect(screen.getAllByRole('button', { name: /Show scan of/ })).toHaveLength(4)
+  })
+  it('clicking calls onShowScan with the doc and does not navigate', () => {
+    const d = mk('p', 'Chem', { docTypeUser: 'homework' })
+    const on = grid([d])
+    const link = screen.getByRole('link', { name: 'Open Chem' })
+    const click = vi.fn(); link.addEventListener('click', click)
+    fireEvent.click(screen.getByRole('button', { name: 'Show scan of Chem' }))
+    expect(on).toHaveBeenCalledWith(d)
+    expect(click).not.toHaveBeenCalled()
+  })
+  it('no button without onShowScan', () => {
+    show([mk('p', 'Chem')])
+    expect(screen.queryByRole('button', { name: /Show scan/ })).toBeNull()
   })
 })

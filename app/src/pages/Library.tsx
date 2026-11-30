@@ -4,7 +4,7 @@ import { appCheckMessage } from '@/lib/appCheck'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import LibraryScreen from '@/screens/LibraryScreen'
-import { acceptGroup, addPage, createDoc, deleteDocument, dismissGroup, listenDocs, listenPages, runPending } from '@/data/docs'
+import { acceptGroup, addPage, createDoc, deleteDocument, dismissGroup, listenDocs, getImage, getPages, listenPages, runPending } from '@/data/docs'
 import { keywordCandidates, searchDocs } from '@/ai/library'
 import { warmUp } from '@/ai/device'
 import { useModelStatus } from '@/ai/status'
@@ -117,6 +117,8 @@ export default function Library({ uid, walkthrough, onWalkthroughDone }: { uid: 
       docs={docs}
       onDelete={remove}
       uid={uid}
+      loadPages={(d) => getPages(uid, d.id)}
+      loadPhoto={(d, id) => getImage(uid, d.id, id).then((j) => (j ? `data:image/jpeg;base64,${j}` : null))}
       suggestions={suggestions}
       status={status}
       walkthrough={walkthrough}

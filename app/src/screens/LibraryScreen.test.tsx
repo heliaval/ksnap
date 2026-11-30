@@ -294,3 +294,28 @@ describe('LibraryScreen views', () => {
     expect(g.closest('a')).toBeNull()
   })
 })
+
+describe('LibraryScreen Show scan', () => {
+  it('opens the viewer with the first page image and loads on demand', async () => {
+    const page = { id: 'p1', index: 0, status: 'done', error: null, lines: [], model: null, readMs: null, groupSuggestion: null }
+    const loadPages = vi.fn(async () => [page] as never)
+    const loadPhoto = vi.fn(async () => 'data:image/jpeg;base64,SCAN')
+    show({ loadPages, loadPhoto })
+    expect(loadPages).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Show scan of Alpha' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(loadPages).toHaveBeenCalledWith(docs[0])
+    await waitFor(() => expect(within(dialog).getByRole('img').getAttribute('src')).toBe('data:image/jpeg;base64,SCAN'))
+    expect(loadPhoto).toHaveBeenCalledWith(docs[0], 'p1')
+  })
+  it('without loaders it still opens, with the no-photo state', async () => {
+    show()
+    fireEvent.click(screen.getByRole('button', { name: 'Show scan of Beta' }))
+    await screen.findByText('Photo not shown here')
+  })
+  it('a failed page load says so and shows no viewer', async () => {
+    show({ loadPages: () => Promise.reject(new Error('x')) })
+    fireEvent.click(screen.getByRole('button', { name: 'Show scan of Alpha' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+})

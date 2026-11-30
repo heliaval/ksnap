@@ -4,7 +4,7 @@ import mark from '@/assets/brand/ksnap-mark.svg'
 import TearTicket from '@/components/ui/tear-ticket'
 import { useThumb } from '@/lib/useThumb'
 import { useCursorLight } from '@/lib/useCursorLight'
-import { CARD_H, Count, Light } from '@/components/DocCard'
+import { CARD_H, Count, Light, ScanButton } from '@/components/DocCard'
 import { TYPE_LABEL } from '@/lib/doctype'
 import { PAPER_TINT } from '@/lib/paper'
 import { stubDate } from '@/lib/date'
@@ -13,8 +13,9 @@ import type { Doc } from '@/lib/types'
 // the ticket is two columns wide at the shared card height; it measures its own cell so TearTicket draws at exactly that size.
 const FALLBACK = { w: 960, h: 384 }
 
-export default function TicketCard({ doc, below, loadThumb, scope, actions }: {
+export default function TicketCard({ doc, below, loadThumb, scope, actions, onShowScan }: {
   doc: Doc
+  onShowScan?: (doc: Doc) => void
   below?: ReactNode
   actions?: ReactNode
   loadThumb?: (doc: Doc) => Promise<string | null>
@@ -76,7 +77,7 @@ export default function TicketCard({ doc, below, loadThumb, scope, actions }: {
           aria-label={'Open ' + (doc.title || 'Untitled')}
           className="absolute inset-0 z-10 rounded-[6px] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         />
-        {actions && <div className="absolute top-1 right-1 z-20">{actions}</div>}
+        {(actions || onShowScan) && <div className="absolute top-1 right-1 z-20 flex flex-col items-end gap-1">{onShowScan && <ScanButton doc={doc} onShowScan={onShowScan} />}{actions}</div>}
       </div>
       {below && <div className="mt-4">{below}</div>}
     </div>
