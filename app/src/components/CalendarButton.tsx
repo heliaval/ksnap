@@ -72,10 +72,10 @@ export default function CalendarButton({ doc, pages, variant, className }: { doc
   }
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="outline" className={cn('min-h-11 rounded-full border-input bg-card px-4', className)} />}>
-        <GoogleCalendarMark className="size-5" />
+      <DropdownMenuTrigger render={<Button variant="outline" className={cn('bg-card', className)} />}>
+        <GoogleCalendarMark className="size-4" />
         Add to calendar
-        <CaretDownIcon data-icon="inline-end" />
+        <CaretDownIcon data-icon="inline-end" className="size-3.5 text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-auto min-w-48 rounded-[6px] border border-border bg-card shadow-none ring-0 motion-reduce:animate-none!">
         <DropdownMenuItem className={ITEM} render={<a href={url} target="_blank" rel="noopener noreferrer" />}>{GOOGLE}</DropdownMenuItem>
