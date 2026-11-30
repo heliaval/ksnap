@@ -2,20 +2,21 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import DocGrid from './DocGrid'
+import { TILT } from './DocCard'
 import type { Doc } from '@/lib/types'
 
 const mk = (id: string, title: string, extra: Partial<Doc> = {}): Doc => ({ id, title, subject: 'x', titleUserSet: false, titleSource: 'device', pageCount: 2, tags: ['food', 'tagchip'], updatedAt: new Date('2026-11-22T15:00:00'), ...extra })
-const show = (docs: Doc[], below: (id: string) => React.ReactNode = () => undefined) =>
-  render(<MemoryRouter><DocGrid docs={docs} below={below} /></MemoryRouter>)
+const show = (docs: Doc[], below: (id: string) => React.ReactNode = () => undefined, sample?: Doc) =>
+  render(<MemoryRouter><DocGrid docs={docs} below={below} sample={sample} /></MemoryRouter>)
 const shape = (s: string) => document.querySelector(`[data-shape="${s}"]`)!
 
 beforeAll(() => { vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} }) })
 afterEach(cleanup)
 
 describe('DocGrid', () => {
-  it('a ticket spans two columns and shows its picture', () => {
+  it('a ticket takes one column and shows its picture', () => {
     show([mk('t', 'Harbor Line day pass', { docTypeUser: 'ticket_or_pass', thumb: 'data:image/jpeg;base64,AA', fields: { Date: 'Dec 6' } })])
-    expect(shape('ticket_or_pass').className).toContain('lg:col-span-2')
+    expect(shape('ticket_or_pass').className).not.toContain('col-span-2')
     expect(shape('ticket_or_pass').querySelector('img')).toBeTruthy()
   })
   it('other types get their own shape and no tag chips', () => {
@@ -28,6 +29,7 @@ describe('DocGrid', () => {
     const card = shape('gift_card')
     expect(card.querySelector('img')).toBeNull()
     expect(card.textContent).not.toMatch(/\d{4}/)
+    expect(card.querySelector('a')!.getAttribute('aria-label')).not.toMatch(/\d{4}/)
     expect(screen.getByTestId('thumb-masked')).toBeTruthy()
   })
   it('each card links to its document', () => {
@@ -42,21 +44,64 @@ describe('DocGrid', () => {
     expect(document.querySelector('[data-shape]')!.contains(note)).toBe(true)
     expect(document.querySelector('[data-shape]')!.className).toContain('lg:col-span-2')
   })
-  it('no documents: three inert sample cards without links', () => {
-    show([])
-    expect(document.querySelectorAll('[data-shape]')).toHaveLength(3)
-    expect(document.querySelector('[data-shape]')!.closest('[inert]')).toBeTruthy()
-    expect(screen.queryAllByRole('link')).toHaveLength(0)
-    expect(screen.getAllByText('Sample').length).toBe(3)
+  it('three per row on desktop', () => {
+    show([mk('a', 'Alpha')])
+    expect(screen.getByTestId('doc-grid').className).toContain('lg:grid-cols-3')
   })
-  it('cards are clean surfaces: no border, whole picture, no picture border', () => {
+  it('no documents and no sample renders no cards', () => {
+    show([])
+    expect(document.querySelector('[data-shape]')).toBeNull()
+    expect(screen.queryByText('Sample')).toBeNull()
+  })
+  it('a sample renders first, hidden from assistive tech, lit, with nothing focusable', () => {
+    const sample = mk('tutorial-sample', 'Integral equation', { docTypeUser: 'sticky_note', pageCount: 1 })
+    render(<MemoryRouter><DocGrid docs={[mk('a', 'Alpha')]} sample={sample} actions={(d) => <button>More for {d.title}</button>} /></MemoryRouter>)
+    const first = document.querySelector('[data-shape]')!
+    expect(first.closest('[data-testid="tutorial-sample"]')).toBeTruthy()
+    expect(screen.getAllByText('Sample')).toHaveLength(1)
+    const wrap = first.closest('[data-testid="tutorial-sample"]')!
+    expect(wrap.hasAttribute('inert')).toBe(false)
+    expect(wrap.getAttribute('aria-hidden')).toBe('true')
+    expect(wrap.querySelector('[data-cursor-light]')).toBeTruthy()
+    expect(wrap.querySelector('a, button, input, select, textarea, [tabindex]')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'More for Integral equation' })).toBeNull()
+  })
+  it('TILT leans only non-sheets', () => {
+    expect(TILT).toEqual({ ticket_or_pass: 12, sticky_note: 6, receipt: 6, gift_card: 6, homework: 0, other: 0 })
+  })
+  it('every card shape carries the neutral light', () => {
+    show([mk('r', 'Cafe', { docTypeUser: 'receipt' }), mk('h', 'Chem', { docTypeUser: 'homework' }), mk('s', 'Note', { docTypeUser: 'sticky_note' })], undefined, mk('tutorial-sample', 'Integral equation', { docTypeUser: 'sticky_note' }))
+    for (const card of document.querySelectorAll('[data-shape]')) {
+      const bg = (card.querySelector('[data-cursor-light]') as HTMLElement).style.background
+      expect(bg).toContain('rgb(255 255 255 / 0.12)')
+      expect(bg).not.toContain('0.28')
+    }
+  })
+  it('fits the whole picture inside the sheet without drawing an edge over it', () => {
     show([mk('h', 'Chem', { docTypeUser: 'homework', thumb: 'data:image/jpeg;base64,AA' })])
     const card = screen.getByRole('link', { name: 'Open Chem' })
-    expect(card.className).not.toMatch(/(^|\s)border/)
     const img = card.querySelector('img')!
     expect(img.className).toContain('object-contain')
     expect(img.className).not.toMatch(/border/)
     expect(card.querySelector('[data-cursor-light]')).toBeTruthy()
+  })
+  it('keeps a Volunteer Ticket filed as Homework until the saved view changes', () => {
+    const ticket = mk('t', 'Volunteer Ticket', { subject: 'Ticket', docType: 'homework' })
+    const older = mk('old', 'Older document')
+    const grid = (doc: Doc) => (
+      <MemoryRouter>
+        <DocGrid docs={[doc, older]} actions={(d) => <button>More for {d.title}</button>} />
+      </MemoryRouter>
+    )
+    const { rerender } = render(grid(ticket))
+    expect(shape('homework').textContent).toContain('Volunteer Ticket')
+
+    rerender(grid({ ...ticket, docTypeUser: 'ticket_or_pass' }))
+    expect(shape('homework')).toBeNull()
+    expect(shape('ticket_or_pass').textContent).toContain('Volunteer Ticket')
+    const links = screen.getAllByRole('link')
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/docs/t', '/docs/old'])
+    expect(screen.getByRole('button', { name: 'More for Volunteer Ticket' }).closest('a')).toBeNull()
   })
   it('the label follows the cloud type', () => {
     show([mk('t', 'Concert', { subject: 'Other', docType: 'ticket_or_pass' }), mk('r', 'Cafe', { subject: 'Other', docType: 'receipt' })])
@@ -64,10 +109,12 @@ describe('DocGrid', () => {
     expect(shape('receipt').textContent).toContain('Receipt')
     expect(shape('ticket_or_pass').textContent).not.toContain('Homework')
   })
-  it('paper colour fills the card and ruling shows only without a picture', () => {
+  it('paper colour tints the inset print, the mat stays white, and ruling shows only without a picture', () => {
     show([mk('a', 'Pink', { docTypeUser: 'homework', paper: { color: 'pink', ruling: 'lined' } }), mk('b', 'Pic', { docTypeUser: 'homework', paper: { ruling: 'lined' }, thumb: 'data:image/jpeg;base64,AA' })])
-    expect(screen.getByRole('link', { name: 'Open Pink' }).style.backgroundColor).toBe('rgb(244, 228, 226)')
-    expect(screen.getByRole('link', { name: 'Open Pink' }).querySelector('[data-ruling="lined"]')).toBeTruthy()
+    const pink = screen.getByRole('link', { name: 'Open Pink' })
+    expect(pink.style.backgroundColor).toBe('')
+    expect(pink.className).toContain('bg-card')
+    expect((pink.querySelector('[data-ruling="lined"]')!.parentElement as HTMLElement).style.backgroundColor).toBe('rgb(244, 228, 226)')
     expect(screen.getByRole('link', { name: 'Open Pic' }).querySelector('[data-ruling]')).toBeNull()
   })
   it('keeps the ruling behind a text-only sticky note', () => {

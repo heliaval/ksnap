@@ -11,6 +11,7 @@ vi.mock('@/data/docs', () => ({
   listenDocs: vi.fn((_uid: string, cb: (d: Doc[]) => void) => { cb(state.docs); return state.unsub }),
   listenPages: vi.fn((_uid: string, id: string, cb: (p: Page[]) => void) => { cb((state.pages[id] ?? []) as Page[]); return () => {} }),
   createDoc: vi.fn(async () => 'abc'),
+  deleteDocument: vi.fn(async () => {}),
   addPage: vi.fn(async () => {}),
   acceptGroup: vi.fn(async () => {}),
   dismissGroup: vi.fn(async () => {}),
@@ -23,7 +24,7 @@ vi.mock('@/ai/library', () => ({
 vi.mock('@/ai/device', () => ({ deviceStatus: vi.fn(async () => 'available'), warmUp: vi.fn(async () => {}) }))
 
 import Library, { docSummary } from './Library'
-import { acceptGroup, addPage, createDoc, listenDocs, runPending } from '@/data/docs'
+import { acceptGroup, addPage, createDoc, deleteDocument, listenDocs, runPending } from '@/data/docs'
 import { searchDocs } from '@/ai/library'
 import { deviceStatus, warmUp } from '@/ai/device'
 
@@ -31,7 +32,7 @@ const mk = (id: string, title: string, pageCount = 2): Doc => ({ id, title, subj
 const show = () => render(<MemoryRouter><Routes><Route path="/" element={<Library uid="u1" />} /><Route path="/docs/:id" element={<p>doc page</p>} /></Routes></MemoryRouter>)
 
 beforeEach(() => { state.docs = []; state.pages = {}; state.unsub = vi.fn(); vi.clearAllMocks() })
-afterEach(cleanup)
+afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
 describe('docSummary', () => {
   it('masks a card number and PIN already stored in searchText', () => {
@@ -45,6 +46,10 @@ describe('docSummary', () => {
   })
   it('caps the text snippet at 200 characters', () => {
     expect(docSummary({ ...mk('a', 'T'), searchText: 'x'.repeat(500) }).split(' | ')[4].length).toBe(200)
+  })
+  it('adds up to 20 labels after the tags, without repeating a tag', () => {
+    const s = docSummary({ ...mk('a', 'T'), labels: ['food', 'admission', ...Array.from({ length: 30 }, (_, i) => 'l' + i)] })
+    expect(s.split(' | ')[2]).toBe(['food', 'admission', ...Array.from({ length: 18 }, (_, i) => 'l' + i)].join(', '))
   })
   it('carries title, type, tags and the ISO date', () => {
     const s = docSummary(mk('a', 'Greenway Market receipt'))
@@ -250,5 +255,53 @@ describe('Library add from the prompt bar', () => {
     pick(new File(['x'], 'a.png', { type: 'image/png' }))
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('File not added', expect.anything()))
     expect(screen.queryByText('doc page')).toBeNull()
+  })
+})
+
+describe('Library deletion', () => {
+  it.each(['Cards', 'List'])('deletes from %s only after confirmation succeeds', async (view) => {
+    state.docs = [mk('a', 'Alpha')]
+    let finish!: () => void
+    vi.mocked(deleteDocument).mockImplementationOnce(() => new Promise<void>((resolve) => { finish = resolve }))
+    show()
+    fireEvent.click(screen.getByRole('button', { name: view }))
+    fireEvent.click(screen.getByRole('button', { name: 'More for Alpha' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }))
+    expect(await screen.findByRole('alertdialog')).toBeTruthy()
+    expect(screen.getByText("This removes its pages and photos and can't be undone.")).toBeTruthy()
+    expect(deleteDocument).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(deleteDocument).toHaveBeenCalledWith('u1', 'a')
+    act(() => vi.mocked(listenDocs).mock.lastCall?.[1]([]))
+    expect(screen.getByText('Alpha')).toBeTruthy()
+    await act(async () => finish())
+    expect(screen.queryByText('Alpha')).toBeNull()
+    expect(screen.queryByRole('button', { name: /^More for/ })).toBeNull()
+  })
+
+  it('lets a ticket menu cancel without deleting or opening the document', async () => {
+    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+    state.docs = [{ ...mk('a', 'Alpha'), docTypeUser: 'ticket_or_pass' }]
+    show()
+    fireEvent.click(screen.getByRole('button', { name: 'Cards' }))
+    const more = screen.getByRole('button', { name: 'More for Alpha' })
+    fireEvent.click(more)
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    expect(deleteDocument).not.toHaveBeenCalled()
+    expect(screen.queryByText('doc page')).toBeNull()
+    expect(await screen.findByRole('link', { name: 'Open Alpha' })).toBeTruthy()
+  })
+
+  it('preserves the card when deletion fails', async () => {
+    state.docs = [mk('a', 'Alpha')]
+    vi.mocked(deleteDocument).mockRejectedValueOnce(new Error('offline'))
+    show()
+    fireEvent.click(screen.getByRole('button', { name: 'More for Alpha' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Could not delete the document. Try again.'))
+    expect(screen.getByText('Alpha')).toBeTruthy()
   })
 })

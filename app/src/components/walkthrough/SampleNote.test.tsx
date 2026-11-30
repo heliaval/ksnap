@@ -1,40 +1,51 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 
-const asset = vi.hoisted(() => ({ url: undefined as string | undefined }))
-vi.mock('@/components/tutorial/assets', () => ({ tutorialAsset: () => asset.url }))
+vi.mock('@/components/tutorial/assets', () => ({ tutorialAsset: (name: string) => `/assets/${name}` }))
 import SampleNote from './SampleNote'
+import { READ_LINES } from '@/lib/tutorialSample'
 
-afterEach(() => { cleanup(); asset.url = undefined })
+afterEach(cleanup)
 
 describe('SampleNote', () => {
-  it('arrive shows the note and the Sample caption, no labels', () => {
+  it('arrive shows the photo card, skeleton lines and no labels', () => {
     render(<SampleNote phase="arrive" />)
     expect(screen.getByText('Sample')).toBeTruthy()
     expect(screen.queryByText('Read in cloud')).toBeNull()
+    expect(screen.queryByText(READ_LINES[0])).toBeNull()
   })
-  it('read shows the cloud label and the canned lines', () => {
+  it('read renders all seven lines and the cloud label', () => {
     render(<SampleNote phase="read" />)
+    for (const l of READ_LINES) expect(screen.getByText(l)).toBeTruthy()
     expect(screen.getByText('Read in cloud')).toBeTruthy()
-    expect(screen.getAllByText('Milk, eggs, rice')).toHaveLength(2)
   })
-  it('filed adds the title, tags and device label', () => {
+  it('filed shows the title, tags and device label', () => {
     render(<SampleNote phase="filed" />)
-    expect(screen.getByText('Grocery list')).toBeTruthy()
+    expect(screen.getByText('Integral equation')).toBeTruthy()
+    expect(screen.getByText('math')).toBeTruthy()
+    expect(screen.getByText('calculus')).toBeTruthy()
     expect(screen.getByText('Filed on device')).toBeTruthy()
   })
   it('open adds a decorative Open button', () => {
     render(<SampleNote phase="open" />)
-    const b = screen.getByText('Open', { selector: 'button'})
-    expect(b.closest('button')!.getAttribute('tabindex')).toBe('-1')
+    const b = screen.getByText('Open', { selector: 'button' })
+    expect(b.getAttribute('tabindex')).toBe('-1')
   })
-  it('renders the dropped artwork when present, else the placeholder', () => {
-    const { container, unmount } = render(<SampleNote phase="arrive" />)
-    expect(screen.getByTestId('note-placeholder')).toBeTruthy()
-    unmount()
-    asset.url = '/x.svg'
-    const r = render(<SampleNote phase="arrive" />)
-    expect(r.container.querySelector('img')).toBeTruthy()
-    expect(container).toBeTruthy()
+  it('the photo is the sticky-note.jpg asset', () => {
+    const { container } = render(<SampleNote phase="arrive" />)
+    expect(container.querySelector('img')!.getAttribute('src')).toBe('/assets/sticky-note.jpg')
+  })
+  it('drop stays hidden without a + to fly into', () => {
+    render(<SampleNote phase="drop" />)
+    expect((screen.getByTestId('note-drop') as HTMLImageElement).hidden).toBe(true)
+  })
+  it('drop renders an aria-hidden photo and no hand or pointer', () => {
+    const add = document.body.appendChild(Object.assign(document.createElement('button'), { type: 'button' }))
+    add.dataset.walk = 'add'
+    render(<SampleNote phase="drop" />)
+    const img = screen.getByTestId('note-drop')
+    expect(img.getAttribute('aria-hidden')).toBe('true')
+    expect(img.getAttribute('src')).toBe('/assets/sticky-note.jpg')
+    add.remove()
   })
 })

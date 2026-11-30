@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { useWalkthrough } from '@/components/Walkthrough'
+import { useWalkthrough, WalkthroughChrome } from '@/components/Walkthrough'
 
-function Harness({ onClose }: { onClose: () => void }) {
+function Harness({ onClose }: { onClose: (finished: boolean) => void }) {
   const w = useWalkthrough(3, onClose)
   return (
     <div>
@@ -52,6 +52,19 @@ describe('useWalkthrough', () => {
     expect(c).not.toHaveBeenCalled()
     key('ArrowRight')
     expect(c).toHaveBeenCalledTimes(1)
+    expect(c).toHaveBeenCalledWith(true)
+  })
+  it('Escape closes with finished=false', () => {
+    const c = open()
+    key('Escape')
+    expect(c).toHaveBeenCalledWith(false)
+  })
+  it('skippable=false hides Skip', () => {
+    const props = { step: 0, count: 1, captions: ['a'], typed: true, onTyped: vi.fn(), onContinue: vi.fn(), onClose: vi.fn() }
+    const { rerender } = render(<WalkthroughChrome {...props} />)
+    expect(screen.getByRole('button', { name: 'Close walkthrough' })).toBeTruthy()
+    rerender(<WalkthroughChrome {...props} skippable={false} />)
+    expect(screen.queryByRole('button', { name: 'Close walkthrough' })).toBeNull()
   })
   it('ignores keys while closed', () => {
     render(<Harness onClose={vi.fn()} />)

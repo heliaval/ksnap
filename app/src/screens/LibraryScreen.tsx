@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
+import { AnimatePresence, LayoutGroup, motion, MotionConfig } from 'motion/react'
 import { toast } from 'sonner'
 import AppHeader from '@/components/AppHeader'
 import type { Account } from '@/components/AccountMenu'
 import DebugStrip from '@/components/DebugStrip'
+import DeleteDocumentAction from '@/components/DeleteDocumentAction'
 import DocGrid from '@/components/DocGrid'
 import DocList from '@/components/DocList'
 import LibraryBackground from '@/components/LibraryBackground'
@@ -15,6 +17,7 @@ import WhereLabel from '@/components/WhereLabel'
 import { LIFTED, useWalkthrough, WalkthroughChrome, WalkthroughOverlay } from '@/components/Walkthrough'
 import { cn } from '@/lib/utils'
 import { useLibraryView, type LibraryView } from '@/lib/libraryView'
+import { formSample, readSample, sampleDoc } from '@/lib/tutorialSample'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { backfillThumb } from '@/data/thumb'
@@ -41,7 +44,7 @@ type Where = 'device' | 'cloud'
 type Suggestion = { into: string; pageNumber: number; source?: 'device' | 'cloud' }
 
 /** Wireframes pass fixtures; the live library passes `runSearch`, `suggestions` and `onGroup`. */
-export default function LibraryScreen({ docs, account, initialSearch = 'idle', suggestFor, runSearch, suggestions, onGroup, status, onAddFiles, walkthrough = false, onWalkthroughDone, uid }: {
+export default function LibraryScreen({ docs, account, initialSearch = 'idle', suggestFor, runSearch, suggestions, onGroup, status, onAddFiles, walkthrough = false, onWalkthroughDone, uid, onDelete }: {
   docs: Doc[]
   account?: Account
   initialSearch?: SearchPhase
@@ -54,6 +57,7 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
   walkthrough?: boolean
   onWalkthroughDone?: () => void
   uid?: string
+  onDelete?: (doc: Doc) => Promise<void>
 }) {
   const [phase, setPhase] = useState<SearchPhase>(initialSearch)
   const [query, setQuery] = useState(startQuery[initialSearch])
@@ -68,7 +72,13 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
   const root = useRef<HTMLDivElement>(null)
   const done = useRef(onWalkthroughDone)
   useEffect(() => { done.current = onWalkthroughDone })
-  const { step, typed, start, cont, close, setTyped } = useWalkthrough(LIBRARY_STEPS.length, () => done.current?.())
+  // The sample note lives on this device only; any close of the tour (finish, Skip, Escape) forms it.
+  const scope = uid ?? 'local'
+  const [formed, setFormed] = useState(() => readSample(scope))
+  const { step, typed, start, cont, close, setTyped } = useWalkthrough(LIBRARY_STEPS.length, () => {
+    setFormed(formSample(scope))
+    done.current?.()
+  })
   const walking = step !== null
   useEffect(() => { if (walkthrough) start() }, [walkthrough]) // eslint-disable-line react-hooks/exhaustive-deps
   const was = useRef(false)
@@ -77,8 +87,9 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
     was.current = walking
   }, [walking])
   const target = step === null ? undefined : LIBRARY_STEPS[step].target
-  // The sample note: arrives with skeleton lines, then reads once its caption has typed.
-  const sample: SamplePhase | undefined = step === 1 ? (typed ? 'read' : 'arrive') : step === 2 ? 'filed' : step === 3 ? 'open' : undefined
+  // The sample note: drops into +, arrives with skeleton lines, then reads once its caption has typed.
+  const sample: SamplePhase | undefined = step === 0 ? 'drop' : step === 1 ? (typed ? 'read' : 'arrive') : step === 2 ? 'filed' : step === 3 ? 'open' : undefined
+  const stage = sample !== undefined && sample !== 'drop'
   function finish(h: Hit[], where: Where) {
     setHits(h)
     setSource(where)
@@ -102,6 +113,8 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
   const rows = phase === 'results'
     ? hits.flatMap((h) => { const d = docs.find((x) => x.id === h.id); return d ? [{ d, why: h.why }] : [] })
     : docs.map((d) => ({ d, why: undefined }))
+  const actions = onDelete && ((doc: Doc) => <DeleteDocumentAction title={doc.title} onDelete={() => onDelete(doc)} menu />)
+
   function below(id: string) {
     const s = suggestions?.[id] ?? (id === suggestFor ? suggestion : undefined)
     if (!s || handled.includes(id)) return undefined
@@ -119,9 +132,12 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
     }
     return <GroupSuggestion {...s} pending={pending.includes(id)} onAccept={() => void done(true)} onKeep={() => void done(false)} />
   }
-  const { view, setView } = useLibraryView()
+  const { view: saved, setView } = useLibraryView()
+  const view: LibraryView = walking ? 'cards' : saved // the tour shows Cards without changing the saved choice
   const empty = docs.length === 0
   return (
+    <MotionConfig reducedMotion="user">
+    <LayoutGroup>
     <div ref={root} className="min-h-screen" {...(walking && { role: 'dialog', 'aria-modal': true, 'aria-label': 'How the library works', onClick: cont })}>
       <LibraryBackground />
       <div inert={walking}>
@@ -132,20 +148,15 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
         </Link>
       </AppHeader>
       <DebugStrip />
-      <main className="mx-auto max-w-6xl px-4 pb-56 md:px-6 md:pb-10">
+      <main className={cn('mx-auto max-w-6xl px-4 pb-56 md:px-6 md:pb-10', walking && 'max-md:pb-72')}>
         <div className="relative mx-auto w-full max-w-[640px] pt-[8vh] md:pt-[16vh]">
           <h1 className="pb-6 text-center font-page text-[1.375rem] font-semibold md:text-[1.75rem]">What are you looking for?</h1>
           <div className={cn('fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background px-4 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] md:static md:z-auto md:border-0 md:bg-transparent md:p-0', walking && 'z-50 max-md:pb-[4.5rem] border-transparent bg-background/60 backdrop-blur-xl md:z-auto md:bg-transparent md:backdrop-blur-none')}>
             <PromptBar key={phase === 'idle' ? 'idle' : query} value={phase === 'idle' ? '' : query} busy={phase === 'searching'} status={status} onAddFiles={onAddFiles} onSearch={search} onClear={clear} walkTarget={target} />
           </div>
-          {sample && (
-            <div data-walk="sample" data-active="true" className={cn(LIFTED, 'mx-auto mt-8 w-fit max-w-full rounded-[6px] p-4')}>
-              <SampleNote phase={sample} />
-            </div>
-          )}
         </div>
             {phase === 'idle' ? (empty ? (
-              <section className="pt-10 md:pt-20"><DocGrid docs={[]} /><p className="mt-6 text-center text-[0.9375rem] text-muted-foreground">Add a page with the + button.</p></section>
+              <section className="pt-10 md:pt-20"><DocGrid docs={[]} sample={formed ? sampleDoc(formed) : undefined} /><p className="mt-6 text-center text-[0.9375rem] text-muted-foreground">Add a page with the + button.</p></section>
             ) : (
               <section className="pt-10 md:pt-20">
                 <div className="flex items-center justify-between pb-3">
@@ -156,7 +167,7 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
                     ))}
                   </div>
                 </div>
-                {view === 'cards' ? <DocGrid docs={docs} below={below} loadThumb={uid ? (d) => backfillThumb(uid, d) : undefined} scope={uid} /> : <DocList rows={rows} below={below} uid={uid} />}
+                {view === 'cards' ? <DocGrid docs={docs} below={below} loadThumb={uid ? (d) => backfillThumb(uid, d) : undefined} scope={uid} actions={actions} /> : <DocList rows={rows} below={below} uid={uid} actions={actions} />}
               </section>
             )) : (
               <section className="mx-auto mt-8 w-full max-w-[640px]">
@@ -169,7 +180,7 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
                         {phase === 'results' && (
                           <>
                             <WhereLabel where={source}>{source === 'device' ? 'Searched on device' : 'Searched in the cloud'}</WhereLabel>
-                            <span><span className="font-mono">{hits.length}</span> {hits.length === 1 ? 'match' : 'matches'}</span>
+                            <span><span className="font-mono">{rows.length}</span> {rows.length === 1 ? 'match' : 'matches'}</span>
                           </>
                         )}
                       </p>
@@ -188,7 +199,7 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
                           <Button variant="outline" className="mt-3" onClick={clear}>Clear search</Button>
                         </div>
                       )}
-                      {phase === 'results' && <DocList rows={rows} below={below} uid={uid} />}
+                      {phase === 'results' && <DocList rows={rows} below={below} uid={uid} actions={actions} />}
                     </div>
                   </div>
                 </div>
@@ -199,9 +210,25 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
       {walking && (
         <>
           <WalkthroughOverlay />
-          <WalkthroughChrome step={step} count={LIBRARY_STEPS.length} captions={CAPTIONS} typed={typed} onTyped={() => setTyped(true)} onContinue={cont} onClose={close} captionClassName="fixed inset-x-0 top-[8vh] px-4 md:top-[9vh]" />
+          {sample === 'drop' && <SampleNote phase="drop" />}
+          {/* Caption and sample read as one group, a little above centre; other steps keep the caption clear of the lifted bar. */}
+          <div className={cn('fixed inset-0 z-50 flex flex-col items-center px-4', stage ? 'justify-center-safe gap-6 overflow-y-auto pt-14 pb-[13rem] md:gap-8 md:pb-[14vh]' : 'pt-[8vh] md:pt-[9vh]')}>
+            <WalkthroughChrome step={step} count={LIBRARY_STEPS.length} captions={CAPTIONS} typed={typed} onTyped={() => setTyped(true)} onContinue={cont} onClose={close} captionClassName="md:max-w-4xl" />
+            {/* Reserves the measured step-3 stage height so the caption holds still while the sample grows. */}
+            <div className={cn('flex w-full flex-col items-center', stage && 'min-h-[379px] sm:min-h-[383px]')}>
+              <AnimatePresence mode="popLayout">
+                {stage && (
+                  <motion.div key="stage" exit={{ opacity: 0 }} transition={{ duration: 0.2 }} data-walk="sample" data-active="true" className={cn(LIFTED, 'w-fit max-w-full rounded-[6px] p-4')}>
+                    <SampleNote phase={sample} />
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          </div>
         </>
       )}
     </div>
+    </LayoutGroup>
+    </MotionConfig>
   )
 }

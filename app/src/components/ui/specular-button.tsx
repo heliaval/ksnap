@@ -234,7 +234,7 @@ const SpecularButton = ({
   glow = 0.3,
   speed = 0.35,
   followMouse = true,
-  proximity = 200,
+  proximity = 100,
   autoAnimate = false,
   disabled = false,
   onClick,

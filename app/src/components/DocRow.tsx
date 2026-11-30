@@ -1,25 +1,31 @@
 import { Link } from 'react-router'
-import { detectedType } from '@/lib/doctype'
+import { cardShape } from '@/components/DocCard'
 import type { ReactNode } from 'react'
 import type { Doc } from '@/lib/types'
 import { backfillThumb } from '@/data/thumb'
 import { useThumb } from '@/lib/useThumb'
 
-const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
+/** "Nov 26" this year, "Nov 26, 2025" otherwise. */
+export const shortDate = (d: Date, now = new Date()) =>
+  d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(d.getFullYear() !== now.getFullYear() && { year: 'numeric' }) })
 
-export function relativeTime(d: Date, now = new Date()) {
-  const m = Math.floor((now.getTime() - d.getTime()) / 60_000)
-  if (m < 1) return 'just now'
-  if (m < 60) return rtf.format(-m, 'minute')
-  if (m < 1440) return rtf.format(-Math.floor(m / 60), 'hour')
-  return rtf.format(-Math.floor(m / 1440), 'day')
+/** A ticket's own date, short ("Dec 3"), the first day of a range. Text that is not a date stays as written; no date at all falls back to the document's. */
+export function stubDate(raw: string | undefined, fallback: Date, now = new Date()) {
+  const t = raw?.trim()
+  if (!t) return shortDate(fallback, now)
+  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(t) // read as a local day, not UTC midnight
+  const first = t.split(/\s*[–—]\s*|\s+(?:-|to)\s+/)[0].replace(/(\d)-\d{1,2}$/, '$1') // "Dec 3-5" → "Dec 3"
+  const d = iso ? new Date(+iso[1], +iso[2] - 1, +iso[3]) : new Date(first)
+  if (Number.isNaN(d.getTime())) return t
+  if (!iso && !/\d{4}/.test(first)) d.setFullYear(now.getFullYear()) // "Dec 6" parses as 2001
+  return shortDate(d, now)
 }
 
 const box = 'flex h-[4.5rem] w-14 shrink-0 items-center justify-center overflow-hidden rounded-[6px] border border-border bg-card'
 
 /** Fixed-size picture slot, so a thumbnail arriving later never moves the row. Gift cards never show the photo. */
 function Thumb({ doc, thumb, uid }: { doc: Doc; thumb?: string | null; uid?: string }) {
-  const giftCard = (doc.docTypeUser ?? detectedType([], doc.subject)) === 'gift_card'
+  const giftCard = cardShape(doc) === 'gift_card'
   const { ref, src: made } = useThumb(doc, !!uid && !giftCard, uid ? (d) => backfillThumb(uid, d) : undefined, uid)
   const src = thumb ?? made
   if (giftCard) {
@@ -45,29 +51,32 @@ function Thumb({ doc, thumb, uid }: { doc: Doc; thumb?: string | null; uid?: str
   )
 }
 
-export default function DocRow({ doc, why, below, thumb, uid }: { doc: Doc; why?: string; below?: ReactNode; thumb?: string | null; uid?: string }) {
+export default function DocRow({ doc, why, below, thumb, uid, actions }: { doc: Doc; why?: string; below?: ReactNode; thumb?: string | null; uid?: string; actions?: ReactNode }) {
   return (
     <div className="border-b border-border">
-    <Link
-      to={`/docs/${doc.id}`}
-      className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 px-2 py-3 md:gap-x-6 outline-none hover:bg-accent focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-ring md:grid-cols-[auto_minmax(0,1fr)_5rem_9rem]"
-    >
-      <Thumb doc={doc} thumb={thumb} uid={uid} />
-      <span className="min-w-0">
-        <span className="block truncate font-page text-[0.9375rem] font-medium text-foreground">
-          {doc.title || (doc.pageCount > 0 && doc.titleSource === null ? <span className="text-muted-foreground">Filing…</span> : 'Untitled')}
-        </span>
-        <span className="block truncate text-[0.8125rem] text-muted-foreground">{doc.subject}</span>
-        {why && <span className="mt-0.5 block text-[0.8125rem] text-foreground">{why}</span>}
-      </span>
-      <span className="flex flex-col items-end gap-0.5 text-[0.8125rem] text-muted-foreground md:contents">
-        <span className="font-mono tabular-nums md:text-right">
-          {doc.pageCount} {doc.pageCount === 1 ? 'page' : 'pages'}
-        </span>
-        <span className="text-right">{relativeTime(doc.updatedAt)}</span>
-      </span>
-    </Link>
-    {below && <div className="px-2 pb-3.5">{below}</div>}
+      <div className="flex items-center">
+        <Link
+          to={`/docs/${doc.id}`}
+          className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 px-2 py-3 md:gap-x-6 outline-none hover:bg-accent focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-ring md:grid-cols-[auto_minmax(0,1fr)_5rem_9rem]"
+        >
+          <Thumb doc={doc} thumb={thumb} uid={uid} />
+          <span className="min-w-0">
+            <span className="block truncate font-page text-[0.9375rem] font-medium text-foreground">
+              {doc.title || (doc.pageCount > 0 && doc.titleSource === null ? <span className="text-muted-foreground">Filing…</span> : 'Untitled')}
+            </span>
+            <span className="block truncate text-[0.8125rem] text-muted-foreground">{doc.subject}</span>
+            {why && <span className="mt-0.5 block text-[0.8125rem] text-foreground">{why}</span>}
+          </span>
+          <span className="flex flex-col items-end gap-0.5 text-[0.8125rem] text-muted-foreground md:contents">
+            <span className="font-mono tabular-nums md:text-right">
+              {doc.pageCount} {doc.pageCount === 1 ? 'page' : 'pages'}
+            </span>
+            <span className="text-right">{shortDate(doc.updatedAt)}</span>
+          </span>
+        </Link>
+        {actions && <div className="shrink-0">{actions}</div>}
+      </div>
+      {below && <div className="px-2 pb-3.5">{below}</div>}
     </div>
   )
 }

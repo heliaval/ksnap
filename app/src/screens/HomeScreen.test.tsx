@@ -5,6 +5,8 @@ import HomeScreen from './HomeScreen'
 vi.mock('@/components/MicroSlats', () => ({ default: () => null }))
 
 const actions = { google: vi.fn(), signIn: vi.fn(), signUp: vi.fn(), reset: vi.fn() }
+// How it works already finished in this load, so Sign in and Get started go straight to their action.
+const seen = () => ({ current: true })
 
 afterEach(cleanup)
 
@@ -35,7 +37,7 @@ describe('HomeScreen', () => {
   })
 
   it('uses pill buttons on the home page and in the card', () => {
-    render(<HomeScreen actions={actions} />)
+    render(<HomeScreen actions={actions} walkthroughSeen={seen()} />)
     for (const name of ['Get started', 'Sign in']) {
       for (const b of screen.getAllByRole('button', { name })) expect(b.className).toContain('rounded-full')
     }
@@ -46,20 +48,20 @@ describe('HomeScreen', () => {
   })
 
   it.each(['Sign in', 'Get started'])('%s opens the sign-in card', (name) => {
-    render(<HomeScreen actions={actions} />)
+    render(<HomeScreen actions={actions} walkthroughSeen={seen()} />)
     fireEvent.click(screen.getAllByRole('button', { name })[0])
     expect(screen.getByRole('dialog', { name: 'Sign in to kSnap' })).toBeTruthy()
   })
 
   it('passes actions to the card', async () => {
-    render(<HomeScreen actions={actions} />)
+    render(<HomeScreen actions={actions} walkthroughSeen={seen()} />)
     fireEvent.click(screen.getAllByRole('button', { name: 'Sign in' })[0])
     fireEvent.click(screen.getByRole('button', { name: 'Continue with Google' }))
     await waitFor(() => expect(actions.google).toHaveBeenCalled())
   })
 
   it('makes the page behind the card inert only while it is open', () => {
-    render(<HomeScreen actions={actions} />)
+    render(<HomeScreen actions={actions} walkthroughSeen={seen()} />)
     expect(screen.getByTestId('home-content').hasAttribute('inert')).toBe(false)
     fireEvent.click(screen.getAllByRole('button', { name: 'Sign in' })[0])
     expect(screen.getByTestId('home-content').hasAttribute('inert')).toBe(true)
@@ -100,7 +102,7 @@ describe('How it works walkthrough', () => {
   let scroll: ReturnType<typeof vi.fn<() => void>>
   const setup = (reduced = false, coarse = false) => {
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: (reduced && q.includes('reduced-motion')) || (coarse && q.includes('pointer: coarse')) }))
-    render(<HomeScreen actions={actions} />)
+    render(<HomeScreen actions={actions} walkthroughSeen={seen()} />)
     const trigger = screen.getByRole('button', { name: 'How it works' })
     fireEvent.click(trigger)
     return trigger
@@ -394,7 +396,7 @@ describe('How it works walkthrough', () => {
 
   it('puts How it works inside an inert wrapper while the sign-in card is open', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: false }))
-    render(<HomeScreen actions={actions} />)
+    render(<HomeScreen actions={actions} walkthroughSeen={seen()} />)
     fireEvent.click(screen.getAllByRole('button', { name: 'Sign in' })[0])
     expect(screen.getByRole('button', { name: 'How it works', hidden: true }).closest('[inert]')).not.toBeNull()
   })
@@ -435,49 +437,82 @@ describe('Continue at the end of the walkthrough', () => {
     vi.useRealTimers()
     vi.unstubAllGlobals()
   })
+  const dialog = () => screen.queryByRole('dialog', { name: 'How kSnap works' })
+  const skip = () => screen.queryByRole('button', { name: 'Close walkthrough' })
+  const finish = () => { for (let i = 0; i < 3; i++) fireEvent.keyDown(window, { key: 'ArrowRight' }) }
+  const escape = () => fireEvent.keyDown(window, { key: 'Escape' })
+  const openLib = (i = 0) => fireEvent.click(screen.getAllByRole('button', { name: 'Open library' })[i])
+
+  it.each([0, 1, 2])('first Open library (button %i) plays How it works with no Skip', (i) => {
+    render(<HomeScreen actions={actions} signedIn onOpenLibrary={vi.fn()} />)
+    openLib(i)
+    expect(dialog()).toBeTruthy()
+    expect(skip()).toBeNull()
+  })
+
+  it('Escape during it stays on Home and does not open the library; Open library plays it again', () => {
+    const onOpenLibrary = vi.fn()
+    render(<HomeScreen actions={actions} signedIn onOpenLibrary={onOpenLibrary} />)
+    openLib()
+    escape()
+    expect(dialog()).toBeNull()
+    expect(onOpenLibrary).not.toHaveBeenCalled()
+    openLib()
+    expect(dialog()).toBeTruthy()
+    expect(onOpenLibrary).not.toHaveBeenCalled()
+  })
+
   it.each([
-    ['Skip', 0, () => fireEvent.click(screen.getByRole('button', { name: 'Close walkthrough' }))],
-    ['Escape', 1, () => fireEvent.keyDown(window, { key: 'Escape' })],
-    ['finish', 2, () => {
-      for (let i = 0; i < 3; i++) fireEvent.keyDown(window, { key: 'ArrowRight' })
-    }],
-    ['Continue', 1, () => {
+    ['the last click', finish],
+    ['Continue', () => {
       for (let i = 0; i < 2; i++) fireEvent.keyDown(window, { key: 'ArrowRight' })
       fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
     }],
-  ] as const)('opens the library once after %s and remembers it after remount', (_, button, dismiss) => {
+  ] as const)('finishing it with %s opens the library once, and later Open library goes straight there', (_, done) => {
     const onOpenLibrary = vi.fn()
-    const props = { actions, signedIn: true, onOpenLibrary }
-    const home = render(<HomeScreen {...props} />)
-    fireEvent.click(screen.getAllByRole('button', { name: 'Open library' })[button])
-    expect(screen.getByRole('dialog', { name: 'How kSnap works' })).toBeTruthy()
-    expect(onOpenLibrary).not.toHaveBeenCalled()
-    dismiss()
-    expect(screen.queryByRole('dialog', { name: 'How kSnap works' })).toBeNull()
+    render(<HomeScreen actions={actions} signedIn onOpenLibrary={onOpenLibrary} />)
+    openLib()
+    done()
+    expect(dialog()).toBeNull()
     expect(onOpenLibrary).toHaveBeenCalledTimes(1)
-
-    home.unmount()
-    render(<HomeScreen {...props} />)
-    fireEvent.click(screen.getAllByRole('button', { name: 'Open library' })[button])
-    expect(screen.queryByRole('dialog', { name: 'How kSnap works' })).toBeNull()
+    openLib()
+    expect(dialog()).toBeNull()
     expect(onOpenLibrary).toHaveBeenCalledTimes(2)
   })
 
-  it('remembers a manually viewed walkthrough without navigating on dismissal', () => {
+  it.each(['Get started', 'Sign in'])('signed out, %s plays How it works without Skip; finishing opens the sign-in card', (name) => {
+    render(<HomeScreen actions={actions} />)
+    fireEvent.click(screen.getAllByRole('button', { name })[0])
+    expect(dialog()).toBeTruthy()
+    expect(skip()).toBeNull()
+    expect(screen.queryByRole('dialog', { name: 'Sign in to kSnap' })).toBeNull()
+    finish()
+    expect(screen.getByRole('dialog', { name: 'Sign in to kSnap' })).toBeTruthy()
+  })
+
+  it('the How it works button keeps Skip, and a skipped viewing does not count', () => {
     const onOpenLibrary = vi.fn()
-    const props = { actions, signedIn: true, onOpenLibrary }
-    const home = render(<HomeScreen {...props} />)
+    render(<HomeScreen actions={actions} signedIn onOpenLibrary={onOpenLibrary} />)
     fireEvent.click(screen.getByRole('button', { name: 'How it works' }))
-    fireEvent.keyDown(window, { key: 'Escape' })
+    fireEvent.click(skip()!)
     expect(onOpenLibrary).not.toHaveBeenCalled()
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'How it works' }))
+    openLib()
+    expect(dialog()).toBeTruthy()
+    expect(onOpenLibrary).not.toHaveBeenCalled()
+  })
 
-    home.unmount()
-    render(<HomeScreen {...props} />)
-    fireEvent.click(screen.getAllByRole('button', { name: 'Open library' })[0])
-    expect(screen.queryByRole('dialog', { name: 'How kSnap works' })).toBeNull()
+  it('a finished viewing from the How it works button counts', () => {
+    const onOpenLibrary = vi.fn()
+    render(<HomeScreen actions={actions} signedIn onOpenLibrary={onOpenLibrary} />)
+    fireEvent.click(screen.getByRole('button', { name: 'How it works' }))
+    finish()
+    expect(onOpenLibrary).not.toHaveBeenCalled()
+    openLib()
+    expect(dialog()).toBeNull()
     expect(onOpenLibrary).toHaveBeenCalledTimes(1)
   })
+
   const toLast = (props: { signedIn?: boolean; onOpenLibrary?: () => void }) => {
     render(<HomeScreen actions={actions} {...props} />)
     fireEvent.click(screen.getByRole('button', { name: 'How it works' }))

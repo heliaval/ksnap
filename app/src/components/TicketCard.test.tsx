@@ -24,6 +24,13 @@ beforeEach(() => { seen.props = []; media(true, false) })
 afterEach(cleanup)
 
 describe('TicketCard', () => {
+  it('fills the stub with the ticket date, else the document date, never blank', () => {
+    show(doc({ fields: { Date: '2026-12-06' } }))
+    expect(document.querySelector('[data-stub-date]')!.textContent).toBe('Dec 6')
+    cleanup()
+    show(doc({ fields: {} }))
+    expect(document.querySelector('[data-stub-date]')!.textContent).toBe('Nov 22')
+  })
   it('links the body to its document', () => {
     show(doc())
     expect(screen.getByRole('link', { name: 'Open Harbor Line day pass' }).getAttribute('href')).toBe('/docs/t1')
@@ -34,17 +41,23 @@ describe('TicketCard', () => {
     expect(stub.getAttribute('tabindex')).toBe('-1')
     expect(stub.getAttribute('aria-hidden')).toBe('true')
     expect(lastProps().keyboard).toBe(false)
+    expect(screen.queryByRole('status')).toBeNull()
   })
-  it('tilts with shadow and sheen layers on a fine pointer', () => {
+  it('tilts across the ticket bounds on a fine pointer', () => {
     show(doc())
     expect(lastProps().tilt).toBe(true)
-    expect(document.querySelectorAll('[data-depth]').length).toBeGreaterThan(0)
+    expect(lastProps().tiltReach).toBe(120)
+    expect(lastProps().border).toBe(true)
+  })
+  it('the ticket spans one column and has a light', () => {
+    show(doc())
+    expect(document.querySelector('[data-shape="ticket_or_pass"]')!.className).not.toContain('col-span-2')
+    expect(document.querySelector('[data-cursor-light]')).toBeTruthy()
   })
   it.each([['coarse pointer', false, false], ['reduced motion', true, true]])('is flat with %s', (_n, fine, reduce) => {
     media(fine, reduce)
     show(doc())
     expect(lastProps().tilt).toBe(false)
-    expect(document.querySelector('[data-depth]')).toBeNull()
   })
   it('puts the thumbnail in the photo area, else the K mark', () => {
     show(doc({ thumb: 'data:image/jpeg;base64,AA' }))

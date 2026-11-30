@@ -1,17 +1,31 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import DocRow, { relativeTime } from './DocRow'
+import DocRow, { shortDate, stubDate } from './DocRow'
 import type { Doc } from '@/lib/types'
 
 const now = new Date('2026-11-26T12:00:00Z')
 const at = (ms: number) => new Date(now.getTime() - ms)
 
-describe('relativeTime', () => {
-  it('says just now under a minute', () => expect(relativeTime(at(30_000), now)).toBe('just now'))
-  it('uses minutes under an hour', () => expect(relativeTime(at(5 * 60_000), now)).toBe('5 minutes ago'))
-  it('uses hours under a day', () => expect(relativeTime(at(3 * 3600_000), now)).toBe('3 hours ago'))
-  it('uses days after that', () => expect(relativeTime(at(2 * 86400_000), now)).toBe('2 days ago'))
+describe('shortDate', () => {
+  it('shows month and day this year', () => expect(shortDate(at(3 * 86400_000), now)).toBe('Nov 23'))
+  it('adds the year for other years', () => expect(shortDate(new Date(2025, 10, 26), now)).toBe('Nov 26, 2025'))
+  it('never says ago', () => expect(shortDate(at(60_000), now)).not.toMatch(/ago|now/))
+})
+
+describe('stubDate', () => {
+  const doc = new Date(2026, 10, 22)
+  it.each([
+    ['Dec 3', 'Dec 3'],
+    ['December 3, 2026', 'Dec 3'],
+    ['2026-12-03', 'Dec 3'],
+    ['12/3/2026', 'Dec 3'],
+    ['Dec 3 – Dec 5', 'Dec 3'],
+    ['Dec 3-5', 'Dec 3'],
+    ['2025-12-03', 'Dec 3, 2025'],
+    ['Fri eve', 'Fri eve'],
+  ])('%s reads %s', (raw, want) => expect(stubDate(raw, doc, now)).toBe(want))
+  it.each([undefined, '', '  '])('falls back to the document date for %j', (raw) => expect(stubDate(raw, doc, now)).toBe('Nov 22'))
 })
 
 describe('DocRow title', () => {
@@ -50,6 +64,11 @@ describe('DocRow picture', () => {
   })
   it('masks a gift card even when it has a thumbnail', () => {
     const { container } = show({ docTypeUser: 'gift_card', thumb: 'data:image/jpeg;base64,AAAA' })
+    expect(screen.getByTestId('thumb-masked')).toBeTruthy()
+    expect(container.querySelector('img')).toBeNull()
+  })
+  it('masks a gift card typed by the read, with a neutral subject', () => {
+    const { container } = show({ docType: 'gift_card', subject: 'Store card', thumb: 'data:image/jpeg;base64,AAAA' })
     expect(screen.getByTestId('thumb-masked')).toBeTruthy()
     expect(container.querySelector('img')).toBeNull()
   })

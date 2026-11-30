@@ -4,7 +4,7 @@ import { appCheckMessage } from '@/lib/appCheck'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import LibraryScreen from '@/screens/LibraryScreen'
-import { acceptGroup, addPage, createDoc, dismissGroup, listenDocs, listenPages, runPending } from '@/data/docs'
+import { acceptGroup, addPage, createDoc, deleteDocument, dismissGroup, listenDocs, listenPages, runPending } from '@/data/docs'
 import { keywordCandidates, searchDocs } from '@/ai/library'
 import { warmUp } from '@/ai/device'
 import { useModelStatus } from '@/ai/status'
@@ -16,7 +16,7 @@ const isoDay = (d: Date) => d.toLocaleDateString('en-CA')
 
 /** What the model sees per document: title, type, tags, date and the start of the saved page text (totals included). */
 export function docSummary(d: Doc): string {
-  return [d.title || 'Untitled', d.subject || 'unknown', d.tags.join(', ') || 'none', isoDay(d.updatedAt), maskDigits(d.searchText ?? '').slice(0, 200)].join(' | ')
+  return [d.title || 'Untitled', d.subject || 'unknown', [...new Set([...d.tags, ...(d.labels ?? []).slice(0, 20)])].join(', ') || 'none', isoDay(d.updatedAt), maskDigits(d.searchText ?? '').slice(0, 200)].join(' | ')
 }
 
 export default function Library({ uid, walkthrough, onWalkthroughDone }: { uid: string; walkthrough?: boolean; onWalkthroughDone?: () => void }) {
@@ -25,7 +25,26 @@ export default function Library({ uid, walkthrough, onWalkthroughDone }: { uid: 
   const [docs, setDocs] = useState<Doc[]>([])
   const [suggestions, setSuggestions] = useState<Record<string, { into: string; pageNumber: number; source: 'device' | 'cloud' }>>({})
 
-  useEffect(() => listenDocs(uid, setDocs), [uid])
+  const deleting = useRef<Doc | null>(null)
+  useEffect(() => listenDocs(uid, (next) => {
+    // Firestore may publish a local removal before the delete is acknowledged.
+    const inFlight = deleting.current
+    setDocs((current) => {
+      if (!inFlight || next.some((d) => d.id === inFlight.id)) return next
+      const index = Math.max(0, current.findIndex((d) => d.id === inFlight.id))
+      return [...next.slice(0, index), inFlight, ...next.slice(index)]
+    })
+  }), [uid])
+
+  async function remove(doc: Doc) {
+    deleting.current = doc
+    try {
+      await deleteDocument(uid, doc.id)
+      setDocs((current) => current.filter((d) => d.id !== doc.id))
+    } finally {
+      deleting.current = null
+    }
+  }
   const { device, status } = useModelStatus()
   const nanoOn = device === 'available'
   useEffect(() => { if (nanoOn) void warmUp() }, [nanoOn])
@@ -96,6 +115,7 @@ export default function Library({ uid, walkthrough, onWalkthroughDone }: { uid: 
   return (
     <LibraryScreen
       docs={docs}
+      onDelete={remove}
       uid={uid}
       suggestions={suggestions}
       status={status}

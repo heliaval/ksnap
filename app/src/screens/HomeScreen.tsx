@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import mark from '@/assets/brand/ksnap-mark.svg'
 import wordmark from '@/assets/brand/ksnap-wordmark.svg'
 import MicroSlats from '@/components/MicroSlats'
@@ -15,29 +15,30 @@ const steps = [
   { name: 'Finish', text: 'On-device AI names the document and fixes lines.', more: 'Back on your laptop, {gemini}Gemini Nano titles and files it on this device, with cloud fallback. The document is saved in {firebase}Firestore, ready to print.', where: 'device' as const, label: 'On device' },
 ]
 
-const walkthroughSeenKey = 'ksnap:home-walkthrough-seen'
 const matches = (q: string) => !!window.matchMedia?.(q)?.matches
 
-export default function HomeScreen({ actions, defaultOpen = false, signedIn = false, onOpenLibrary }: { actions: AuthActions; defaultOpen?: boolean; signedIn?: boolean; onOpenLibrary?: () => void }) {
+export default function HomeScreen({ actions, defaultOpen = false, signedIn = false, onOpenLibrary, walkthroughSeen }: {
+  actions: AuthActions
+  defaultOpen?: boolean
+  signedIn?: boolean
+  onOpenLibrary?: () => void
+  walkthroughSeen?: RefObject<boolean>
+}) {
   const [open, setOpen] = useState(defaultOpen)
   // Reduced motion gets static slats; touch gets a slow ambient drift with no pointer input.
   const reduced = matches('(prefers-reduced-motion: reduce)')
   const coarse = matches('(pointer: coarse)')
   const still = coarse || reduced
   const bg = readBgProfile()
-  const seenWalkthrough = useRef(false)
-  const openingLibrary = useRef(false)
-  const { step: walk, typed, start, cont, close, setTyped } = useWalkthrough(steps.length, () => {
+  const seenHere = useRef(false)
+  const seenWalkthrough = walkthroughSeen ?? seenHere
+  // Gated: started by Get started, Sign in or Open library before a finished viewing. No Skip, and it continues to that action only when finished.
+  const [gated, setGated] = useState(false)
+  const { step: walk, typed, start, cont, close, setTyped } = useWalkthrough(steps.length, (finished) => {
+    setGated(false)
+    if (!finished) return
     seenWalkthrough.current = true
-    try {
-      localStorage.setItem(walkthroughSeenKey, '1')
-    } catch {
-      // Keep the in-memory flag when browser storage is unavailable.
-    }
-    if (openingLibrary.current) {
-      openingLibrary.current = false
-      onOpenLibrary?.()
-    }
+    if (gated) proceed()
   })
   const walking = walk !== null
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -50,24 +51,17 @@ export default function HomeScreen({ actions, defaultOpen = false, signedIn = fa
     was.current = walking
   }, [walking, reduced])
   const openSignIn = () => setOpen(true)
+  const proceed = () => (signedIn ? onOpenLibrary?.() : openSignIn())
   const getStartedAction = () => {
-    if (!signedIn) return openSignIn()
-    if (!onOpenLibrary) return
-    try {
-      if (localStorage.getItem(walkthroughSeenKey) === '1') seenWalkthrough.current = true
-    } catch {
-      // The in-memory flag still applies for this visit.
-    }
-    if (seenWalkthrough.current) return onOpenLibrary()
-    openingLibrary.current = true
+    if (signedIn && !onOpenLibrary) return
+    if (seenWalkthrough.current) return proceed()
+    setGated(true)
     start()
   }
+  // A gated viewing proceeds from the close callback; otherwise Continue proceeds here.
   const finishWalkthrough = () => {
-    const openedForLibrary = openingLibrary.current
-    close()
-    if (openedForLibrary) return
-    if (signedIn) onOpenLibrary?.()
-    else openSignIn()
+    close(true)
+    if (!gated) proceed()
   }
   const getStarted = (cls: string) => (
     <Button className={cls} onClick={getStartedAction}>{signedIn ? 'Open library' : 'Get started'}</Button>
@@ -123,7 +117,7 @@ export default function HomeScreen({ actions, defaultOpen = false, signedIn = fa
           </div>
 
           <div ref={dialogRef} {...(walking && { role: 'dialog', 'aria-modal': true, 'aria-label': 'How kSnap works' })} onClick={walking ? cont : undefined} className="relative mt-16 md:mt-24">
-            {walking && <WalkthroughChrome step={walk} count={steps.length} captions={steps.map((s) => s.more)} typed={typed} onTyped={() => setTyped(true)} onContinue={cont} onClose={close} finish={{ label: 'Continue', onClick: finishWalkthrough }} captionClassName="absolute inset-x-0 bottom-full mb-16 md:mb-24" />}
+            {walking && <WalkthroughChrome step={walk} count={steps.length} captions={steps.map((s) => s.more)} typed={typed} onTyped={() => setTyped(true)} onContinue={cont} onClose={close} skippable={!gated} finish={{ label: 'Continue', onClick: finishWalkthrough }} captionClassName="absolute inset-x-0 bottom-full mb-16 md:mb-24" />}
             <ol id="steps" className={`grid rounded-md border border-border/60 bg-background/90 supports-[backdrop-filter]:bg-background/30 supports-[backdrop-filter]:backdrop-blur-md divide-y divide-border/60 md:grid-cols-3 md:divide-x md:divide-y-0${walking ? ' relative z-50' : ''}`}>
               {steps.map((s, i) => (
                 <li

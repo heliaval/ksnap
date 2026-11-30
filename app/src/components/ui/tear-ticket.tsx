@@ -12,6 +12,7 @@ import React, {
   type ReactNode
 } from 'react';
 import { motion, useMotionTemplate, useReducedMotion, useSpring, useTransform } from 'motion/react';
+import { TILT_SPRING, tiltFor } from '@/lib/useProximityTilt';
 
 export type TearTicketOrientation = 'horizontal' | 'vertical';
 
@@ -128,7 +129,6 @@ interface Cfg {
   controlled: boolean;
 }
 
-const TILT_SPRING = { stiffness: 220, damping: 24, mass: 0.6 };
 const GRAVITY = 2400;
 const ART_INSET = 8;
 const ART_SPAN = 0.78;
@@ -311,6 +311,10 @@ const TearTicket: React.FC<TearTicketProps> = ({
     if (!el) return undefined;
     const measure = () => setFit(Math.min(1, el.clientWidth / width) || 1);
     measure();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', measure);
+      return () => window.removeEventListener('resize', measure);
+    }
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
@@ -624,17 +628,27 @@ const TearTicket: React.FC<TearTicketProps> = ({
 
   useEffect(() => {
     if (!tilt || reduce || disabled) return undefined;
+    const rest = () => {
+      tiltX.set(0);
+      tiltY.set(0);
+    };
     const move = (e: globalThis.PointerEvent) => {
       const el = rootRef.current;
-      if (!el || e.pointerType === 'touch' || sim.current.id !== null) return;
-      const r = el.getBoundingClientRect();
-      const nx = clamp((e.clientX - (r.left + r.width / 2)) / (r.width / 2 + tiltReach), -1, 1);
-      const ny = clamp((e.clientY - (r.top + r.height / 2)) / (r.height / 2 + tiltReach), -1, 1);
-      tiltY.set(nx * tiltMax);
-      tiltX.set(-ny * tiltMax);
+      if (!el || sim.current.id !== null) return;
+      if (e.pointerType === 'touch') return rest();
+      const t = tiltFor(el.getBoundingClientRect(), e.clientX, e.clientY, tiltReach, tiltMax);
+      tiltX.set(t.rx);
+      tiltY.set(t.ry);
     };
     window.addEventListener('pointermove', move);
-    return () => window.removeEventListener('pointermove', move);
+    document.documentElement.addEventListener('pointerleave', rest);
+    window.addEventListener('blur', rest);
+    return () => {
+      window.removeEventListener('pointermove', move);
+      document.documentElement.removeEventListener('pointerleave', rest);
+      window.removeEventListener('blur', rest);
+      rest();
+    };
   }, [tilt, reduce, disabled, tiltMax, tiltReach, tiltX, tiltY]);
 
   return (
@@ -764,9 +778,11 @@ const TearTicket: React.FC<TearTicketProps> = ({
           </div>
         </motion.div>
       </div>
-      <span className="absolute h-px w-px overflow-hidden whitespace-nowrap [clip-path:inset(50%)]" role="status">
-        {used ? 'Used' : ''}
-      </span>
+      {keyboard && (
+        <span className="absolute h-px w-px overflow-hidden whitespace-nowrap [clip-path:inset(50%)]" role="status">
+          {used ? 'Used' : ''}
+        </span>
+      )}
     </div>
   );
 };

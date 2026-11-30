@@ -9,7 +9,8 @@ export const LIFTED = 'relative z-50 bg-background ring-1 ring-border'
 const matches = (q: string) => !!window.matchMedia?.(q)?.matches
 
 /** Walkthrough state and keys: Tab/ArrowRight continue, Shift+Tab/ArrowLeft go back, Escape closes. */
-export function useWalkthrough(count: number, onClose: () => void) {
+/** onClose gets true only when the last step was typed and continued (or the caller passes true). */
+export function useWalkthrough(count: number, onClose: (finished: boolean) => void) {
   const [step, setStep] = useState<number | null>(null)
   const [typed, setTyped] = useState(false)
   const open = useRef(false)
@@ -19,17 +20,17 @@ export function useWalkthrough(count: number, onClose: () => void) {
     setStep(n)
   }
   const start = () => go(0)
-  const close = () => {
+  const close = (finished = false) => {
     if (!open.current) return
     open.current = false
     setStep(null)
-    onClose()
+    onClose(finished)
   }
   // First continue finishes the text, the next one moves on, one on the last finished text closes.
   const cont = () => {
     if (step === null) return
     if (!typed) setTyped(true)
-    else if (step === count - 1) close()
+    else if (step === count - 1) close(true)
     else go(step + 1)
   }
   useEffect(() => {
@@ -53,7 +54,7 @@ export function WalkthroughOverlay({ onClick }: { onClick?: () => void }) {
 }
 
 /** Caption, continue control and Skip. The caller places the overlay and decides where the caption sits. */
-export function WalkthroughChrome({ step, count, captions, typed, onTyped, onContinue, onClose, captionClassName, finish }: {
+export function WalkthroughChrome({ step, count, captions, typed, onTyped, onContinue, onClose, captionClassName, finish, skippable = true }: {
   step: number
   count: number
   captions: string[]
@@ -64,6 +65,8 @@ export function WalkthroughChrome({ step, count, captions, typed, onTyped, onCon
   captionClassName?: string
   /** Primary action shown once the last caption is typed. */
   finish?: { label: string; onClick: () => void }
+  /** False hides Skip; Escape still closes. */
+  skippable?: boolean
 }) {
   const reduced = matches('(prefers-reduced-motion: reduce)')
   const coarse = matches('(pointer: coarse)')
@@ -84,7 +87,7 @@ export function WalkthroughChrome({ step, count, captions, typed, onTyped, onCon
         {showFinish && <Button ref={done} className="pointer-events-auto h-11 rounded-full px-6 pointer-coarse:min-h-11" onClick={(e) => { e.stopPropagation(); finish.onClick() }}>{finish.label}</Button>}
         <button type="button" ref={cont} aria-describedby={`more-${step}`} onClick={(e) => { e.stopPropagation(); onContinue() }} className="pointer-events-auto min-h-11 rounded-sm px-2 text-sm text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 motion-safe:animate-pulse">{`${coarse ? 'Tap' : 'Click or tab'} to ${step === count - 1 ? 'finish' : 'continue'}`}</button>
       </div>
-      <Button variant="outline" size="sm" aria-label="Close walkthrough" className="fixed top-3 right-3 z-[60] rounded-full bg-background pointer-coarse:min-h-11 pointer-coarse:min-w-11" onClick={(e) => { e.stopPropagation(); onClose() }}>Skip</Button>
+      {skippable && <Button variant="outline" size="sm" aria-label="Close walkthrough" className="fixed top-3 right-3 z-[60] rounded-full bg-background pointer-coarse:min-h-11 pointer-coarse:min-w-11" onClick={(e) => { e.stopPropagation(); onClose() }}>Skip</Button>}
     </>
   )
 }

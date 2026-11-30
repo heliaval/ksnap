@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import LibraryScreen, { LIBRARY_STEPS } from './LibraryScreen'
 import type { Doc } from '@/lib/types'
 import { backfillThumb } from '@/data/thumb'
+import { formSample, READ_LINES } from '@/lib/tutorialSample'
 
 vi.mock('@/data/thumb', () => ({ backfillThumb: vi.fn(async () => 'data:image/jpeg;base64,MADE') }))
 
@@ -16,7 +17,7 @@ const ask = (q: string) => {
 const show = (props: Partial<React.ComponentProps<typeof LibraryScreen>> = {}) =>
   render(<MemoryRouter><LibraryScreen docs={docs} {...props} /></MemoryRouter>)
 
-afterEach(cleanup)
+afterEach(() => { cleanup(); localStorage.clear() })
 
 describe('LibraryScreen chat layout', () => {
   it('idle: heading and bar first, no example chips, no paper objects, then Your documents', () => {
@@ -123,18 +124,42 @@ describe('LibraryScreen walkthrough', () => {
     run({ docs: [] })
     expect(screen.getByRole('status').textContent).toContain('The + button adds')
     expect(document.querySelector('[data-walk="add"]')!.getAttribute('data-active')).toBe('true')
-    expect(screen.queryByTestId('note-placeholder')).toBeNull()
+    expect(screen.queryByTestId('note-stage')).toBeNull()
   })
-  it('shows the sample note on steps 2 to 4 and Escape ends it once', () => {
-    const done = run({ docs: [] })
+  it('step 0 shows the dropping photo near +', () => {
+    run({ docs: [] })
+    expect(screen.getByTestId('note-drop').getAttribute('aria-hidden')).toBe('true')
+    tab(); tab()
+    expect(screen.queryByTestId('note-drop')).toBeNull()
+  })
+  it('keeps the whole prompt bar sharp and inert while emphasizing +', () => {
+    run({ docs: [] })
+    const bar = document.querySelector('[data-walk="bar"]')!
+    const add = document.querySelector('[data-walk="add"]')!
+    expect(bar.classList.contains('z-50')).toBe(true)
+    expect(bar.querySelector('[class*="blur-["]')).toBeNull()
+    expect(add.classList.contains('ring-primary')).toBe(true)
+    expect(bar.closest('[inert]')).not.toBeNull()
+    expect(screen.getByTestId('walkthrough-overlay')).toBeTruthy()
+
+    tab()
+    expect(bar.classList.contains('z-50')).toBe(false)
+    expect(add.classList.contains('ring-primary')).toBe(false)
+  })
+  it('shows the sample note on steps 2 to 4 and Escape ends it once', async () => {
+    const done = run() // with documents the stage fades out; an empty library hands it to the grid instead
     tab()
     expect(document.querySelector('[data-walk="add"]')!.getAttribute('data-active')).toBe('false')
     tab()
-    expect(screen.getByTestId('note-placeholder')).toBeTruthy()
+    expect(screen.getByTestId('note-stage')).toBeTruthy()
+    tab()
+    expect(screen.getByText(READ_LINES[0])).toBeTruthy()
+    tab(); tab()
+    expect(screen.getByText('Filed on device')).toBeTruthy()
     fireEvent.keyDown(window, { key: 'Escape' })
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(done).toHaveBeenCalledTimes(1)
-    expect(screen.queryByTestId('note-placeholder')).toBeNull()
+    await waitFor(() => expect(screen.queryByTestId('note-stage')).toBeNull())
     expect(document.activeElement).toBe(screen.getByLabelText('Find a document'))
   })
   it('Skip ends it once', () => {
@@ -149,6 +174,66 @@ describe('LibraryScreen walkthrough', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close walkthrough' }))
     expect(screen.getByText('Alpha')).toBeTruthy()
     expect(screen.getByText('Beta')).toBeTruthy()
+  })
+  const gridSamples = () => { const g = screen.queryByTestId('doc-grid'); return g ? within(g).queryAllByText('Sample').length : 0 }
+  it('empty library before the tour: no Sample, shows the + line', () => {
+    show({ docs: [] })
+    expect(screen.queryByTestId('tutorial-sample')).toBeNull()
+    expect(screen.queryByText('Sample')).toBeNull()
+    expect(screen.getByText('Add a page with the + button.')).toBeTruthy()
+  })
+  it('closing the tour (Escape) forms the sample: one Sample card in the grid', () => {
+    run({ docs: [] })
+    expect(screen.queryByTestId('tutorial-sample')).toBeNull()
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.getByTestId('doc-grid').querySelector('[data-testid="tutorial-sample"] [data-shape="sticky_note"]')).toBeTruthy()
+    expect(gridSamples()).toBe(1)
+    expect(screen.getByText('Add a page with the + button.')).toBeTruthy()
+  })
+  it('finishing the tour forms it too', () => {
+    const done = run({ docs: [] })
+    for (let i = 0; i < LIBRARY_STEPS.length * 2; i++) tab()
+    expect(done).toHaveBeenCalledTimes(1)
+    expect(gridSamples()).toBe(1)
+  })
+  it('Skip forms it, scoped to the uid', () => {
+    run({ docs: [], uid: 'u9' })
+    fireEvent.click(screen.getByRole('button', { name: 'Close walkthrough' }))
+    expect(gridSamples()).toBe(1)
+    expect(localStorage.getItem('ksnap.sample.u9')).toBeTruthy()
+  })
+  it('with real documents the sample never shows in the grid, even after the tour', async () => {
+    run()
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByTestId('tutorial-sample')).toBeNull()
+    expect(gridSamples()).toBe(0)
+  })
+  it('docs going from 1 to 0 brings the sample back, and the first doc hides it', () => {
+    formSample('local')
+    const one = [mk('a', 'Alpha')]
+    const r = render(<MemoryRouter><LibraryScreen docs={one} /></MemoryRouter>)
+    expect(screen.queryByTestId('tutorial-sample')).toBeNull()
+    r.rerender(<MemoryRouter><LibraryScreen docs={[]} /></MemoryRouter>)
+    expect(screen.getByTestId('tutorial-sample')).toBeTruthy()
+    r.rerender(<MemoryRouter><LibraryScreen docs={one} /></MemoryRouter>)
+    expect(screen.queryByTestId('tutorial-sample')).toBeNull()
+  })
+  it('a throwing localStorage still renders the library, with no sample', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('private') })
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('private') })
+    try {
+      show({ docs: [] })
+      expect(screen.getByText('Add a page with the + button.')).toBeTruthy()
+      expect(screen.queryByTestId('tutorial-sample')).toBeNull()
+    } finally { vi.restoreAllMocks() }
+  })
+  it('during the tour the Cards view shows even when List is saved', () => {
+    localStorage.setItem('ksnap.libraryView', 'list')
+    run()
+    expect(screen.getByTestId('doc-grid')).toBeTruthy()
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByTestId('doc-grid')).toBeNull()
+    expect(localStorage.getItem('ksnap.libraryView')).toBe('list')
   })
 })
 

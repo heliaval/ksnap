@@ -42,7 +42,7 @@ export default function PromptBar({ value, busy = false, status, onAddFiles, onS
   onAddFiles?: (files: File[]) => void
   onSearch: (q: string) => void
   onClear: () => void
-  /** The part the walkthrough is explaining; the rest of the bar is dimmed. */
+  /** The part the walkthrough is explaining. */
   walkTarget?: Walk
 }) {
   const [text, setText] = useState(value)
@@ -54,20 +54,20 @@ export default function PromptBar({ value, busy = false, status, onAddFiles, onS
   const trimmed = text.trim()
   const canSend = trimmed !== '' && !busy
   const walk = (t: Target) => ({ 'data-walk': t, 'data-active': walkTarget ? String(walkTarget === t) : undefined })
-  const lifted = (t: Target) => walkTarget === t && LIFTED
-  // On phones the docked bar sits above the overlay as a whole, so the parts that are not explained dim themselves.
-  const dim = (t: Target) => walkTarget && walkTarget !== 'bar' && walkTarget !== t && 'opacity-60 blur-[3px]'
+  const liftBar = walkTarget === 'bar' || walkTarget === 'add'
+  // The phone dock sits above the overlay, so dim parts locally on the sample and status steps.
+  const dim = walkTarget && !liftBar && 'opacity-60 blur-[3px]'
   return (
     <form
       ref={form}
       role="search"
       {...walk('bar')}
-      className={cn('rounded-[16px] bg-muted/40 px-4 pt-4 pb-3 transition-shadow focus-within:ring-3 focus-within:ring-ring/50', lifted('bar'))}
+      className={cn('rounded-[16px] bg-muted/40 px-4 pt-4 pb-3 transition-shadow focus-within:ring-3 focus-within:ring-ring/50', liftBar && LIFTED)}
       onSubmit={(e) => { e.preventDefault(); if (canSend) onSearch(trimmed) }}
     >
       <div className="relative">
       {mode === 'type' && text === '' && (
-        <span data-hint aria-hidden="true" className={cn('pointer-events-none absolute inset-0 truncate text-base leading-normal text-muted-foreground', walkTarget && walkTarget !== 'bar' && 'opacity-60 blur-[3px]')}>{LEAD}{typed}"</span>
+        <span data-hint aria-hidden="true" className={cn('pointer-events-none absolute inset-0 truncate text-base leading-normal text-muted-foreground', dim)}>{LEAD}{typed}"</span>
       )}
       <textarea
         aria-label="Find a document"
@@ -78,7 +78,7 @@ export default function PromptBar({ value, busy = false, status, onAddFiles, onS
         onKeyDown={(e) => {
           if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); form.current?.requestSubmit() }
         }}
-        className={cn('field-sizing-content block max-h-[4lh] w-full resize-none overflow-y-auto bg-transparent p-0 text-base leading-normal outline-none placeholder:text-muted-foreground', walkTarget && walkTarget !== 'bar' && 'opacity-60 blur-[3px]')}
+        className={cn('field-sizing-content block max-h-[4lh] w-full resize-none overflow-y-auto bg-transparent p-0 text-base leading-normal outline-none placeholder:text-muted-foreground', dim)}
       />
       </div>
       <div className="mt-3 flex items-center justify-between gap-2">
@@ -92,16 +92,16 @@ export default function PromptBar({ value, busy = false, status, onAddFiles, onS
             tabIndex={-1}
             onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ''; if (f.length) onAddFiles?.(f) }}
           />
-          <Button type="button" variant="outline" size="icon" aria-label="Add a document" {...walk('add')} onClick={() => picker.current?.click()} className={cn('size-9 shrink-0 rounded-md pointer-coarse:size-11', lifted('add'), dim('add'))}>
+          <Button type="button" variant="outline" size="icon" aria-label="Add a document" {...walk('add')} onClick={() => picker.current?.click()} className={cn('size-9 shrink-0 rounded-md pointer-coarse:size-11', dim, walkTarget === 'add' && 'ring-2 ring-primary')}>
             <PlusIcon weight="bold" />
           </Button>
           {status && (
-            <div {...walk('status')} className={cn('-mx-1.5 min-w-0 rounded-md px-1.5 py-1', lifted('status'), dim('status'))}>
+            <div {...walk('status')} className={cn('-mx-1.5 min-w-0 rounded-md px-1.5 py-1', walkTarget === 'status' ? LIFTED : dim)}>
               <StatusLine status={status} />
             </div>
           )}
         </div>
-        <div className={cn('flex items-center gap-1', walkTarget && walkTarget !== 'bar' && 'opacity-60 blur-[3px]')}>
+        <div className={cn('flex items-center gap-1', dim)}>
           {value && (
             <Button type="button" variant="ghost" onClick={() => { setText(''); onClear() }}>
               <XIcon data-icon="inline-start" />
