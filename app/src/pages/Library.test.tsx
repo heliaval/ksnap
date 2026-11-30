@@ -18,14 +18,13 @@ vi.mock('@/data/docs', () => ({
   runPending: vi.fn(async () => {}),
 }))
 vi.mock('@/ai/library', () => ({
-  keywordCandidates: vi.fn((docs: Doc[]) => docs),
-  searchDocs: vi.fn(async () => ({ ids: ['b'], source: 'device' })),
+  findDocs: vi.fn(async () => ({ ids: ['b'], source: 'device' })),
 }))
 vi.mock('@/ai/device', () => ({ deviceStatus: vi.fn(async () => 'available'), warmUp: vi.fn(async () => {}) }))
 
 import Library, { docSummary } from './Library'
 import { acceptGroup, addPage, createDoc, deleteDocument, listenDocs, runPending } from '@/data/docs'
-import { searchDocs } from '@/ai/library'
+import { findDocs } from '@/ai/library'
 import { deviceStatus, warmUp } from '@/ai/device'
 
 const mk = (id: string, title: string, pageCount = 2): Doc => ({ id, title, subject: 'Receipt', titleUserSet: false, titleSource: 'device', pageCount, tags: ['food'], updatedAt: new Date('2026-11-22T15:00:00') })
@@ -44,8 +43,13 @@ describe('docSummary', () => {
     const s = docSummary({ ...mk('a', 'Greenway Market receipt'), searchText: 'Greenway Market Total $47.30 Thank you' })
     expect(s).toContain('Greenway Market receipt | Receipt | food | 2026-11-22 | Greenway Market Total $47.30')
   })
-  it('caps the text snippet at 200 characters', () => {
-    expect(docSummary({ ...mk('a', 'T'), searchText: 'x'.repeat(500) }).split(' | ')[4].length).toBe(200)
+  it('caps the text snippet at 120 characters', () => {
+    expect(docSummary({ ...mk('a', 'T'), searchText: 'x'.repeat(500) }).split(' | ')[4].length).toBe(120)
+  })
+  it('docSummary stays under 300 characters', () => {
+    const labels = Array.from({ length: 60 }, (_, i) => `label number ${i}`)
+    const s = docSummary({ ...mk('a', 'Intermolecular forces practice'), subject: 'Chemistry worksheet', labels, searchText: 'word '.repeat(400) })
+    expect(s.length).toBeLessThan(300)
   })
   it('adds up to 20 labels after the tags, without repeating a tag', () => {
     const s = docSummary({ ...mk('a', 'T'), labels: ['food', 'admission', ...Array.from({ length: 30 }, (_, i) => 'l' + i)] })
@@ -97,12 +101,12 @@ describe('Library', () => {
     fireEvent.change(screen.getByLabelText('Find a document'), { target: { value: 'beta receipts' } })
     fireEvent.click(screen.getByRole('button', { name: 'Search' }))
     await waitFor(() => screen.getByText('Searched on device'))
-    expect(searchDocs).toHaveBeenCalledWith('beta receipts', expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), expect.any(Array))
+    expect(findDocs).toHaveBeenCalledWith('beta receipts', expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), state.docs, { a: '', b: '' }, docSummary)
     expect(screen.queryByText('Alpha')).toBeNull()
     expect(screen.getByText('Beta')).toBeTruthy()
   })
   it('says nothing matches when the search finds nothing', async () => {
-    vi.mocked(searchDocs).mockResolvedValueOnce({ ids: [], source: 'cloud' })
+    vi.mocked(findDocs).mockResolvedValueOnce({ ids: [], source: 'cloud' })
     state.docs = [mk('a', 'Alpha')]
     show()
     fireEvent.change(screen.getByLabelText('Find a document'), { target: { value: 'tax forms' } })
@@ -119,7 +123,7 @@ describe('Library', () => {
   it('shows the newest search when an older one resolves last', async () => {
     state.docs = [mk('a', 'Alpha'), mk('b', 'Beta')]
     const pend: ((r: { ids: string[]; source: 'device' }) => void)[] = []
-    vi.mocked(searchDocs).mockImplementation(() => new Promise((res) => { pend.push(res) }))
+    vi.mocked(findDocs).mockImplementation(() => new Promise((res) => { pend.push(res) }))
     show()
     const go = (q: string, label: string) => {
       fireEvent.change(screen.getByLabelText('Find a document'), { target: { value: q } })
@@ -136,7 +140,7 @@ describe('Library', () => {
     state.docs = [mk('a', 'Alpha')]
     const err = vi.spyOn(console, 'error').mockImplementation(() => {})
     let resolve!: (r: { ids: string[]; source: 'device' }) => void
-    vi.mocked(searchDocs).mockImplementation(() => new Promise((res) => { resolve = res }))
+    vi.mocked(findDocs).mockImplementation(() => new Promise((res) => { resolve = res }))
     const { unmount } = show()
     fireEvent.change(screen.getByLabelText('Find a document'), { target: { value: 'alpha' } })
     fireEvent.click(screen.getByRole('button', { name: 'Search' }))

@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import LibraryScreen from '@/screens/LibraryScreen'
 import { acceptGroup, addPage, createDoc, deleteDocument, dismissGroup, listenDocs, getImage, getPages, listenPages, runPending } from '@/data/docs'
-import { keywordCandidates, searchDocs } from '@/ai/library'
+import { findDocs } from '@/ai/library'
 import { warmUp } from '@/ai/device'
 import { useModelStatus } from '@/ai/status'
 import { signOut, useUser } from '@/auth'
@@ -14,9 +14,9 @@ import type { Doc } from '@/lib/types'
 
 const isoDay = (d: Date) => d.toLocaleDateString('en-CA')
 
-/** What the model sees per document: title, type, tags, date and the start of the saved page text (totals included). */
+/** What the model sees per document, under about 300 characters: title, type, tags and labels, date and the start of the saved page text (totals included). */
 export function docSummary(d: Doc): string {
-  return [d.title || 'Untitled', d.subject || 'unknown', [...new Set([...d.tags, ...(d.labels ?? []).slice(0, 20)])].join(', ') || 'none', isoDay(d.updatedAt), maskDigits(d.searchText ?? '').slice(0, 200)].join(' | ')
+  return [d.title || 'Untitled', d.subject || 'unknown', [...new Set([...d.tags, ...(d.labels ?? []).slice(0, 20)])].join(', ').slice(0, 100) || 'none', isoDay(d.updatedAt), maskDigits(d.searchText ?? '').slice(0, 120)].join(' | ')
 }
 
 export default function Library({ uid, walkthrough, onWalkthroughDone }: { uid: string; walkthrough?: boolean; onWalkthroughDone?: () => void }) {
@@ -128,8 +128,7 @@ export default function Library({ uid, walkthrough, onWalkthroughDone }: { uid: 
       account={user ? { name: user.displayName, email: user.email, photoURL: user.photoURL, onSignOut: () => void signOut() } : undefined}
       onGroup={(id, accept) => (accept ? acceptGroup : dismissGroup)(uid, id)}
       runSearch={async (q) => {
-        const found = keywordCandidates(docs, Object.fromEntries(docs.map((d) => [d.id, d.searchText ?? ''])), q)
-        const r = await searchDocs(q, isoDay(new Date()), found.map((d) => ({ id: d.id, summary: docSummary(d) })))
+        const r = await findDocs(q, isoDay(new Date()), docs, Object.fromEntries(docs.map((d) => [d.id, d.searchText ?? ''])), docSummary)
         return { hits: r.ids.flatMap((id) => (byId.has(id) ? [{ id }] : [])), source: r.source }
       }}
     />

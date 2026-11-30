@@ -5,7 +5,7 @@ import { generateContent, getGenerativeModel, reply } from './mock'
 vi.mock('firebase/ai', async (orig) => ({ ...(await orig<typeof import('firebase/ai')>()), getGenerativeModel }))
 const { getSetting } = vi.hoisted(() => ({ getSetting: vi.fn((k: string) => `${k} text`) }))
 vi.mock('@/firebase', () => ({ ai: {}, getSetting }))
-import { continuesDoc, fileDoc, keywordCandidates, searchDocs } from './library'
+import { continuesDoc, fileDoc, findDocs, keywordCandidates, parseSearchReply, searchDocs, strongMatches } from './library'
 import { TITLE_PROMPT } from './prompts'
 
 const line = (text: string): Line => ({ label: '', kind: 'printed', text, render: 'ok', fix: null, edited: false })
@@ -185,5 +185,94 @@ describe('keywordCandidates', () => {
   it('matches hidden labels', () => {
     const docs = [{ ...doc('a', 'Forest', 1), labels: ['admission'] }, doc('b', 'Chem', 3)]
     expect(keywordCandidates(docs, {}, 'admission')[0].id).toBe('a')
+  })
+})
+
+describe('search that never hides keyword matches', () => {
+  const base = { titleUserSet: false, titleSource: null, pageCount: 1 }
+  const chem: Doc = { ...base, id: 'chem', title: 'Intermolecular forces practice', subject: 'Chemistry worksheet', tags: ['chemistry', 'homework'], docType: 'homework', updatedAt: new Date(2026, 10, 20) }
+  const calc: Doc = { ...base, id: 'calc', title: 'Calculus III Chapter 11 Notes', subject: 'Lecture notes', tags: ['calculus', 'math'], docType: 'other', updatedAt: new Date(2026, 10, 19) }
+  const rcpt: Doc = { ...base, id: 'rcpt', title: "Trader Joe's receipt", subject: 'Receipt', tags: [], labels: ['groceries'], docType: 'receipt', updatedAt: new Date(2026, 10, 18) }
+  const old: Doc = { ...base, id: 'old', title: 'Polarity worksheet', subject: '', tags: [], docType: 'homework', updatedAt: new Date(2026, 10, 17) }
+  const docs = [chem, calc, rcpt, old]
+  const texts = { rcpt: 'TOTAL $34.12' }
+  const ids = (q: string) => strongMatches(docs, texts, q).map((d) => d.id)
+  const summary = (d: Doc) => d.title
+  const find = (q = 'chem homework') => findDocs(q, '2026-11-30', docs, texts, summary)
+
+  it('strongMatches: chem homework finds chem, then the old homework by its type words', () => expect(ids('chem homework')).toEqual(['chem', 'old']))
+  it('strongMatches: chemistry', () => expect(ids('chemistry')).toEqual(['chem']))
+  it('strongMatches: calc notes', () => expect(ids('calc notes')).toEqual(['calc']))
+  it('strongMatches: hw expands to homework', () => expect(ids('hw')).toEqual(expect.arrayContaining(['chem', 'old'])))
+  it('strongMatches: receipts over $30', () => expect(ids('receipts over $30')).toContain('rcpt'))
+  it('strongMatches: matches word starts, not substrings', () => {
+    expect(strongMatches([{ ...old, id: 'e', title: 'education', docType: 'other' }], {}, 'cat')).toEqual([])
+  })
+  it('strongMatches: type words count even when labels were cut', () => {
+    expect(strongMatches([{ ...old, labels: Array.from({ length: 150 }, (_, i) => 'w' + i) }], {}, 'homework').map((d) => d.id)).toEqual(['old'])
+  })
+
+  it('parseSearchReply reads numbers from any line', () => {
+    expect(parseSearchReply('2, 4', 4)).toEqual([2, 4])
+    expect(parseSearchReply('Here are the matches:\n2 and 4', 4)).toEqual([2, 4])
+    expect(parseSearchReply('Documents 3 and 9', 4)).toEqual([3])
+    expect(parseSearchReply('NONE', 4)).toBe('none')
+    expect(parseSearchReply('None of these.', 4)).toBe('none')
+    expect(parseSearchReply('blah', 4)).toEqual([])
+    expect(parseSearchReply('1, 1, 2', 4)).toEqual([1, 2])
+  })
+
+  it('searchDocs uses 10 s device and cloud timeouts when asked', async () => {
+    reply('1')
+    await searchDocs('q', '2026-11-30', [{ id: 'a', summary: 'A' }], { deviceMs: 10000, cloudMs: 10000 })
+    expect((getGenerativeModel.mock.calls.at(-1) as unknown[])[2]).toEqual({ timeout: 10000 })
+  })
+
+  it('findDocs: Nano order first, then the other strong matches', async () => {
+    // candidates rank chem, old first; Nano picks number 2 (old)
+    reply('2')
+    expect(await find()).toEqual({ ids: ['old', 'chem'], source: 'device' })
+    expect((getGenerativeModel.mock.calls.at(-1) as unknown[])[2]).toEqual({ timeout: 10000 })
+  })
+  it('findDocs: NONE falls back to keyword matches', async () => {
+    reply('NONE')
+    expect(await find()).toEqual({ ids: ['chem', 'old'], source: 'keywords' })
+  })
+  it('findDocs: garbage falls back to keyword matches', async () => {
+    reply('I am not sure what you mean.')
+    expect(await find()).toEqual({ ids: ['chem', 'old'], source: 'keywords' })
+  })
+  // Device available: two device attempts, then the cloud, all rejecting.
+  const failEverywhere = () => {
+    vi.stubGlobal('LanguageModel', { availability: async () => 'available' })
+    for (let i = 0; i < 3; i++) generateContent.mockRejectedValueOnce(new Error('down'))
+  }
+  it('findDocs: failing on device and in the cloud falls back to keyword matches', async () => {
+    failEverywhere()
+    try {
+      expect(await find()).toEqual({ ids: ['chem', 'old'], source: 'keywords' })
+      expect(generateContent).toHaveBeenCalledTimes(3)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+  it('findDocs rethrows when Nano fails and nothing matches by keyword', async () => {
+    failEverywhere()
+    try {
+      await expect(find('zebra')).rejects.toThrow('down')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+  it('findDocs finishes on a hang with the keyword matches', async () => {
+    vi.useFakeTimers()
+    try {
+      generateContent.mockReturnValueOnce(new Promise(() => {}))
+      const p = find()
+      await vi.advanceTimersByTimeAsync(20000)
+      expect(await p).toEqual({ ids: ['chem', 'old'], source: 'keywords' })
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

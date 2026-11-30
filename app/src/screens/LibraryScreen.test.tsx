@@ -48,6 +48,13 @@ describe('LibraryScreen chat layout', () => {
     expect(screen.queryByText('Alpha')).toBeNull()
     expect(screen.queryByText('Your documents')).toBeNull()
   })
+  it('shows Matched by keywords', async () => {
+    show({ runSearch: async () => ({ hits: [{ id: 'b' }], source: 'keywords' as const }) })
+    ask('chem homework')
+    await waitFor(() => screen.getByText('Matched by keywords'))
+    expect(screen.getByText((_, el) => el?.tagName === 'SPAN' && el.textContent === '1 match')).toBeTruthy()
+    expect(screen.queryByText('Searched in the cloud')).toBeNull()
+  })
   it('shows the skeleton as the answer while searching', () => {
     show({ runSearch: () => new Promise(() => {}) })
     ask('receipts')

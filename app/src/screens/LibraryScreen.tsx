@@ -42,7 +42,7 @@ export type SearchPhase = 'idle' | 'searching' | 'results' | 'none'
 const startQuery: Record<SearchPhase, string> = { idle: '', searching: exampleQuery, results: exampleQuery, none: noMatchQuery }
 
 export type Hit = { id: string; why?: string }
-type Where = 'device' | 'cloud'
+type Where = 'device' | 'cloud' | 'keywords'
 type Suggestion = { into: string; pageNumber: number; source?: 'device' | 'cloud' }
 
 // Wireframes have no store: one empty page, so the viewer shows its no-photo state.
@@ -200,7 +200,7 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
                       <p className="mb-1 flex min-h-7 items-center gap-2 text-[0.8125rem] text-muted-foreground">
                         {phase === 'results' && (
                           <>
-                            <WhereLabel where={source}>{source === 'device' ? 'Searched on device' : 'Searched in the cloud'}</WhereLabel>
+                            <WhereLabel where={source === 'device' ? 'device' : 'cloud'}>{source === 'device' ? 'Searched on device' : source === 'cloud' ? 'Searched in the cloud' : 'Matched by keywords'}</WhereLabel>
                             <span><span className="font-mono">{rows.length}</span> {rows.length === 1 ? 'match' : 'matches'}</span>
                           </>
                         )}
