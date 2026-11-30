@@ -80,7 +80,7 @@ export function typedFieldsWanted(doc: Doc, pages: Page[]): DocType | null {
   const keys = FIELD_KEYS[t]
   if (!keys.length || fieldsReadFor(first).includes(t)) return null
   if (keys.some((k) => first.fields?.[k] || doc.fields?.[k])) return null
-  const user = userFieldKeys(doc)
+  const user = userFieldKeys(doc, t)
   return keys.every((k) => user.includes(k)) ? null : t
 }
 
@@ -89,7 +89,7 @@ export function derivedMeta(doc: Doc, pages: Page[]): { docType: DocType; labels
   const sorted = [...pages].sort((a, b) => a.index - b.index)
   const t = effectiveType(doc, pages)
   const labels = cleanLabels([...doc.tags, ...sorted.flatMap((p) => p.labels ?? []), ...TYPE_WORDS[t]], 60)
-  const user = userFieldKeys(doc)
+  const user = userFieldKeys(doc, t)
   const page1 = sorted[0]?.fields
   const base = page1 && Object.keys(page1).length ? page1 : (doc.fields ?? {}) // page 1's read wins whole; older docs without it keep theirs
   const picked = [...FIELD_KEYS[t].filter((k) => !user.includes(k) && k in base).map((k) => [k, base[k]]), ...user.filter((k) => doc.fields?.[k]).map((k) => [k, doc.fields![k]])]

@@ -192,8 +192,14 @@ describe('derivedMeta', () => {
   it('derivedMeta keeps user keys, fills the rest', () => {
     expect(derivedMeta(doc({ fieldsUserKeys: ['Event', 'Seat'], fields: { Event: 'Mine' } }), [tk]).fields).toEqual({ Event: 'Mine', Date: 'May 3' })
   })
-  it("derivedMeta: legacy fieldsUserSet counts stored keys as the user's", () => {
-    expect(derivedMeta(doc({ fieldsUserSet: true, fields: { Event: 'Mine' } }), [tk]).fields).toEqual({ Event: 'Mine', Date: 'May 3', Seat: '12' })
+  it("derivedMeta: legacy fieldsUserSet owns every key of the type, so cleared fields stay cleared", () => {
+    expect(derivedMeta(doc({ fieldsUserSet: true, fields: { Event: 'Mine' } }), [tk]).fields).toEqual({ Event: 'Mine' })
+    const rc = page('done', { index: 0, docType: 'receipt', fields: { Store: 'Costco', Date: 'May 3', Total: '$9' } })
+    expect(derivedMeta(doc({ fieldsUserSet: true, fields: {} }), [rc]).fields).toEqual({})
+    const unread = [{ ...rc, labels: ['x'], fields: undefined, fieldsFor: ['other' as const] }]
+    expect(typedFieldsWanted(doc({}), unread)).toBe('receipt')
+    expect(typedFieldsWanted(doc({ fieldsUserSet: true, fields: {} }), unread)).toBeNull()
+    expect(derivedMeta(doc({ fields: {} }), [rc]).fields).toEqual({ Store: 'Costco', Date: 'May 3', Total: '$9' })
   })
   it('derivedMeta: empty page fields fall back to doc fields', () => {
     expect(derivedMeta(doc({ docTypeUser: 'receipt', fields: { Store: 'Target' } }), [page('done', { index: 0, fields: {} })]).fields).toEqual({ Store: 'Target' })

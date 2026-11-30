@@ -163,7 +163,7 @@ export default function DocumentScreen(p: DocumentScreenProps) {
                     <Button variant="ghost" size="sm" className="min-h-11 text-muted-foreground" aria-expanded={allLabels} aria-controls={labelsId} onClick={() => setAllLabels(!allLabels)}>
                       {allLabels ? 'Hide labels' : `Show all labels (${labelList.length})`}
                     </Button>
-                    {allLabels && <p id={labelsId} aria-label="All labels" className="rounded-[6px] border border-border bg-card px-3 py-2 text-[0.8125rem] break-words text-muted-foreground">{labelList.map(display).join(', ')}</p>}
+                    <p id={labelsId} role="group" aria-label="All labels" hidden={!allLabels} className="rounded-[6px] border border-border bg-card px-3 py-2 text-[0.8125rem] break-words text-muted-foreground">{labelList.map(display).join(', ')}</p>
                   </div>
                 )}
                 {status.length > 0 && <p className="text-[0.8125rem] text-muted-foreground">{status.flatMap((part, i) => i ? [' · ', part] : [part])}</p>}

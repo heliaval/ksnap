@@ -122,8 +122,9 @@ const MAX_FIELDS = 12 // firestore.rules limit on docs.fields
 const LONG_NUMBER = /\d(?:[ \u00a0.-]{0,2}\d){7,}/
 const PIN = /\bpin\b\W*\d/i
 
-/** Keys the user typed or cleared. Legacy docs only have the all-or-nothing flag: their stored keys count as the user's. */
-export const userFieldKeys = (doc: Doc): string[] => doc.fieldsUserKeys ?? (doc.fieldsUserSet ? Object.keys(doc.fields ?? {}) : [])
+/** Keys the user typed or cleared. Legacy docs only have the all-or-nothing flag: every key of the type (all types when unknown) and every stored key count as the user's, so a cleared field stays cleared. */
+export const userFieldKeys = (doc: Doc, type?: DocType): string[] =>
+  doc.fieldsUserKeys ?? (doc.fieldsUserSet ? [...new Set([...(type ? FIELD_KEYS[type] : ALL_FIELD_KEYS), ...Object.keys(doc.fields ?? {})])] : [])
 
 /** Model or user text to storable fields. Strings only, trimmed to 120, "unknown" and empty dropped, at most 12 keys. A gift card never keeps a card number or PIN. Never throws. */
 export function cleanFields(type: DocType, raw: Record<string, string>): Record<string, string> {

@@ -7,7 +7,7 @@ import { fileDoc } from '@/ai/library'
 import { readFields, readPage } from '@/ai/read'
 import { repairLatex } from '@/ai/repair'
 import { deviceStatus } from '@/ai/device'
-import { cleanFields, userFieldKeys } from '@/lib/doctype'
+import { cardShape, cleanFields, userFieldKeys } from '@/lib/doctype'
 import { downscaleToJpeg } from '@/lib/image'
 import { makeThumb, THUMB_V } from '@/lib/thumb'
 import { forgetThumb } from '@/lib/useThumb'
@@ -233,7 +233,7 @@ export async function setFields(uid: string, docId: string, keys: string[], next
     if (!touched.length) return
     const kept = Object.fromEntries(Object.entries(cur.fields ?? {}).filter(([k]) => !touched.includes(k)))
     const set = Object.fromEntries(touched.filter((k) => k in next).map((k) => [k, next[k]]))
-    tx.update(ref, { fields: cleanFields('other', { ...kept, ...set }), fieldsUserKeys: [...new Set([...userFieldKeys(cur), ...touched])], fieldsUserSet: true, updatedAt: serverTimestamp() })
+    tx.update(ref, { fields: cleanFields('other', { ...kept, ...set }), fieldsUserKeys: [...new Set([...userFieldKeys(cur, cardShape(cur)), ...touched])], fieldsUserSet: true, updatedAt: serverTimestamp() })
   })
 }
 

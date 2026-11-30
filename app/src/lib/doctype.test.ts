@@ -134,8 +134,13 @@ describe('cleanFields', () => {
   })
   it('userFieldKeys prefers fieldsUserKeys, falls back to stored keys for legacy fieldsUserSet', () => {
     expect(userFieldKeys(mkDoc({ fieldsUserKeys: ['Seat'], fieldsUserSet: true, fields: { Event: 'x' } }))).toEqual(['Seat'])
-    expect(userFieldKeys(mkDoc({ fieldsUserSet: true, fields: { Event: 'x' } }))).toEqual(['Event'])
     expect(userFieldKeys(mkDoc({}))).toEqual([])
+    expect(userFieldKeys(mkDoc({ fields: { Event: 'x' } }), 'receipt')).toEqual([])
+  })
+  it('userFieldKeys: a legacy fieldsUserSet doc owns every key of the type, even cleared ones, plus stored keys', () => {
+    expect(userFieldKeys(mkDoc({ fieldsUserSet: true, fields: {} }), 'receipt')).toEqual(['Store', 'Date', 'Total'])
+    expect(userFieldKeys(mkDoc({ fieldsUserSet: true, fields: { Subject: 'x' } }), 'receipt')).toEqual(['Store', 'Date', 'Total', 'Subject'])
+    expect(userFieldKeys(mkDoc({ fieldsUserSet: true, fields: {} }))).toEqual(ALL_FIELD_KEYS)
   })
   it.each(['6006 4912 3456 7890', '6006-4912-3456-7890', '60064912345', 'Card 12345678', 'PIN: 4821', 'pin 4821'])('drops a gift card value that looks like a number or PIN: %s', (v) => {
     expect(cleanFields('gift_card', { Store: v })).toEqual({})
