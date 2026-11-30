@@ -45,13 +45,14 @@ kSnap turns photos of paper into typed, searchable, filed copies. You snap a pag
 
 ## 2. Demo script
 
-This script follows the code at HEAD of `ksnap-v1` (commit `11d77e0`). GitHub and the live site both run that commit, with the Firestore rules deployed alongside it (section 16).
+This script follows the code at HEAD of `ksnap-v1` (commit `49cb439`). GitHub and the live site both run that commit, with the Firestore rules deployed alongside it (section 16).
 
 ### Before you start (preparation checklist)
 
 - Use desktop Chrome with the Gemini Nano flags on and the model downloaded: `chrome://flags/#prompt-api-for-gemini-nano` and `chrome://flags/#optimization-guide-on-device-model` both Enabled, then relaunch. Open any document and press "Turn on on-device AI" once. Make one throwaway on-device call so the first real call is not the cold start.
-- Register your presenting device for App Check. Open `https://ksnap-29e78.web.app/?debug=1`, copy the token from the strip at the top, and add it in the Firebase console under App Check > kSnap web > Manage debug tokens. On an unregistered device the AI calls fail by design.
-- Sign in on the phone and the laptop with the same account. Register the phone the same way.
+- No App Check setup is needed in a normal browser. The live site uses the Fraud Defense provider, and a cloud read works in a fresh Chrome incognito window with no debug token. A debug token is only for `localhost` or an automated browser (section 12).
+- If a device still shows the "This device needs App Check registration" strip, it once opened `?debug=1`. Open `https://ksnap-29e78.web.app/?debug=0` on it to remove the strip.
+- Sign in on the phone and the laptop with the same account.
 - Have a Library with real documents: a handwritten worksheet or notes page, a receipt, a ticket or pass with a date, and a sticky note.
 - Have one earlier document with a line whose LaTeX fails to render, so Fix LaTeX is certain. Check that it still fails before you start.
 - Set laptop zoom to 125 percent, close other tabs, silence notifications.
@@ -74,7 +75,7 @@ This script follows the code at HEAD of `ksnap-v1` (commit `11d77e0`). GitHub an
 | 11 | Library, Cards | Click the scan icon on a card | A dialog opens over the Library without leaving it: the title, "Page 1 of N", Close, and the page photo. Straightened is the default, with an Original switch and the line "Outline found in the cloud, straightened on this device". Previous and Next (or the arrow keys) move between pages. | "Every card can show its scan. The cloud returned the four corners of the paper and the browser warped it flat. Everything outside the paper is white." |
 | 12 | Scan viewer | Click Original, then Straightened, then Close | The photo changes between the flat page and the raw photo. Escape or Close returns to the card. | "Original is the untouched photo, so you can check the read against it." |
 | 13 | Library, Cards | On the ticket, click the calendar icon at the foot of the stub | Google Calendar opens in a new tab with the event, the date (and time when the ticket shows one), the seat and a link back to the document. | "kSnap finds the next date on the page. One click puts it in a calendar." |
-| 14 | Library | Open a document | The Document page: Add page and Delete in the header, then an editable title and one tools row: Add to calendar (when the document has a date) on the left, then Details, Preview print (outline) and Export (filled) on the right, all 44 px tall. | "Now the document." |
+| 14 | Library | Open a document | The Document page: Add page and Delete in the header, then an editable title and one tools row under it: Add to calendar (when the document has a date, white with the Google Calendar mark), Preview print (outline) and Export (filled) on the left, Details on the right, all compact 36 px buttons. | "Now the document." |
 | 15 | Document | Look at the page | One scrolling page. First the transcription in a layout for its type: numbered prompts and answers for homework, a ruled item table and a clear total for a receipt, a dashed stub for a ticket, a mint square for a sticky note. Below it, a Transcript section with the editable lines of the selected page and a Show scan button. No photo inline. | "This is the clean copy. Printed lines are lighter ink, handwritten lines are full ink." |
 | 16 | Document | Click Details | The filing subject, "Show as", editable fields (for example Store, Date, Total), a quiet "Show all labels (N)" control, and one muted text line such as "Filed on device · Page 1 read in cloud · 2.1 s". "Show all labels" opens the tags and hidden search labels as one comma-separated line. A newly filed document carries more than 25 of them. | "Gemini Nano filed this on my laptop: title, type, tags and extra search words. Text only. The cloud read returned up to 50 search labels too, which stay hidden until you ask." |
 | 17 | Document, Details | Change Show as to another type with fields, for example Ticket or pass | The fields for the new type appear. When all of them are empty, page 1 is read once more in the cloud for that type, and the empty fields fill in. Anything you typed stays. | "If the model picked the wrong type, I correct it, and kSnap reads the fields for the type I chose. It never overwrites what I typed." |
@@ -120,7 +121,7 @@ Optional beats if time allows:
 | Show scan on cards | Scan icon on every real card except gift cards and the Sample; opens the scan viewer without leaving the Library | Library, Cards |
 | Scan viewer | Dialog with the title, "Page N of M", Straightened and Original, Previous and Next (arrow keys too), Close. Pages and photos load only when it opens. | Library card scan icon, Document Show scan |
 | Add to calendar | Finds the document's next date and offers a Google Calendar link or an Apple / Outlook `.ics` file. Tickets and passes always; other documents only when the date is still ahead; never receipts or gift cards. | Document tools row, ticket stub icon, More menu |
-| Document page | Add page and Delete in the header. Editable title, then one tools row: Add to calendar on the left, Details, Preview print and Export on the right. Then one scrolling page: the type layout, then Transcript | `/docs/:id` |
+| Document page | Add page and Delete in the header. Editable title, then one tools row: Add to calendar, Preview print and Export on the left, Details on the right. Then one scrolling page: the type layout, then Transcript | `/docs/:id` |
 | Overview | Type-specific transcription layout at the top of the document page | Document |
 | Transcript | Page selector, the selected page's status, editable lines, Fix LaTeX, Retry, and Show scan | Document, below the type layout |
 | Details | Filing subject, Show as, fields, "Show all labels (N)" (tags and hidden labels as one muted line), and one muted text line saying where filing and the read ran | Document, Details button |
@@ -137,7 +138,7 @@ Optional beats if time allows:
 | Print and Export | Clean text-first layout; Save as PDF via the browser print dialog | Document tools row (laptop and tablet), phone bottom bar |
 | Delete | Removes the document, pages and photos after one confirmation | More menu on cards and rows, Document header |
 | Status line | Rotating line in the prompt bar: "Connected to PC, Gemini Nano 4", Online or Offline, or "Using the cloud model" with a reason. When an on-device call times out or fails, it names the trouble and shows a Retry button, and text jobs skip the device until Retry or a re-check finds the model ready. It checks again on window focus and every 10 s while the model downloads. | Library prompt bar |
-| App Check strip | Quiet details line shown when the device needs registration; shows the token with Copy | Library, via `?debug=1` |
+| App Check strip | Quiet details line for debug-token registration, shown only in a browser that opened `?debug=1` (`?debug=0` removes it); shows the token with Copy | Library, via `?debug=1` |
 | Account menu | Profile picture opens name, email, Home, Sign out | Header, top right |
 | Wireframes | The same screens with sample data | `/wireframes`, `/wireframes/board`, and others (see section 11) |
 
@@ -181,7 +182,7 @@ kSnap is a single-page web app. There are no Cloud Functions. Everything runs in
                               |                                         |
  +----------------------------+-----------------------------------------v-----+
  | Firebase project ksnap-29e78                                                |
- |  App Check        debug tokens per device (no reCAPTCHA key set)            |
+ |  App Check        Fraud Defense (reCAPTCHA Enterprise) provider, enforced   |
  |  Authentication   Google, Email/Password                                    |
  |  Cloud Firestore  users/{uid}/docs/{docId}/pages and /images, owner-only    |
  |                   rules; offline cache; live sync phone to laptop           |
@@ -325,7 +326,7 @@ The typed field read uses `FIELDS_PROMPT`: "This photo shows a {type}. Give only
 | Service | What it does in kSnap | Configuration |
 |---|---|---|
 | Firebase AI Logic (`firebase/ai`, Gemini Developer API) | All model access: cloud page reads and the hybrid on-device path to Gemini Nano. `getAI(app, { backend: new GoogleAIBackend() })`. | Gemini Developer API enabled, terms accepted, AI monitoring off. App Check enforcement on. |
-| App Check | Protects the AI calls. | No reCAPTCHA key is set (see below). Per-device debug tokens. |
+| App Check | Protects the AI calls. | Fraud Defense (formerly reCAPTCHA Enterprise) provider, registered for kSnap web (see below). Debug tokens only for `localhost` and automated browsers. |
 | Authentication | Google sign-in, and email and password (sign in, create account, password reset email). | Providers enabled in the console. Public name "kSnap". |
 | Cloud Firestore | Documents, lines, page photos (as base64 JPEG in a document), small card thumbnails. Offline persistence and live sync. | Default database in `nam5`, production mode, rules from `firestore.rules`. `persistentLocalCache` with `persistentMultipleTabManager` so two tabs work. |
 | Remote Config | The cloud model name and three prompts, so a prompt change needs no redeploy. | Keys `cloud_model`, `read_prompt`, `repair_prompt`, `title_prompt`. Minimum fetch interval 1 hour. Built-in defaults apply on a fetch failure. |
@@ -335,18 +336,25 @@ Not used: Cloud Functions, Cloud Storage, Analytics. The project was created wit
 
 ### App Check in detail
 
-The reCAPTCHA v3 provider is wired in code (`ReCaptchaV3Provider`) and activates only when `VITE_RECAPTCHA_V3_SITE_KEY` is set. It is not set. The console disables the secret-key field for new reCAPTCHA v3 registrations. The author chose debug tokens only.
+Since 2026-11-30 (`49cb439`) the live site uses the Fraud Defense provider, formerly reCAPTCHA Enterprise. Firebase no longer accepts new reCAPTCHA Classic (v3) registrations, so Enterprise is the option left.
 
-On the hosted site each device makes its own token:
+- **Code:** `ReCaptchaEnterpriseProvider` in `app/src/firebase.ts`. The site key comes from `VITE_RECAPTCHA_V3_SITE_KEY` in `app/.env.local`, which git ignores. The variable kept its "V3" name to keep the change small.
+- **Console:** App Check > Apps > kSnap web shows "Fraud Defense, Registered". AI Logic enforcement is on.
+- **Key:** it lives in the Google Cloud project kSnap, under Security > Fraud Defense, for `ksnap-29e78.web.app`, `ksnap-29e78.firebaseapp.com` and `localhost`. There is no secret key. The free tier covers 10,000 assessments a month.
+- **Checked:** a cloud read works in a normal Chrome incognito window with no debug token. Any visitor's normal browser passes, so judges need no setup.
+
+Debug tokens still work. They are needed only on `localhost` and in automated or headless browsers, which score low and get "App attestation failed". For an automated browser on the hosted site:
 
 1. Open `https://ksnap-29e78.web.app/?debug=1`. The app creates a UUID once with `crypto.randomUUID()` and stores it in `localStorage` under `ksnap-appcheck-debug`.
 2. A strip at the top shows the token with a Copy button.
 3. Add the token in the Firebase console under App Check > kSnap web > Manage debug tokens.
-4. `?debug=0` removes the token from that device.
+4. `?debug=0` removes the token and the strip from that browser.
+
+The strip ("This device needs App Check registration") appears only in a browser that once opened `?debug=1`.
 
 On `localhost`, the token comes from `VITE_APPCHECK_DEBUG_TOKEN` in `app/.env.development.local`. The code reads it only when `import.meta.env.DEV` is true, so a production build never contains it. A dist scan after each deploy found no token-shaped values.
 
-On an unregistered device, AI calls fail. `appCheckMessage` turns the error into one readable hint: "This device isn't registered for App Check yet. Open the site with ?debug=1 and register the token shown."
+When App Check fails, `appCheckMessage` turns the error into one readable hint: "This device isn't registered for App Check yet. Open the site with ?debug=1 and register the token shown." In a normal browser this should not appear.
 
 ### Hosting headers
 
@@ -642,14 +650,14 @@ These come from `DESIGN.md` section 6:
 
 ### Layout and motion
 
-- One 6px radius for everything else. Document: the header holds Add page and Delete. Under the title, one tools row above a hairline: Add to calendar and the gift-card Show or Hide on the left, then Details, Preview print (outline) and Export (filled) on the right, all 44 px tall. While previewing, Close preview and Export sit right-aligned above the preview card, and focus follows the toggle. Then one column up to `max-w-4xl`, type layout first, Transcript below. The scan viewer is a dialog up to `max-w-3xl` wide with the photo at most 75 percent of the viewport height, flat `--card` with no shadow. Phone: the same column; the tools row keeps only Details and its left controls, and Add page, Preview print and Export sit in a fixed bottom bar.
+- One 6px radius for everything else. Document: the header holds Add page and Delete. Under the title, one tools row above a hairline: Add to calendar (white, Google Calendar mark), Preview print (outline), Export (filled) and the gift-card Show or Hide left-aligned, Details on the right, all compact 36 px buttons with the 6px radius. The Library card calendar button is a white 44 px circle. While previewing, Close preview and Export sit right-aligned above the preview card, and focus follows the toggle. Then one column up to `max-w-4xl`, type layout first, Transcript below. The scan viewer is a dialog up to `max-w-3xl` wide with the photo at most 75 percent of the viewport height, flat `--card` with no shadow. Phone: the same column; the tools row keeps only Details and its left controls, and Add page, Preview print and Export sit in a fixed bottom bar.
 - Library cards: white mat, 1px front edge in `--input` at 60 percent, picture inset 10 px in a `--border` hairline frame, the paper tint inside the frame only. All cards in a row share one height (four fifths of a column's width, set by a container query in `DocGrid`). Tickets and passes span two columns on tablets and desktop. The scan icon and the More menu sit side by side in one row of 44 px buttons with 20 px icons, centred on the title block (top right on tickets, left of the perforation). Each card is `isolate`, so its buttons stay under the docked prompt bar on phones.
 - Sticky-note cards have no mat: the card is the note itself, a square with a 1px edge in `--foreground` at 10 percent and the 6px radius. The straightened photo fills the square (a sliver of the note's margin may crop); with no photo it shows the paper tint (mint `--accent` by default) with its ruling and text. The square's side is the row height less the title block, it sits at the cell's left with the buttons to its right, and it stays one column wide even with a group suggestion below it.
 - Phones: below 768 px, `scroll-padding-bottom` keeps a focused field above the docked bars, and the body is padded by the left and right safe-area insets for a landscape notch.
 - Tutorial: the sample note arrives as the untouched photo with its surroundings, the outline draws, the outside turns white and the flat note fades in over about 2.4 s. Reduced motion shows the end state.
 - Motion uses the `motion` package (`motion/react`) only. New lines fade and rise 6 px with a 40 ms stagger. All motion collapses under `prefers-reduced-motion`.
 - Home background: React Bits MicroSlats (`ogl`, WebGL2), sage `#d6e6c3` with glints toward mint `#e9ffe1`. Under a fine pointer it ripples. On phones it drifts slowly. It is static under reduced motion and draws nothing without WebGL2.
-- Library background: React Bits FloatingLines in pure black at about 17 percent opacity (4 wider strands on phones), not interactive, static under reduced motion. Document pages and print have no background effect.
+- Library background: React Bits FloatingLines in pure black at about 17 percent opacity (4 wider strands on phones), not interactive, static under reduced motion. Document pages and print have no background effect. Both backgrounds are fixed `-z-10` layers, so `body` paints no background of its own; `html` holds the paper colour (fixed in `59b3b1a`).
 - Icons: Phosphor, stroke weight regular.
 
 ---
@@ -717,7 +725,7 @@ From `app/.env.example`:
 | `VITE_FB_PROJECT_ID` | `ksnap-29e78` |
 | `VITE_FB_APP_ID` | Web app ID |
 | `VITE_FB_MESSAGING_SENDER_ID` | Sender ID |
-| `VITE_RECAPTCHA_V3_SITE_KEY` | Optional. Empty means debug-token mode. |
+| `VITE_RECAPTCHA_V3_SITE_KEY` | The Fraud Defense (reCAPTCHA Enterprise) site key, in `app/.env.local`. The name keeps "V3" for history. Empty means debug-token mode. |
 | `VITE_APPCHECK_DEBUG_TOKEN` | Dev only, in `app/.env.development.local`. Never in `.env.local` or `.env.example`. |
 
 Without the first five, the app renders a setup message instead of starting. `.env*` files are git-ignored except `.env.example`.
@@ -746,8 +754,10 @@ Log in once with `npx firebase-tools login`. A first deploy stalled on an instal
 
 ### App Check debug tokens, step by step
 
+Debug tokens are for development only. A normal browser on the live site passes App Check through Fraud Defense with no token.
+
 - **Localhost:** run the app once, copy the debug token printed in the browser console, add it under App Check > Apps > Manage debug tokens, then put it in `VITE_APPCHECK_DEBUG_TOKEN` inside `app/.env.development.local`. The debug provider activates only on `localhost`.
-- **Hosted site:** open `/?debug=1` on the device, copy the token from the top strip, register it, and reload. `/?debug=0` turns it off.
+- **Hosted site, automated or headless browser only:** open `/?debug=1` in that browser, copy the token from the top strip, register it, and reload. `/?debug=0` turns it off and removes the strip.
 
 ### On-device AI setup
 
@@ -776,12 +786,12 @@ Gemini Nano gets text only and runs on the user's machine. The cloud fallback me
 ### Controls
 
 - **Rules:** only the owner reads, writes or deletes their own documents, pages and photos. Writes are size- and type-checked.
-- **App Check:** protects the AI calls. Enforcement is on for the Gemini Developer API. The auth method is per-device debug tokens, so only registered devices can use the AI.
+- **App Check:** protects the AI calls. Enforcement is on for the Gemini Developer API. The provider is Fraud Defense (formerly reCAPTCHA Enterprise), so any normal browser passes and automated clients are turned away. Debug tokens remain for `localhost` and automated testing.
 - **Auth:** a sign-up error for an existing email does not confirm the account exists (`app/src/auth.tsx`).
 - **Headers:** the five security headers and the cache headers in section 6. No CSP.
 - **Gift cards:** masking in text, labels, fields, print and Library (section 8). No scan icon on gift cards and no calendar offer.
 - **Delete:** removes the document, its pages and its photos, in batches, then the document. A failure leaves the document in place.
-- **Build hygiene:** sample photos in `app/public/fixtures/` are removed from the build. The debug token lives only in `app/.env.development.local`, which Vite does not load for `npm run build`. A dist scan found no token values, and a git history scan found no secrets and no AI attribution before the push.
+- **Build hygiene:** sample photos in `app/public/fixtures/` are removed from the build. The debug token lives only in `app/.env.development.local`, which Vite does not load for `npm run build`. The Fraud Defense site key is public by design and sits in the gitignored `app/.env.local`. A dist scan found no token values, and a git history scan found no secrets and no AI attribution before the push.
 - **Security audit:** an agent audit on 2026-11-29 found no critical findings.
 
 ### Console items for the owner
@@ -798,7 +808,7 @@ Gemini Nano gets text only and runs on the user's machine. The cloud fallback me
 
 | Risk or limit | What happens | Mitigation |
 |---|---|---|
-| A judge's device is not registered for App Check | Every AI call fails until that device's token is registered, with the "isn't registered" hint. | Do not ask judges to upload on their device. Use your registered laptop and phone, or the demo video. The Home walkthrough and the Library tour make no AI call and work for anyone. Give judges the registration steps from section 6 if they want to try it. |
+| A judge uses an automated or headless browser | Fraud Defense scores it low and every AI call fails with "App attestation failed". A normal browser, incognito included, passes with no setup. | Ask judges to use a normal browser. For automated testing, register a debug token (section 12). |
 | Cloud latency | A page read takes 3.5 to 8.1 s in the live tests. | Talk through the wait. Pre-load documents so the demo does not depend on one live read. |
 | Nano availability | Nano needs desktop Chrome, two flags, a model download and capable hardware. Phones and unsupported laptops have none. | Fallback is automatic and the label says "in cloud". Prepare the demo laptop, download the model and make one warm-up call. |
 | Nano hangs or fails mid-demo | A device call stops after 20 s (10 s in search), even when the hang is in session creation, gets one retry on a transient error, then runs in the cloud. Later calls skip the device until Retry. Search shows keyword matches within about 4 s when there are any, else can take up to about 20 s. The status line says "Using the cloud model" with the reason and Retry. | Read the status line aloud, since the fallback is by design, and press Retry afterwards. Tested live on 2026-11-30 with a forced hang: keyword results within 5 s, "On-device model timed out" and Retry. |
@@ -807,7 +817,7 @@ Gemini Nano gets text only and runs on the user's machine. The cloud fallback me
 | Old prompts in Remote Config | A stored `title_prompt` or `read_prompt` overrides the code: fewer labels, and no Labels line in filing. | Clear both in the console, or confirm they are empty (section 13). |
 | Older documents have fewer labels | There is no backfill. Documents filed before `23d04e2` keep up to 60 labels until a page is read again or the document is filed again. | Upload the demo documents fresh, or rely on the keyword matches and type words, which work on any document. |
 | Nano typed a worksheet as "Lecture notes" in early tests | The type word can be wrong. | The filing prompt now says worksheets with numbered questions are worksheets. Show as lets the user correct it. |
-| Each phone needs its own App Check token | A phone that was never registered fails every AI call, even when the laptop is registered. Tokens are per browser, so a second browser on the same phone needs its own too. | Open `/?debug=1` on each presenting phone and register its token before the demo (section 6). |
+| Leftover App Check strip | A browser that once opened `?debug=1` keeps showing "This device needs App Check registration". | Open `/?debug=0` in that browser before the demo. |
 | Typed field read edge cases | A failed typed read retries only on the next page load. Two devices opening the same document at once can each make the cloud call; the transaction keeps the second write from changing anything. | Accepted in review. Open each demo document once before the demo so its fields are filled. |
 | Calendar date finding | It takes the first time it finds, so weekday-specific hours ("Fri and Sat 7 pm") are not understood. A document with no recognisable date gets no calendar offer. The Google Calendar page itself was not checked in a browser. | Demo with a ticket whose date and time are clearly printed. Try the Google link once before the demo. |
 | Scan viewer needs the network | Pages and photos load only when the dialog opens; a failure shows "The scan could not be opened. Try again." or "This scan could not be loaded." | Open each demo scan once beforehand. |
@@ -850,10 +860,10 @@ No. The prompt says to copy every word verbatim, even if wrong, and never correc
 They come from the author's tests on their own pages: 5 math pages, 1 chemistry worksheet, a few live tests on the hosted site, and the live checks on 2026-11-30 in Chrome with Gemini Nano (section 5).
 
 **What can judges try?**
-The Home page and walkthrough work for everyone, with no sign-in. Anything that calls the AI needs the device registered in App Check. The video shows the full flow.
+The Home page and walkthrough work for everyone, with no sign-in. After signing in, the whole flow works in any normal browser with no setup, AI calls included. The video shows the full flow.
 
-**Why debug tokens instead of reCAPTCHA?**
-The console no longer lets a new project register a classic reCAPTCHA v3 secret key, and the alternative needs Google Cloud Fraud Defense. The author chose debug tokens, which the hackathon allows. The reCAPTCHA provider is already in the code, so a site key switches it on.
+**How does App Check work without registering devices?**
+The live site uses Google Cloud Fraud Defense (formerly reCAPTCHA Enterprise). Firebase no longer accepts new reCAPTCHA Classic (v3) registrations, so Enterprise was the way to a production provider. Normal browsers pass; automated ones fail. Debug tokens are kept for `localhost` and automated testing.
 
 **Is the data private?**
 Firestore rules limit every document to its signed-in owner. Photos go to Gemini in the cloud for reading. Nano gets text only. Gift-card numbers and PINs are masked before they become labels or fields. Add to calendar sends nothing until you click the Google Calendar link; the `.ics` file is made in the browser.
@@ -883,7 +893,7 @@ Vitest with Testing Library. The AI pieces were checked against real pages by ha
 There is none. Everything runs in the browser against Firebase. App Check and the rules are the guard.
 
 **What would you build next?**
-A production App Check provider so visitors can try the app without registering, and more testing on pages beyond homework.
+More testing on pages beyond homework.
 
 **What was the hardest part?**
 Working out that Nano could not read handwriting, and splitting the work around that. Also the white-background pipeline for straightened pictures, which took several passes: first a colour flood from the border, now a straight-edge fit per side.
@@ -899,10 +909,10 @@ The repo has a design file with explicit anti-slop rules, a chosen palette and d
 
 | Place | Commit | Since |
 |---|---|---|
-| Live site, hosting | `11d77e0` | Deployed 2026-11-30 about 08:27 |
-| Live Firestore rules | `11d77e0`, including the label caps from `23d04e2` | Deployed with hosting |
-| GitHub, `origin/ksnap-v1` | `11d77e0` | Pushed 2026-11-30 |
-| Local `ksnap-v1` | `11d77e0` | Matches GitHub and the live site |
+| Live site, hosting | `49cb439` | Deployed 2026-11-30 after 11:42 |
+| Live Firestore rules | Unchanged since `11d77e0`, including the label caps from `23d04e2` | Deployed 2026-11-30 about 08:27 |
+| GitHub, `origin/ksnap-v1` | `49cb439` | Pushed 2026-11-30 |
+| Local `ksnap-v1` | `49cb439` | Matches GitHub and the live site |
 
 The GitHub About fields are filled in (description, website, 10 topics).
 
@@ -912,6 +922,11 @@ Newest first. Times are Pacific (UTC-8).
 
 | Date | Change | One line |
 |---|---|---|
+| 2026-11-30 after 11:42 | Deploy and push | Hosting deployed at `49cb439`; the four commits below are on GitHub. |
+| 2026-11-30 11:42 | `49cb439` App Check on Fraud Defense | `ReCaptchaEnterpriseProvider` replaces debug-token-only mode on the live site; normal browsers pass with no setup. |
+| 2026-11-30 11:42 | `59b3b1a` Backgrounds back | The Home slats and Library strands were hidden since `11d77e0`, because `body` painted over the fixed `-z-10` layers. `body` no longer paints a background; `html` keeps the colour. |
+| 2026-11-30 09:18 | `68b632d` Compact tools row | Document tools are 36 px buttons with the 6px radius. |
+| 2026-11-30 08:55 | `414911f` Tools row under the title | Add to calendar (white, Google Calendar mark), Preview print (outline) and Export (filled) sit left-aligned under the title, Details at the right. The Library card calendar is a white 44 px circle. |
 | 2026-11-30 about 08:27 | Deploy and push | Hosting and Firestore rules deployed at `11d77e0`; GitHub has every commit below. |
 | 2026-11-30 08:24 | `11d77e0` iOS Safari fixes | A light color scheme so Safari stops tinting its bars dark grey, the paper colour on `html`, safe-area padding and scroll padding above the docked bars. |
 | 2026-11-30 08:18 | `8e52fa3` Design notes and this briefing | `DESIGN.md` describes the sticky-note square, the shared button row and the Document tools row; this briefing is added. |
@@ -957,9 +972,10 @@ Newest first. Times are Pacific (UTC-8).
 ### Open items
 
 - [x] Push every commit and deploy hosting and rules at `11d77e0` (done 2026-11-30).
+- [x] Push and deploy hosting at `49cb439` (done 2026-11-30).
 - [x] Live test in the author's Chrome with Nano on 2026-11-30: "chem homework" and "chemistry" returned the chemistry worksheet, "Searched on device"; a forced Nano hang still showed keyword results within 5 s, with "On-device model timed out" and Retry; an uploaded sticky-note photo was read in the cloud in 3.7 s, filed on device as "Integral equation solution" with 26 labels, and found by searching "differential equations".
 - [ ] Test on a real iPhone in Safari: the light browser bars, the landscape notch padding, and a focused field above the docked bar. No agent has done this yet.
-- [ ] Register each presenting phone's own App Check debug token (`/?debug=1` on that phone).
+- [x] A production App Check provider: Fraud Defense, live since `49cb439`. Phones need no debug token (done 2026-11-30).
 - [ ] In the Firebase console, clear `title_prompt` and `read_prompt` in Remote Config, or confirm they are empty.
 
 ### Submission items
@@ -970,7 +986,7 @@ Newest first. Times are Pacific (UTC-8).
 ### Before the deadline (suggested order)
 
 1. Finish the open items above.
-2. Register your demo devices in App Check.
+2. Open `/?debug=0` on any demo browser that still shows the App Check strip.
 3. Run the demo from section 2 once end to end, including Export.
 4. Record the video and paste its link in the Devpost text.
 5. Submit before Nov 30 2026, 2:00 PM PT.
@@ -983,7 +999,7 @@ Newest first. Times are Pacific (UTC-8).
 | Term | Meaning |
 |---|---|
 | AI Logic | Firebase AI Logic, the Firebase SDK (`firebase/ai`) that calls Gemini in the cloud and Gemini Nano on device through one API |
-| App Check | Firebase service that proves a request comes from your app. Here it uses per-device debug tokens. |
+| App Check | Firebase service that proves a request comes from your app. Here it uses the Fraud Defense (reCAPTCHA Enterprise) provider, with debug tokens for `localhost` and automated browsers. |
 | Backfill | Filling in a missing field on older documents, such as the thumbnail or labels, once when they appear on screen |
 | `box` | The paper's rectangle, `[ymin, xmin, ymax, xmax]` on a 0 to 1000 scale |
 | Cold start | The first Nano call after the browser starts, slower than later calls |
