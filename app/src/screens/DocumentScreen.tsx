@@ -108,13 +108,14 @@ export default function DocumentScreen(p: DocumentScreenProps) {
     ;[...document.querySelectorAll<HTMLElement>('[data-preview-toggle]')].find((b) => b.offsetParent)?.focus()
   }, [preview])
   // laptop and tablet only: the phone bottom bar carries the same two actions
+  const PILL = 'min-h-11 rounded-full px-4'
   const printTools = (
     <div role="group" aria-label="Print" className="hidden items-center gap-2 md:flex">
-      <Button variant="outline" size="sm" className="min-h-11" data-preview-toggle onClick={() => { toggled.current = true; setPreview(!preview) }} aria-pressed={preview}>
+      <Button variant="outline" size="sm" className={PILL + ' bg-card'} data-preview-toggle onClick={() => { toggled.current = true; setPreview(!preview) }} aria-pressed={preview}>
         {preview ? <XIcon data-icon="inline-start" /> : <EyeIcon data-icon="inline-start" />}
         {preview ? 'Close preview' : 'Preview print'}
       </Button>
-      <Button size="sm" className="min-h-11" onClick={() => window.print()}>
+      <Button size="sm" className={PILL} onClick={() => window.print()}>
         <PrinterIcon data-icon="inline-start" />
         Export
       </Button>
@@ -137,18 +138,16 @@ export default function DocumentScreen(p: DocumentScreenProps) {
         <div>
           {isReady && (
             <>
-              <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 border-b border-border md:pb-2">
-                <div className="flex flex-wrap items-center gap-1 md:gap-2">
+              <div className="flex flex-wrap items-center gap-1 border-b border-border md:gap-2 md:pb-2">
                   <CalendarButton doc={doc} pages={pages} variant="button" />
+                  {printTools}
                   {type === 'gift_card' && <Button variant="ghost" size="sm" className="min-h-11" aria-label={`${revealed ? 'Hide' : 'Show'} gift card details`} onClick={() => setRevealed(!revealed)}>
                     {revealed ? <EyeSlashIcon data-icon="inline-start" /> : <EyeIcon data-icon="inline-start" />}
                     {revealed ? 'Hide' : 'Show'}
                   </Button>}
-                  <Button variant="ghost" size="sm" className="min-h-11 text-muted-foreground" aria-expanded={details} aria-controls={detailsId} onClick={() => setDetails(!details)}>
+                  <Button variant="ghost" size="sm" className="ml-auto min-h-11 text-muted-foreground" aria-expanded={details} aria-controls={detailsId} onClick={() => setDetails(!details)}>
                     Details <CaretDownIcon data-icon="inline-end" className={cn(details && 'rotate-180')} />
                   </Button>
-                  {printTools}
-                </div>
               </div>
 
               <div id={detailsId} hidden={!details} className="space-y-4 border-b border-border py-4">

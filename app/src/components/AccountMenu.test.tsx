@@ -110,7 +110,7 @@ describe('header and screens', () => {
     expect(screen.queryByRole('button', { name: /New document/ })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull()
   })
-  it('Document header keeps Add page, avatar rightmost; Preview print and Export follow Details', () => {
+  it('Document header keeps Add page, avatar rightmost; Preview print and Export lead, Details ends the row', () => {
     const sc = scenarios.done
     render(<MemoryRouter><DocumentScreen doc={sc.doc} pages={sc.pages} photos={sc.photos} device="unavailable" account={account()} /></MemoryRouter>)
     const header = screen.getAllByRole('banner')[0]
@@ -118,6 +118,6 @@ describe('header and screens', () => {
     expect(labels).toEqual(['Add page', 'Account menu'])
     const row = screen.getByRole('button', { name: 'Details' }).parentElement!
     const rowLabels = Array.from(row.querySelectorAll('button')).map((b) => b.textContent?.trim())
-    expect(rowLabels.slice(-3)).toEqual(['Details', 'Preview print', 'Export'])
+    expect(rowLabels.slice(-3)).toEqual(['Preview print', 'Export', 'Details'])
   })
 })
