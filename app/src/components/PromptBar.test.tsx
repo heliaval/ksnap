@@ -113,6 +113,14 @@ describe('PromptBar', () => {
     expect(onAddFiles).toHaveBeenCalledWith([f])
   })
 
+  it('the + button carries the visible text Add for phones', () => {
+    setup({ onAddFiles: vi.fn() })
+    const btn = screen.getByRole('button', { name: 'Add a document' })
+    const label = [...btn.querySelectorAll('span')].find((s) => s.textContent === 'Add')
+    expect(label?.classList.contains('md:hidden')).toBe(true)
+    expect(btn.className).toContain('max-md:min-h-11')
+  })
+
   it('touch rules', () => {
     const { box } = setup()
     expect(screen.getByRole('button', { name: 'Search' }).className).toContain('size-11')

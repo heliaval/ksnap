@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { AnimatePresence, LayoutGroup, motion, MotionConfig } from 'motion/react'
 import { toast } from 'sonner'
+import { PlusIcon } from '@phosphor-icons/react'
 import AppHeader from '@/components/AppHeader'
 import type { Account } from '@/components/AccountMenu'
 import DebugStrip from '@/components/DebugStrip'
@@ -183,6 +184,13 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
                 <div className="flex items-center justify-between pb-3">
                   <h2 className="text-[0.9375rem] font-semibold">Your documents</h2>
                   <div className="flex gap-1.5">
+                    {onAddFiles && (
+                      // Opens the prompt bar's own picker, so both buttons share one add path.
+                      <Button disabled={walking} onClick={() => root.current?.querySelector<HTMLInputElement>('[role=search] input[type=file]')?.click()} className="hidden rounded-[6px] md:inline-flex pointer-coarse:min-h-11">
+                        <PlusIcon weight="bold" data-icon="inline-start" />
+                        Add a document
+                      </Button>
+                    )}
                     {(['cards', 'list'] as LibraryView[]).map((v) => (
                       <Button key={v} variant="outline" aria-pressed={view === v} onClick={() => setView(v)} className="rounded-[6px] capitalize pointer-coarse:min-h-11 aria-pressed:bg-accent">{v === 'cards' ? 'Cards' : 'List'}</Button>
                     ))}

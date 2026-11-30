@@ -94,8 +94,9 @@ export default function PromptBar({ value, busy = false, status, onAddFiles, onS
             tabIndex={-1}
             onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ''; if (f.length) onAddFiles?.(f) }}
           />
-          <Button type="button" variant="outline" size="icon" aria-label="Add a document" {...walk('add')} onClick={() => picker.current?.click()} className={cn('size-9 shrink-0 rounded-md pointer-coarse:size-11', dim, walkTarget === 'add' && 'ring-2 ring-primary')}>
+          <Button type="button" variant="outline" aria-label="Add a document" {...walk('add')} onClick={() => picker.current?.click()} className={cn('h-9 shrink-0 rounded-md px-3 max-md:min-h-11 md:size-9 md:px-0 md:pointer-coarse:size-11', dim, walkTarget === 'add' && 'ring-2 ring-primary')}>
             <PlusIcon weight="bold" />
+            <span className="md:hidden">Add</span>
           </Button>
           {status && (
             <div {...walk('status')} className={cn('-mx-1.5 flex min-w-0 items-center gap-1 rounded-md px-1.5 py-1', walkTarget === 'status' ? 'relative bg-background ring-1 ring-border' : dim)}>

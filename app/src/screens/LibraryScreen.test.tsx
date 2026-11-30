@@ -110,6 +110,27 @@ describe('LibraryScreen chat layout', () => {
     fireEvent.change(document.querySelector('input[type=file]')!, { target: { files: [f] } })
     expect(onAddFiles).toHaveBeenCalledWith([f])
   })
+  const header = () => within(screen.getByText('Your documents').parentElement!)
+  it('header Add a document opens a picker and adds the chosen files', () => {
+    const onAddFiles = vi.fn()
+    show({ onAddFiles })
+    const btn = header().getByRole('button', { name: 'Add a document' })
+    expect(btn.textContent).toBe('Add a document')
+    expect(btn.className).toContain('md:inline-flex')
+    const click = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(function () {})
+    fireEvent.click(btn)
+    expect(click).toHaveBeenCalledTimes(1)
+    const input = click.mock.contexts[0] as HTMLInputElement
+    click.mockRestore()
+    expect(input.type).toBe('file')
+    const f = new File(['x'], 'a.png', { type: 'image/png' })
+    fireEvent.change(input, { target: { files: [f] } })
+    expect(onAddFiles).toHaveBeenCalledWith([f])
+  })
+  it('no header button without onAddFiles', () => {
+    show()
+    expect(header().queryByRole('button', { name: 'Add a document' })).toBeNull()
+  })
 })
 
 describe('LibraryScreen walkthrough', () => {
@@ -132,6 +153,11 @@ describe('LibraryScreen walkthrough', () => {
     expect(screen.getByRole('status').textContent).toContain('The + button adds')
     expect(document.querySelector('[data-walk="add"]')!.getAttribute('data-active')).toBe('true')
     expect(screen.queryByTestId('note-stage')).toBeNull()
+  })
+  it('header button is disabled during the walkthrough', () => {
+    run({ onAddFiles: vi.fn() })
+    const btn = within(screen.getByText('Your documents').parentElement!).getByRole('button', { name: 'Add a document', hidden: true }) as HTMLButtonElement
+    expect(btn.disabled).toBe(true)
   })
   it('step 0 shows the dropping photo near +', () => {
     run({ docs: [] })
