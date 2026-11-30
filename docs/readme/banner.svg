@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-labelledby="t">
 <title id="t">kSnap</title>
 <style>.slats{fill:#d6e6c3}.c{opacity:.45;animation:glint 9s ease-in-out infinite}@keyframes glint{0%,100%{opacity:.4}45%{opacity:.85}}@media (prefers-reduced-motion:reduce){.c{animation:none;opacity:.55}}</style>
-<rect x="0.5" y="0.5" width="1199" height="299" rx="6" fill="#fefffa" stroke="#cdcfb7"/>
+<rect x="0.5" y="0.5" width="1199" height="299" rx="6" fill="#ffffff" stroke="#cdcfb7"/>
 <path d="M-20 250 C 260 170, 520 300, 800 200 S 1100 90, 1220 120" fill="none" stroke="#1b2117" stroke-opacity="0.13" stroke-width="1.2"/>
 <path d="M-20 262 C 270 185, 530 312, 810 214 S 1110 104, 1220 136" fill="none" stroke="#1b2117" stroke-opacity="0.13" stroke-width="1.2"/>
 <path d="M-20 40 C 300 120, 600 10, 880 90 S 1120 210, 1220 180" fill="none" stroke="#1b2117" stroke-opacity="0.13" stroke-width="1.2"/>
