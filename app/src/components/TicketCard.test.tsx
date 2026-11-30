@@ -49,6 +49,11 @@ describe('TicketCard', () => {
     expect(lastProps().tiltReach).toBe(120)
     expect(lastProps().border).toBe(true)
   })
+  it('stands at the square card shape with the stub along the bottom', () => {
+    show(doc())
+    expect((lastProps().width as number) / (lastProps().height as number)).toBeCloseTo(1)
+    expect(lastProps().orientation).toBe('vertical')
+  })
   it('the ticket spans one column and has a light', () => {
     show(doc())
     expect(document.querySelector('[data-shape="ticket_or_pass"]')!.className).not.toContain('col-span-2')

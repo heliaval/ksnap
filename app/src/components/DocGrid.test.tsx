@@ -2,7 +2,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import DocGrid from './DocGrid'
-import { TILT } from './DocCard'
+import { CARD, TILT } from './DocCard'
 import type { Doc } from '@/lib/types'
 
 const mk = (id: string, title: string, extra: Partial<Doc> = {}): Doc => ({ id, title, subject: 'x', titleUserSet: false, titleSource: 'device', pageCount: 2, tags: ['food', 'tagchip'], updatedAt: new Date('2026-11-22T15:00:00'), ...extra })
@@ -65,6 +65,14 @@ describe('DocGrid', () => {
     expect(wrap.querySelector('[data-cursor-light]')).toBeTruthy()
     expect(wrap.querySelector('a, button, input, select, textarea, [tabindex]')).toBeNull()
     expect(screen.queryByRole('button', { name: 'More for Integral equation' })).toBeNull()
+  })
+  it('every flat card shares one square shape with no sheet behind it', () => {
+    show(['receipt', 'sticky_note', 'homework', 'gift_card', 'other'].map((t, i) => mk(String(i), t, { docTypeUser: t as Doc['docTypeUser'], thumb: 'data:image/jpeg;base64,AA' })))
+    for (const card of document.querySelectorAll('[data-shape]')) {
+      expect(card.querySelector('a')!.className).toContain(CARD)
+      expect(card.className).not.toContain('row-span')
+      expect(card.innerHTML).not.toContain('before:')
+    }
   })
   it('TILT leans only non-sheets', () => {
     expect(TILT).toEqual({ ticket_or_pass: 12, sticky_note: 6, receipt: 6, gift_card: 6, homework: 0, other: 0 })
