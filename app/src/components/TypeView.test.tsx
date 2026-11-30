@@ -459,22 +459,39 @@ describe('DocumentScreen Details labels', () => {
     fireEvent.click(within(r.container.querySelector('main')!).getByRole('button', { name: 'Details' }))
     return within(r.container.querySelector('main')!)
   }
-  it('reveals the hidden labels on request and hides them again', () => {
-    const m = openDetails(lDoc)
-    const toggle = m.getByRole('button', { name: 'Show all labels (2)' })
+  it('shows tags and labels only behind Show all labels, as one comma line', () => {
+    const m = openDetails({ ...doc, tags: ['math', 'Forest'], labels: ['forest', 'magical forest', 'school'] })
+    const toggle = m.getByRole('button', { name: 'Show all labels (4)' })
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
-    expect(m.queryByText('magical forest')).toBeNull()
+    expect(m.queryByRole('list', { name: 'Tags' })).toBeNull()
+    expect(m.queryByLabelText('All labels')).toBeNull()
     fireEvent.click(toggle)
+    expect(m.getByLabelText('All labels').textContent).toBe('math, Forest, magical forest, school')
     expect(toggle.getAttribute('aria-expanded')).toBe('true')
-    expect(within(m.getByLabelText('All labels')).getByText('magical forest')).toBeTruthy()
-    expect(m.getByText('admission')).toBeTruthy()
-    expect(toggle.textContent).toBe('Hide labels')
-    fireEvent.click(toggle)
-    expect(m.queryByText('magical forest')).toBeNull()
+    fireEvent.click(m.getByRole('button', { name: 'Hide labels' }))
+    expect(m.queryByLabelText('All labels')).toBeNull()
   })
-  it('offers no toggle when the labels add nothing beyond the tags', () => {
-    const m = openDetails({ ...lDoc, labels: ['volunteer'] })
+  it('offers no toggle when there are no tags and no labels', () => {
+    const m = openDetails({ ...lDoc, tags: [], labels: [] })
     expect(m.queryByRole('button', { name: /labels/ })).toBeNull()
+  })
+  it('shows the status as one muted line with the timing in mono', () => {
+    const r = render(<MemoryRouter><DocumentScreen doc={doc} pages={[{ ...pages[0], status: 'done', readMs: 2100 }]} photos={{}} device="unavailable" /></MemoryRouter>)
+    const m = within(r.container.querySelector('main')!)
+    fireEvent.click(m.getByRole('button', { name: 'Details' }))
+    const line = m.getByText((_, el) => el?.tagName === 'P' && el.textContent === 'Filed on device · Page 1 read in cloud · 2.1 s')
+    expect(line.className).toContain('text-muted-foreground')
+    expect(within(line).getByText('2.1 s').className).toContain('font-mono')
+    expect(line.parentElement!.querySelector('.bg-primary, .bg-secondary')).toBeNull()
+  })
+  it('keeps gift card labels masked', () => {
+    const gc = [{ ...pg('p1', 0, [ln('', 'printed', 'x')], 'gift_card'), box: null }]
+    const r = render(<MemoryRouter><DocumentScreen doc={{ ...scanDoc(), tags: ['card 6006 4912 3456 7890'], labels: [] }} pages={gc} photos={photos} device="unavailable" /></MemoryRouter>)
+    const m = within(r.container.querySelector('main')!)
+    fireEvent.click(m.getByRole('button', { name: 'Details' }))
+    fireEvent.click(m.getByRole('button', { name: 'Show all labels (1)' }))
+    expect(m.getByLabelText('All labels').textContent).toContain('•••• •••• •••• 7890')
+    expect(m.getByLabelText('All labels').textContent).not.toContain('6006')
   })
   it('shows no on-device box once it is on, and the turn-on control while it is off', () => {
     expect(openDetails(lDoc, 'on').queryByText('On-device AI is on')).toBeNull()
@@ -491,7 +508,7 @@ describe('DocumentScreen Details labels', () => {
 describe('DocumentScreen labels and title', () => {
   it('counts a label that matches a tag in another case only once', () => {
     screenFor({ ...doc, tags: ['Disney'], labels: ['disney', 'parade'] }, pages)
-    expect(screen.getByRole('button', { name: 'Show all labels (1)', hidden: true })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Show all labels (2)', hidden: true })).toBeTruthy()
   })
   it('gives the title one accessible copy, the Title field', () => {
     const { container } = screenFor(doc, pages)

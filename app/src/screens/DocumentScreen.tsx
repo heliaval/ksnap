@@ -8,9 +8,7 @@ import DeviceControl, { type DeviceState } from '@/components/DeviceControl'
 import PageBlock from '@/components/PageBlock'
 import PrintView from '@/components/PrintView'
 import GroupSuggestion from '@/components/GroupSuggestion'
-import TagList from '@/components/TagList'
 import { FieldList, ParsedDocument } from '@/components/TypeView'
-import WhereLabel from '@/components/WhereLabel'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
@@ -52,6 +50,7 @@ export default function DocumentScreen(p: DocumentScreenProps) {
   const [details, setDetails] = useState(false)
   const [allLabels, setAllLabels] = useState(false)
   const detailsId = useId()
+  const labelsId = useId()
   const { doc } = p
   const pages = [...p.pages].sort((a, b) => a.index - b.index)
   const type = effectiveType(doc, p.pages)
@@ -82,6 +81,12 @@ export default function DocumentScreen(p: DocumentScreenProps) {
   const masked = type === 'gift_card' && !revealed
   const display = (text: string) => masked ? maskDigits(text) : text
   const hiddenLabels = (doc.labels ?? []).filter((l) => !doc.tags.some((t) => t.toLowerCase() === l.toLowerCase()))
+  const labelList = [...doc.tags, ...hiddenLabels]
+  const status = [
+    doc.titleSource === 'device' ? 'Filed on device' : doc.titleSource === 'cloud' ? 'Filed in cloud' : null,
+    selected?.status === 'done' ? `Page ${selected.index + 1} read in cloud` : null,
+    selected?.status === 'done' && selected.readMs != null ? <span key="ms" className="font-mono tabular-nums">{(selected.readMs / 1000).toFixed(1)} s</span> : null,
+  ].filter(Boolean)
   const [title, setTitle] = useState(doc.title)
   const [subject, setSubject] = useState(doc.subject)
   // Live updates from another device replace what is shown; a change typed here is saved on blur or Enter.
@@ -153,22 +158,15 @@ export default function DocumentScreen(p: DocumentScreenProps) {
                   </DropdownMenu>
                 </div>
                 {FIELD_KEYS[type].length > 0 && <FieldList key={type} keys={FIELD_KEYS[type]} fields={doc.fields} masked={masked} placeholder="" clean={(f) => cleanFields(type, f)} onSave={(f) => p.onFields?.(f, FIELD_KEYS[type])} className="grid max-w-xl gap-3 sm:grid-cols-2 [&_input]:border-input" />}
-                {(doc.tags.length > 0 || hiddenLabels.length > 0) && (
+                {labelList.length > 0 && (
                   <div className="space-y-2">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <TagList tags={doc.tags.map(display)} />
-                      {hiddenLabels.length > 0 && <Button variant="ghost" size="sm" className="min-h-11 text-muted-foreground" aria-expanded={allLabels} onClick={() => setAllLabels(!allLabels)}>
-                        {allLabels ? 'Hide labels' : `Show all labels (${hiddenLabels.length})`}
-                      </Button>}
-                    </div>
-                    {allLabels && <TagList tags={hiddenLabels.map(display)} max={60} label="All labels" />}
+                    <Button variant="ghost" size="sm" className="min-h-11 text-muted-foreground" aria-expanded={allLabels} aria-controls={labelsId} onClick={() => setAllLabels(!allLabels)}>
+                      {allLabels ? 'Hide labels' : `Show all labels (${labelList.length})`}
+                    </Button>
+                    {allLabels && <p id={labelsId} aria-label="All labels" className="rounded-[6px] border border-border bg-card px-3 py-2 text-[0.8125rem] break-words text-muted-foreground">{labelList.map(display).join(', ')}</p>}
                   </div>
                 )}
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
-                  {doc.titleSource === 'device' && <WhereLabel where="device">Filed on device</WhereLabel>}
-                  {doc.titleSource === 'cloud' && <WhereLabel where="cloud">Filed in cloud</WhereLabel>}
-                  {selected?.status === 'done' && <span>Page {selected.index + 1} read in cloud{selected.readMs != null && ` · ${(selected.readMs / 1000).toFixed(1)} s`}</span>}
-                </div>
+                {status.length > 0 && <p className="text-[0.8125rem] text-muted-foreground">{status.flatMap((part, i) => i ? [' · ', part] : [part])}</p>}
                 {p.device !== 'on' && <DeviceControl state={p.device} progress={p.deviceProgress} onTurnOn={p.onTurnOn} />}
               </div>
 
