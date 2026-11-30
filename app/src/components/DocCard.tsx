@@ -111,7 +111,7 @@ export default function DocCard({ doc, sample = false, below, loadThumb, scope, 
   const scan = onShowScan && !sample && !gift ? onShowScan : undefined
   const cluster = !sample && (!!actions || !!scan)
   const footerMenu = cluster && shape !== 'ticket_or_pass' && !gift
-  const pad = footerMenu ? (actions && scan ? 'pr-[5.5rem]' : 'pr-10') : undefined
+  const pad = footerMenu ? (actions && scan ? 'pr-[5.5rem] pointer-coarse:pr-24' : 'pr-10 pointer-coarse:pr-12') : undefined
 
   let face: ReactNode
   if (shape === 'ticket_or_pass') {
