@@ -52,11 +52,16 @@ describe('SignIn page', () => {
     expect(screen.queryByText('docs page')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull()
   })
-  it('Open library goes to /docs', () => {
+  it('opens the home walkthrough before the first trip to the library', () => {
+    localStorage.clear()
     a.user = { uid: 'u' }
     routed()
     fireEvent.click(screen.getAllByRole('button', { name: 'Open library' })[0])
+    expect(screen.getByRole('dialog', { name: 'How kSnap works' })).toBeTruthy()
+    expect(screen.queryByText('docs page')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Close walkthrough' }))
     expect(screen.getByText('docs page')).toBeTruthy()
+    localStorage.clear()
   })
   it('renders nothing while auth is loading', () => {
     a.user = undefined
