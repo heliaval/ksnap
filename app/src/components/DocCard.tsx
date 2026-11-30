@@ -14,10 +14,9 @@ import type { Doc, DocType } from '@/lib/types'
 const hideDigits = (t: string) => maskDigits(t).replace(/\d{4,}/g, '••••') // a gift card shows no run of digits at all
 const clip = (t: string | undefined, n: number) => (t ?? '').slice(0, n)
 
-/** Every card is square, so a row lines up whatever the types; a two-column card with a suggestion keeps the row height.
- *  The ratio sits on the card, so a picture arriving late never moves the grid. */
-export const CARD = 'aspect-[1/1]'
-const WIDE = 'aspect-[1/1] sm:aspect-[2/1]'
+/** Every card in a row has one height: four fifths of a column's width (--card-h, set by DocGrid), so a row lines up whatever the types.
+ *  It sits on the card, so a picture arriving late never moves the grid. */
+export const CARD_H = 'h-(--card-h)'
 
 /** Most lean (degrees) toward a nearby fine pointer. Full sheets stay flat. */
 export const TILT: Record<DocType, number> = { ticket_or_pass: 12, sticky_note: 6, receipt: 6, gift_card: 6, homework: 0, other: 0 }
@@ -50,7 +49,7 @@ const Blank = ({ ruling, className, style, children }: { ruling?: string; classN
   >{children}</span>
 )
 
-const Count = ({ doc }: { doc: Doc }) => (
+export const Count = ({ doc }: { doc: Doc }) => (
   <span className="shrink-0 font-mono tabular-nums"><span>{doc.pageCount} {doc.pageCount === 1 ? 'page' : 'pages'}</span> · {shortDate(doc.updatedAt)}</span>
 )
 
@@ -186,7 +185,7 @@ export default function DocCard({ doc, sample = false, below, loadThumb, scope, 
     )
   }
 
-  const body = cn('relative isolate flex flex-col overflow-hidden rounded-[6px] border border-input/60 bg-card', shape === 'ticket_or_pass' ? 'p-0' : 'p-2.5', below && ['homework', 'other', 'sticky_note'].includes(shape) ? WIDE : CARD)
+  const body = cn('relative isolate flex flex-col overflow-hidden rounded-[6px] border border-input/60 bg-card', shape === 'ticket_or_pass' ? 'p-0' : 'p-2.5', CARD_H)
   return (
     <div data-shape={shape} className={cn('relative flex min-w-0 flex-col', below && 'sm:col-span-2 lg:col-span-2')}>
       <motion.div

@@ -49,14 +49,18 @@ describe('TicketCard', () => {
     expect(lastProps().tiltReach).toBe(120)
     expect(lastProps().border).toBe(true)
   })
-  it('stands at the square card shape with the stub along the bottom', () => {
+  it('stands as a landscape ticket with the stub on the right', () => {
     show(doc())
-    expect((lastProps().width as number) / (lastProps().height as number)).toBeCloseTo(1)
-    expect(lastProps().orientation).toBe('vertical')
+    expect((lastProps().width as number) / (lastProps().height as number)).toBeCloseTo(960 / 384)
+    expect(lastProps().orientation).toBe('horizontal')
+    expect(lastProps().stubSize).toBe(200)
+    expect(document.querySelector('[data-orientation="horizontal"]')).toBeTruthy()
   })
-  it('the ticket spans one column and has a light', () => {
+  it('the ticket spans two columns at the shared card height and has a light', () => {
     show(doc())
-    expect(document.querySelector('[data-shape="ticket_or_pass"]')!.className).not.toContain('col-span-2')
+    const card = document.querySelector('[data-shape="ticket_or_pass"]')!
+    expect(card.className).toContain('sm:col-span-2')
+    expect(card.innerHTML).toContain('h-(--card-h)')
     expect(document.querySelector('[data-cursor-light]')).toBeTruthy()
   })
   it.each([['coarse pointer', false, false], ['reduced motion', true, true]])('is flat with %s', (_n, fine, reduce) => {
@@ -66,10 +70,10 @@ describe('TicketCard', () => {
   })
   it('puts the thumbnail in the photo area, else the K mark', () => {
     show(doc({ thumb: 'data:image/jpeg;base64,AA' }))
-    expect(lastProps().image).toBe('data:image/jpeg;base64,AA')
+    expect(document.querySelector('img[src="data:image/jpeg;base64,AA"]')!.className).toContain('object-contain')
     cleanup()
     show(doc())
-    expect(lastProps().image).toBeFalsy()
+    expect(document.querySelector('img[src="data:image/jpeg;base64,AA"]')).toBeNull()
     expect(document.querySelector('img[src*="svg"]')).toBeTruthy()
   })
   it('sets date and seat in mono, and shows nothing for missing fields', () => {

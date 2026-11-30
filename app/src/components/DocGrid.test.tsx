@@ -2,7 +2,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import DocGrid from './DocGrid'
-import { CARD, TILT } from './DocCard'
+import { CARD_H, TILT } from './DocCard'
 import type { Doc } from '@/lib/types'
 
 const mk = (id: string, title: string, extra: Partial<Doc> = {}): Doc => ({ id, title, subject: 'x', titleUserSet: false, titleSource: 'device', pageCount: 2, tags: ['food', 'tagchip'], updatedAt: new Date('2026-11-22T15:00:00'), ...extra })
@@ -14,9 +14,9 @@ beforeAll(() => { vi.stubGlobal('ResizeObserver', class { observe() {} unobserve
 afterEach(cleanup)
 
 describe('DocGrid', () => {
-  it('a ticket takes one column and shows its picture', () => {
+  it('a ticket spans two columns and shows its picture', () => {
     show([mk('t', 'Harbor Line day pass', { docTypeUser: 'ticket_or_pass', thumb: 'data:image/jpeg;base64,AA', fields: { Date: 'Dec 6' } })])
-    expect(shape('ticket_or_pass').className).not.toContain('col-span-2')
+    expect(shape('ticket_or_pass').className).toContain('sm:col-span-2')
     expect(shape('ticket_or_pass').querySelector('img')).toBeTruthy()
   })
   it('other types get their own shape and no tag chips', () => {
@@ -44,9 +44,13 @@ describe('DocGrid', () => {
     expect(document.querySelector('[data-shape]')!.contains(note)).toBe(true)
     expect(document.querySelector('[data-shape]')!.className).toContain('lg:col-span-2')
   })
-  it('three per row on desktop', () => {
+  it('three per row on desktop, packed densely inside a size container', () => {
     show([mk('a', 'Alpha')])
-    expect(screen.getByTestId('doc-grid').className).toContain('lg:grid-cols-3')
+    const grid = screen.getByTestId('doc-grid')
+    expect(grid.className).toContain('lg:grid-cols-3')
+    expect(grid.className).toContain('grid-flow-row-dense')
+    expect(grid.className).toContain('--card-h')
+    expect(grid.parentElement!.className).toContain('@container')
   })
   it('no documents and no sample renders no cards', () => {
     show([])
@@ -66,10 +70,10 @@ describe('DocGrid', () => {
     expect(wrap.querySelector('a, button, input, select, textarea, [tabindex]')).toBeNull()
     expect(screen.queryByRole('button', { name: 'More for Integral equation' })).toBeNull()
   })
-  it('every flat card shares one square shape with no sheet behind it', () => {
+  it('every flat card shares one height with no sheet behind it', () => {
     show(['receipt', 'sticky_note', 'homework', 'gift_card', 'other'].map((t, i) => mk(String(i), t, { docTypeUser: t as Doc['docTypeUser'], thumb: 'data:image/jpeg;base64,AA' })))
     for (const card of document.querySelectorAll('[data-shape]')) {
-      expect(card.querySelector('a')!.className).toContain(CARD)
+      expect(card.querySelector('a')!.className).toContain(CARD_H)
       expect(card.className).not.toContain('row-span')
       expect(card.innerHTML).not.toContain('before:')
     }
