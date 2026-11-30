@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app'
-import { CustomProvider, initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check'
+import { CustomProvider, initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check'
 import { getAuth } from 'firebase/auth'
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from 'firebase/firestore'
 import { getAI, GoogleAIBackend } from 'firebase/ai'
@@ -41,7 +41,7 @@ export const app = configured
 if (configured && shouldInitAppCheck({ ...env, VITE_APPCHECK_DEBUG_TOKEN: debugToken }, location.hostname, deviceToken)) {
   const token = deviceToken ?? (location.hostname === 'localhost' ? debugToken : undefined)
   if (token) (self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN: string }).FIREBASE_APPCHECK_DEBUG_TOKEN = token
-  initializeAppCheck(app, { provider: appCheckProviderKind(env) === 'recaptcha' ? new ReCaptchaV3Provider(env.VITE_RECAPTCHA_V3_SITE_KEY!) : new CustomProvider({ getToken: () => Promise.reject(new Error('App Check debug mode only')) }), isTokenAutoRefreshEnabled: true })
+  initializeAppCheck(app, { provider: appCheckProviderKind(env) === 'recaptcha' ? new ReCaptchaEnterpriseProvider(env.VITE_RECAPTCHA_V3_SITE_KEY!) : new CustomProvider({ getToken: () => Promise.reject(new Error('App Check debug mode only')) }), isTokenAutoRefreshEnabled: true })
 }
 
 export const auth = configured ? getAuth(app) : (undefined as never)
