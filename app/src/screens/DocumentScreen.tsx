@@ -3,6 +3,7 @@ import { CaretDownIcon, EyeIcon, EyeSlashIcon, PrinterIcon, XIcon } from '@phosp
 import AddPage from '@/components/AddPage'
 import DeleteDocumentAction from '@/components/DeleteDocumentAction'
 import AppHeader from '@/components/AppHeader'
+import CalendarButton from '@/components/CalendarButton'
 import type { Account } from '@/components/AccountMenu'
 import DeviceControl, { type DeviceState } from '@/components/DeviceControl'
 import PageBlock from '@/components/PageBlock'
@@ -127,6 +128,7 @@ export default function DocumentScreen(p: DocumentScreenProps) {
                   <TabsTrigger ref={pagesTab} value="pages" className="min-h-11 rounded-md px-3">Pages</TabsTrigger>
                 </TabsList>
                 <div className="flex flex-wrap items-center gap-1">
+                  <CalendarButton doc={doc} pages={pages} variant="button" />
                   {type === 'gift_card' && <Button variant="ghost" size="sm" className="min-h-11" aria-label={`${revealed ? 'Hide' : 'Show'} gift card details`} onClick={() => setRevealed(!revealed)}>
                     {revealed ? <EyeSlashIcon data-icon="inline-start" /> : <EyeIcon data-icon="inline-start" />}
                     {revealed ? 'Hide' : 'Show'}

@@ -367,6 +367,23 @@ describe('Show as', () => {
   })
 })
 
+describe('Add to calendar', () => {
+  const ticket = { ...doc, title: 'Volunteer Ticket - Admit One', docType: 'ticket_or_pass' as const }
+  const dated = (text: string) => page({ lines: [{ label: '', kind: 'printed', text, render: 'ok', fix: null, edited: false } as Page['lines'][number]] })
+  it('is offered for a ticket with a date', () => {
+    state.doc = ticket
+    state.pages = [dated('Valid Dec 3, 2099 7 PM')]
+    show()
+    expect(screen.getByRole('button', { name: 'Add to calendar' })).toBeTruthy()
+  })
+  it('is not offered for a gift card', () => {
+    state.doc = { ...ticket, docTypeUser: 'gift_card', fields: { Expiry: 'Dec 31, 2099' } }
+    state.pages = [dated('Valid Dec 3, 2099 7 PM')]
+    show()
+    expect(screen.queryByRole('button', { name: 'Add to calendar' })).toBeNull()
+  })
+})
+
 describe('Document deletion', () => {
   it('returns to the Library only after a successful deletion', async () => {
     let finish!: () => void
