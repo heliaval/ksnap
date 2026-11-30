@@ -319,3 +319,26 @@ describe('LibraryScreen Show scan', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 })
+
+describe('LibraryScreen More menu calendar', () => {
+  const ticket: Doc = { ...mk('t', 'Harbor pass'), docType: 'ticket_or_pass', fields: { Date: 'Dec 6, 2099', Time: '9:30 AM' } }
+  const open = (d: Doc) => {
+    show({ docs: [d], onDelete: vi.fn(async () => {}) })
+    fireEvent.mouseDown(screen.getByRole('button', { name: `More for ${d.title}` }))
+    fireEvent.click(screen.getByRole('button', { name: `More for ${d.title}` }))
+  }
+  it('lists the calendar choices before Delete, and Google opens a new tab', async () => {
+    const win = vi.spyOn(window, 'open').mockReturnValue(null)
+    open(ticket)
+    const items = await screen.findAllByRole('menuitem')
+    expect(items.map((i) => i.textContent)).toEqual(['Google Calendar', 'Apple / Outlook (.ics)', 'Delete'])
+    fireEvent.click(items[0])
+    expect(win).toHaveBeenCalledWith(expect.stringContaining('calendar.google.com'), '_blank', 'noopener,noreferrer')
+    win.mockRestore()
+  })
+  it('a document without a date holds only Delete', async () => {
+    open(mk('u', 'Undated'))
+    const items = await screen.findAllByRole('menuitem')
+    expect(items.map((i) => i.textContent)).toEqual(['Delete'])
+  })
+})

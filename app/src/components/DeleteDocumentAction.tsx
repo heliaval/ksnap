@@ -1,14 +1,16 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { DotsThreeIcon } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 
-export default function DeleteDocumentAction({ title, onDelete, menu = false }: {
+export default function DeleteDocumentAction({ title, onDelete, menu = false, items }: {
   title: string
   onDelete: () => Promise<void>
   menu?: boolean
+  /** Extra menu items shown before Delete, with a separator. */
+  items?: ReactNode
 }) {
   const [open, setOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -47,6 +49,7 @@ export default function DeleteDocumentAction({ title, onDelete, menu = false }: 
             <DotsThreeIcon className="size-5" aria-hidden />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="rounded-[6px] border border-border bg-card shadow-none ring-0 motion-reduce:animate-none!">
+            {items && <>{items}<DropdownMenuSeparator /></>}
             <DropdownMenuItem variant="destructive" closeOnClick={false} onClick={() => {
               confirmAfterMenu.current = true
               setMenuOpen(false)

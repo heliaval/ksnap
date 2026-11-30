@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import AppHeader from '@/components/AppHeader'
 import type { Account } from '@/components/AccountMenu'
 import DebugStrip from '@/components/DebugStrip'
+import { calendarLink, CalendarMenuItems } from '@/components/CalendarButton'
 import DeleteDocumentAction from '@/components/DeleteDocumentAction'
 import DocGrid from '@/components/DocGrid'
 import DocList from '@/components/DocList'
@@ -119,7 +120,7 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
   const rows = phase === 'results'
     ? hits.flatMap((h) => { const d = docs.find((x) => x.id === h.id); return d ? [{ d, why: h.why }] : [] })
     : docs.map((d) => ({ d, why: undefined }))
-  const actions = onDelete && ((doc: Doc) => <DeleteDocumentAction title={doc.title} onDelete={() => onDelete(doc)} menu />)
+  const actions = onDelete && ((doc: Doc) => <DeleteDocumentAction title={doc.title} onDelete={() => onDelete(doc)} menu items={calendarLink(doc) ? <CalendarMenuItems doc={doc} /> : undefined} />)
 
   const [scanDoc, setScanDoc] = useState<Doc>()
   const [scanPages, setScanPages] = useState<Page[]>()

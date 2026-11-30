@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import mark from '@/assets/brand/ksnap-mark.svg'
+import CalendarButton from '@/components/CalendarButton'
 import TearTicket from '@/components/ui/tear-ticket'
 import { useThumb } from '@/lib/useThumb'
 import { useCursorLight } from '@/lib/useCursorLight'
@@ -35,6 +36,7 @@ export default function TicketCard({ doc, below, loadThumb, scope, actions, onSh
     ro.observe(n)
     return () => ro.disconnect()
   }, [])
+  const stubW = Math.round(Math.min(w * 0.24, 200))
   const light = useCursorLight<HTMLDivElement>()
   const lean = window.matchMedia?.('(pointer: fine)').matches && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   const f = doc.fields ?? {}
@@ -46,7 +48,7 @@ export default function TicketCard({ doc, below, loadThumb, scope, actions, onSh
     <div data-shape="ticket_or_pass" className="flex min-w-0 flex-col sm:col-span-2">
       <div ref={ref} className={`relative w-full ${CARD_H}`}>
         <TearTicket
-          width={w} height={h} stubSize={Math.round(Math.min(w * 0.24, 200))} orientation="horizontal" radius={8} rotate={0}
+          width={w} height={h} stubSize={stubW} orientation="horizontal" radius={8} rotate={0}
           background={tint || 'var(--card)'} stubBackground="var(--secondary)" color="var(--foreground)"
           border borderColor="var(--border)" borderWidth={1.5} holes={8} holeSize={7} notch={8}
           scrim={false} parallax={0}
@@ -77,6 +79,7 @@ export default function TicketCard({ doc, below, loadThumb, scope, actions, onSh
           aria-label={'Open ' + (doc.title || 'Untitled')}
           className="absolute inset-0 z-10 rounded-[6px] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         />
+        <div className="absolute right-0 bottom-1 z-20 flex justify-center" style={{ width: stubW }}><CalendarButton doc={doc} variant="icon" /></div>
         {(actions || onShowScan) && <div className="absolute top-1 right-1 z-20 flex flex-col items-end gap-1">{onShowScan && <ScanButton doc={doc} onShowScan={onShowScan} />}{actions}</div>}
       </div>
       {below && <div className="mt-4">{below}</div>}

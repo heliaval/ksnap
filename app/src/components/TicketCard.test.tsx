@@ -31,6 +31,15 @@ describe('TicketCard', () => {
     show(doc({ fields: {} }))
     expect(document.querySelector('[data-stub-date]')!.textContent).toBe('Nov 22')
   })
+  it('offers Add to Google Calendar as an icon link on the stub, without opening the card', () => {
+    show(doc({ fields: { Date: 'Dec 6, 2099', Time: '9:30 AM' } }))
+    const a = screen.getByRole('button', { name: 'Add Harbor Line day pass to Google Calendar' })
+    expect(a.getAttribute('href')).toContain('https://calendar.google.com/calendar/render')
+    expect(a.getAttribute('target')).toBe('_blank')
+    cleanup()
+    show(doc({ fields: {} }))
+    expect(screen.queryByRole('button', { name: /Google Calendar/ })).toBeNull()
+  })
   it('links the body to its document', () => {
     show(doc())
     expect(screen.getByRole('link', { name: 'Open Harbor Line day pass' }).getAttribute('href')).toBe('/docs/t1')
