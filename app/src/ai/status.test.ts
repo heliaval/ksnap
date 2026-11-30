@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 
-vi.mock('./device', () => ({ deviceStatus: vi.fn(async () => 'available') }))
-import { deviceStatus } from './device'
+vi.mock('./device', () => ({ deviceStatus: vi.fn(async () => 'available'), warmUp: vi.fn(async () => {}) }))
+vi.mock('@/firebase', () => ({ ai: {}, getSetting: vi.fn() }))
+import { deviceStatus, warmUp } from './device'
+import { deviceTrouble, setDeviceTrouble } from './run'
 import { MODEL_NAME, statusTexts, statusSentence, useModelStatus, useOnline } from './status'
 
-afterEach(() => { cleanup(); vi.clearAllMocks() })
+afterEach(() => { cleanup(); vi.clearAllMocks(); vi.useRealTimers(); setDeviceTrouble(null) })
 
 describe('statusTexts', () => {
   it('device online: connected with the model, then online', () => {
@@ -58,5 +60,45 @@ describe('useModelStatus', () => {
     vi.mocked(deviceStatus).mockResolvedValueOnce('downloadable')
     const { result } = renderHook(() => useModelStatus())
     await waitFor(() => expect(result.current.status).toMatchObject({ where: 'cloud', detail: 'Model not downloaded' }))
+  })
+  it('re-checks every 10 s while downloading', async () => {
+    vi.useFakeTimers()
+    vi.mocked(deviceStatus).mockResolvedValueOnce('downloading').mockResolvedValue('available')
+    const { result } = renderHook(() => useModelStatus())
+    await act(async () => {})
+    expect(result.current.status).toMatchObject({ where: 'cloud', detail: 'Model downloading' })
+    await act(async () => { await vi.advanceTimersByTimeAsync(10000) })
+    expect(result.current.status?.where).toBe('device')
+    await act(async () => { await vi.advanceTimersByTimeAsync(30000) })
+    expect(deviceStatus).toHaveBeenCalledTimes(2)
+  })
+  it('re-checks on window focus', async () => {
+    vi.mocked(deviceStatus).mockResolvedValueOnce('downloadable').mockResolvedValue('available')
+    const { result } = renderHook(() => useModelStatus())
+    await waitFor(() => expect(result.current.status?.where).toBe('cloud'))
+    act(() => { window.dispatchEvent(new Event('focus')) })
+    await waitFor(() => expect(result.current.status?.where).toBe('device'))
+  })
+  it('shows trouble as cloud with the reason', async () => {
+    const { result } = renderHook(() => useModelStatus())
+    await waitFor(() => expect(result.current.status?.where).toBe('device'))
+    act(() => { setDeviceTrouble('On-device model timed out') })
+    expect(result.current.status).toEqual({ model: MODEL_NAME, where: 'cloud', detail: 'On-device model timed out', trouble: true, online: true })
+  })
+  it('retry clears trouble and warms up', async () => {
+    setDeviceTrouble('On-device model failed')
+    const { result } = renderHook(() => useModelStatus())
+    await waitFor(() => expect(result.current.status?.trouble).toBe(true))
+    act(() => { result.current.retry() })
+    expect(deviceTrouble.reason).toBeNull()
+    expect(warmUp).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(result.current.status).toMatchObject({ where: 'device' }))
+    expect(deviceStatus).toHaveBeenCalledTimes(2)
+  })
+  it('unsubscribes on unmount', async () => {
+    const { unmount } = renderHook(() => useModelStatus())
+    await act(async () => {})
+    unmount()
+    expect(deviceTrouble.listeners.size).toBe(0)
   })
 })

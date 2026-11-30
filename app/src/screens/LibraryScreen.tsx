@@ -49,7 +49,7 @@ type Suggestion = { into: string; pageNumber: number; source?: 'device' | 'cloud
 const NO_PAGES: Page[] = [{ id: 'p1', index: 0, status: 'done', error: null, lines: [], model: null, readMs: null, groupSuggestion: null }]
 
 /** Wireframes pass fixtures; the live library passes `runSearch`, `suggestions` and `onGroup`. */
-export default function LibraryScreen({ docs, account, initialSearch = 'idle', suggestFor, runSearch, suggestions, onGroup, status, onAddFiles, walkthrough = false, onWalkthroughDone, uid, onDelete, loadPages, loadPhoto }: {
+export default function LibraryScreen({ docs, account, initialSearch = 'idle', suggestFor, runSearch, suggestions, onGroup, status, onRetry, onAddFiles, walkthrough = false, onWalkthroughDone, uid, onDelete, loadPages, loadPhoto }: {
   docs: Doc[]
   account?: Account
   initialSearch?: SearchPhase
@@ -58,6 +58,7 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
   suggestions?: Record<string, Suggestion>
   onGroup?: (docId: string, accept: boolean) => Promise<void> | void
   status?: ModelStatus | null
+  onRetry?: () => void
   onAddFiles?: (files: File[]) => void
   walkthrough?: boolean
   onWalkthroughDone?: () => void
@@ -172,7 +173,7 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
         <div className="relative mx-auto w-full max-w-[640px] pt-[8vh] md:pt-[16vh]">
           <h1 className="pb-6 text-center font-page text-[1.375rem] font-semibold md:text-[1.75rem]">What are you looking for?</h1>
           <div className={cn('fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background px-4 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] md:static md:z-auto md:border-0 md:bg-transparent md:p-0', walking && 'z-50 max-md:pb-[4.5rem] border-transparent bg-background/60 backdrop-blur-xl md:z-auto md:bg-transparent md:backdrop-blur-none')}>
-            <PromptBar key={phase === 'idle' ? 'idle' : query} value={phase === 'idle' ? '' : query} busy={phase === 'searching'} status={status} onAddFiles={onAddFiles} onSearch={search} onClear={clear} walkTarget={target} />
+            <PromptBar key={phase === 'idle' ? 'idle' : query} value={phase === 'idle' ? '' : query} busy={phase === 'searching'} status={status} onRetry={onRetry} onAddFiles={onAddFiles} onSearch={search} onClear={clear} walkTarget={target} />
           </div>
         </div>
             {phase === 'idle' ? (empty ? (

@@ -35,13 +35,15 @@ function useExamples(on: boolean) {
   return EXAMPLES[s.i].slice(0, s.n)
 }
 
-export default function PromptBar({ value, busy = false, status, onAddFiles, onSearch, onClear, walkTarget }: {
+export default function PromptBar({ value, busy = false, status, onAddFiles, onSearch, onClear, onRetry, walkTarget }: {
   value: string
   busy?: boolean
   status?: ModelStatus | null
   onAddFiles?: (files: File[]) => void
   onSearch: (q: string) => void
   onClear: () => void
+  /** Shown as a Retry button while the on-device model is in trouble. */
+  onRetry?: () => void
   /** The part the walkthrough is explaining. */
   walkTarget?: Walk
 }) {
@@ -96,8 +98,11 @@ export default function PromptBar({ value, busy = false, status, onAddFiles, onS
             <PlusIcon weight="bold" />
           </Button>
           {status && (
-            <div {...walk('status')} className={cn('-mx-1.5 min-w-0 rounded-md px-1.5 py-1', walkTarget === 'status' ? 'relative bg-background ring-1 ring-border' : dim)}>
+            <div {...walk('status')} className={cn('-mx-1.5 flex min-w-0 items-center gap-1 rounded-md px-1.5 py-1', walkTarget === 'status' ? 'relative bg-background ring-1 ring-border' : dim)}>
               <StatusLine status={status} />
+              {status.trouble && onRetry && (
+                <Button type="button" variant="ghost" size="sm" aria-label="Retry the on-device model" onClick={onRetry} className="-my-1 shrink-0 text-xs text-muted-foreground pointer-coarse:min-h-11">Retry</Button>
+              )}
             </div>
           )}
         </div>

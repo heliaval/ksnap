@@ -45,7 +45,7 @@ export default function Library({ uid, walkthrough, onWalkthroughDone }: { uid: 
       deleting.current = null
     }
   }
-  const { device, status } = useModelStatus()
+  const { device, status, retry } = useModelStatus()
   const nanoOn = device === 'available'
   useEffect(() => { if (nanoOn) void warmUp() }, [nanoOn])
 
@@ -121,6 +121,7 @@ export default function Library({ uid, walkthrough, onWalkthroughDone }: { uid: 
       loadPhoto={(d, id) => getImage(uid, d.id, id).then((j) => (j ? `data:image/jpeg;base64,${j}` : null))}
       suggestions={suggestions}
       status={status}
+      onRetry={retry}
       walkthrough={walkthrough}
       onWalkthroughDone={onWalkthroughDone}
       onAddFiles={(f) => void addFiles(f)}

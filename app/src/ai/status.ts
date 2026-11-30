@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
-import { deviceStatus, type DeviceStatus } from './device'
+import { useCallback, useEffect, useState } from 'react'
+import { deviceStatus, warmUp, type DeviceStatus } from './device'
+import { deviceTrouble, setDeviceTrouble } from './run'
 
 /** The on-device model's display name, one place to change it. */
 export const MODEL_NAME = 'Gemini Nano 4'
 
-export type ModelStatus = { model: string; where: 'device' | 'cloud'; detail?: string; online: boolean }
+export type ModelStatus = { model: string; where: 'device' | 'cloud'; detail?: string; trouble?: boolean; online: boolean }
 
 const reason: Record<Exclude<DeviceStatus, 'available'>, string> = {
   downloadable: 'Model not downloaded',
@@ -36,20 +37,46 @@ export function useOnline(): boolean {
   return on
 }
 
-/** `device` is the raw availability (null while unknown); `status` is null until it is known. */
-export function useModelStatus(): { device: DeviceStatus | null; status: ModelStatus | null } {
+/**
+ * `device` is the raw availability (null while unknown); `status` is null until it is known.
+ * Re-checks on focus and every 10 s while the model downloads; `retry` clears device trouble and warms up.
+ */
+export function useModelStatus(): { device: DeviceStatus | null; status: ModelStatus | null; retry: () => void } {
   const [device, setDevice] = useState<DeviceStatus | null>(null)
+  const [trouble, setTrouble] = useState(deviceTrouble.reason)
+  const [tick, setTick] = useState(0)
   const online = useOnline()
   useEffect(() => {
     let live = true
     deviceStatus().then((s) => { if (live) setDevice(s) }).catch(() => {})
     return () => { live = false }
+  }, [tick])
+  useEffect(() => {
+    const again = () => setTick((t) => t + 1)
+    const sync = () => setTrouble(deviceTrouble.reason)
+    window.addEventListener('focus', again)
+    deviceTrouble.listeners.add(sync)
+    return () => { window.removeEventListener('focus', again); deviceTrouble.listeners.delete(sync) }
   }, [])
-  if (!device) return { device, status: null }
+  const waiting = device === 'downloadable' || device === 'downloading'
+  useEffect(() => {
+    if (!waiting) return
+    const t = setInterval(() => setTick((x) => x + 1), 10000)
+    return () => clearInterval(t)
+  }, [waiting])
+  const retry = useCallback(() => {
+    setDeviceTrouble(null)
+    setTick((t) => t + 1)
+    warmUp().catch(() => {})
+  }, [])
+  if (!device) return { device, status: null, retry }
   return {
     device,
-    status: device === 'available'
-      ? { model: MODEL_NAME, where: 'device', online }
-      : { model: MODEL_NAME, where: 'cloud', detail: reason[device], online },
+    retry,
+    status: device !== 'available'
+      ? { model: MODEL_NAME, where: 'cloud', detail: reason[device], online }
+      : trouble
+        ? { model: MODEL_NAME, where: 'cloud', detail: trouble, trouble: true, online }
+        : { model: MODEL_NAME, where: 'device', online },
   }
 }

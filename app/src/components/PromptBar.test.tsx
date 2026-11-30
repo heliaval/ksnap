@@ -198,4 +198,17 @@ describe('PromptBar example prompts', () => {
     expect(screen.getByLabelText('Find a document').className).toContain('blur-[3px]')
     expect(screen.getByLabelText('Add a document').className).toContain('blur-[3px]')
   })
+
+  it('shows Retry only with trouble', () => {
+    const onRetry = vi.fn()
+    const st = { model: 'Gemini Nano 4', where: 'cloud' as const, detail: 'On-device model timed out', online: true }
+    setup({ status: { ...st, trouble: true }, onRetry })
+    const retry = screen.getByRole('button', { name: 'Retry the on-device model' })
+    expect(retry.textContent).toBe('Retry')
+    fireEvent.click(retry)
+    expect(onRetry).toHaveBeenCalledTimes(1)
+    cleanup()
+    setup({ status: st, onRetry })
+    expect(screen.queryByRole('button', { name: 'Retry the on-device model' })).toBeNull()
+  })
 })
