@@ -1,5 +1,5 @@
 import { tutorialAsset } from '@/components/tutorial/assets'
-import type { Doc } from '@/lib/types'
+import type { Doc, Quad } from '@/lib/types'
 
 /** The lines written on sticky-note.jpg, as the Library tour "reads" them. */
 export const READ_LINES = [
@@ -11,6 +11,9 @@ export const READ_LINES = [
   'y(0) = 1 + 0 ⇒ A = 1',
   'y(x) = eˣ',
 ]
+
+/** TL, TR, BR, BL of the note on sticky-note-original.jpg, 0..1000 (measured on the 800x1067 asset). */
+export const NOTE_QUAD: Quad = [118, 210, 883, 207, 910, 797, 83, 794]
 
 // Device-only: the sample never reaches Firestore. Private mode may throw; then there is simply no sample.
 const key = (scope: string) => `ksnap.sample.${scope}`

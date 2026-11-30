@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { formSample, READ_LINES, readSample, sampleDoc } from './tutorialSample'
+import { parseQuad } from './quad'
+import { formSample, NOTE_QUAD, READ_LINES, readSample, sampleDoc } from './tutorialSample'
 
 afterEach(() => { vi.restoreAllMocks(); localStorage.clear() })
 
@@ -21,6 +22,9 @@ describe('tutorialSample', () => {
     const d = sampleDoc(at)
     expect(d).toMatchObject({ id: 'tutorial-sample', docTypeUser: 'sticky_note', title: 'Integral equation', tags: ['math', 'calculus'], paper: { color: 'green', ruling: 'lined' }, pageCount: 1, updatedAt: at })
     expect(d.thumb).toBeTruthy()
+  })
+  it('NOTE_QUAD is a valid quad', () => {
+    expect(parseQuad(NOTE_QUAD)).not.toBeNull()
   })
   it('READ_LINES are the seven lines on the photo', () => {
     expect(READ_LINES).toEqual([
