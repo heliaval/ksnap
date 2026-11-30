@@ -172,6 +172,11 @@ export async function setDocType(uid: string, docId: string, t: DocType | null):
 // Key order is not stable across Firestore reads, so objects compare with sorted keys.
 const stable = (v: unknown) => JSON.stringify(v, (_k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort()) : x))
 
+/** Every page of a document, in order; the scan viewer loads these only when it opens. */
+export async function getPages(uid: string, docId: string): Promise<Page[]> {
+  return (await getDocs(query(pagesOf(uid, docId), orderBy('index')))).docs.map((p) => toPage(p.id, p.data()))
+}
+
 /** Recomputes the doc's docType, labels and fields from its pages; writes only the keys that changed, never updatedAt. */
 export async function refreshDoc(uid: string, docId: string): Promise<void> {
   // Pages are read outside the transaction (the web SDK cannot query inside one); the next refresh corrects any drift.
