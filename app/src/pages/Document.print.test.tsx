@@ -9,7 +9,7 @@ vi.mock('@/data/docs', () => ({
   listenDoc: vi.fn((_u: string, _d: string, cb: (d: Doc | null) => void) => { cb(state.doc); return () => {} }),
   listenPages: vi.fn((_u: string, _d: string, cb: (p: Page[]) => void) => { cb(state.pages); return () => {} }),
   getImage: vi.fn(async () => 'AAAA'),
-  addPage: vi.fn(), retryPage: vi.fn(), updateLine: vi.fn(), applyFix: vi.fn(), setTitle: vi.fn(), acceptGroup: vi.fn(), dismissGroup: vi.fn(), runPending: vi.fn(),
+  addPage: vi.fn(), retryPage: vi.fn(), updateLine: vi.fn(), applyFix: vi.fn(), setTitle: vi.fn(), acceptGroup: vi.fn(), dismissGroup: vi.fn(), runPending: vi.fn(), backfillMeta: vi.fn(async () => {}),
 }))
 vi.mock('@/ai/repair', () => ({ repairLatex: vi.fn() }))
 vi.mock('@/ai/device', () => ({ deviceStatus: vi.fn(async () => 'available'), prepareDevice: vi.fn() }))
@@ -32,6 +32,32 @@ afterEach(cleanup)
 const show = () => render(<MemoryRouter><DocumentPage uid="u1" docId="d1" /></MemoryRouter>)
 
 describe('print', () => {
+  it.each(['Overview', 'Pages'])('previews and exports both pages from %s and restores that tab', async (tab) => {
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {})
+    state.pages = [...pages, {
+      ...pages[0], id: 'p2', index: 1, groupSuggestion: null,
+      lines: [{ ...pages[0].lines[0], text: 'Explain the result.' }],
+    }]
+    const { container } = show()
+    if (tab === 'Pages') fireEvent.click(screen.getByRole('tab', { name: tab }))
+    const header = within(container.querySelector('header')!)
+    try {
+      fireEvent.click(header.getByRole('button', { name: 'Preview print' }))
+      const preview = within(container.querySelector('article')!)
+      const text = preview.getByText('Balance the equation.')
+      const next = preview.getByText('Explain the result.')
+      expect(text.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(container.querySelector('article button')).toBeNull()
+      fireEvent.click(header.getByRole('button', { name: 'Export' }))
+      expect(print).toHaveBeenCalledTimes(1)
+      fireEvent.click(header.getByRole('button', { name: 'Close preview' }))
+      expect(screen.getByRole('tab', { selected: true }).textContent).toBe(tab)
+      expect(container.querySelector('main img')).toBeNull()
+    } finally {
+      print.mockRestore()
+    }
+  })
+
   it('Export calls window.print', () => {
     const print = vi.spyOn(window, 'print').mockImplementation(() => {})
     const { container } = show()
@@ -49,6 +75,8 @@ describe('print', () => {
   })
   it('hides photos, controls and AI labels in print', async () => {
     const { container } = show()
+    fireEvent.click(screen.getByRole('tab', { name: 'Pages' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Show scan' }))
     await waitFor(() => expect(container.querySelector('img')).toBeTruthy())
     const hidden = [...container.querySelectorAll('[data-print="hide"]')]
     expect(hidden.length).toBeGreaterThan(0)
@@ -61,7 +89,7 @@ describe('print', () => {
     const { container } = show()
     expect(container.firstElementChild?.className).toContain('print:min-h-0')
     expect(container.firstElementChild?.className).toContain('print:pb-0')
-    fireEvent.click(screen.getByRole('button', { name: 'Preview print' }))
+    fireEvent.click(within(container.querySelector('header')!).getByRole('button', { name: 'Preview print' }))
     const card = container.querySelector('[class*="44rem"]')
     for (const c of ['print:border-0', 'print:bg-transparent', 'print:p-0', 'print:shadow-none']) expect(card?.className).toContain(c)
   })

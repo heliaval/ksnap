@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { THUMB_V } from './thumb'
 import type { Doc } from './types'
 
 const MAX_RUNNING = 2
@@ -51,13 +52,13 @@ export function forgetThumb(scope: string, docId: string) {
   memo.delete(key)
 }
 
-/** The Library thumbnail: doc.thumb when stored, else made once when the row scrolls into view (at most 2 at a time). `scope` is the uid. */
+/** The Library thumbnail: doc.thumb when stored at THUMB_V; otherwise (meanwhile showing any older one) made once when the row scrolls into view (at most 2 at a time). `scope` is the uid. */
 export function useThumb(doc: Doc, enabled: boolean, load?: (doc: Doc) => Promise<string | null>, scope = '') {
   const [el, setEl] = useState<Element | null>(null)
   const [got, setGot] = useState<{ key: string; src: string | null } | null>(null)
   const ref = useCallback((e: Element | null) => setEl(e), [])
   const key = `${scope}/${doc.id}`
-  const active = (!doc.thumb || !doc.thumbV) && enabled && !!load && typeof IntersectionObserver === 'function'
+  const active = (!doc.thumb || (doc.thumbV ?? 0) < THUMB_V) && enabled && !!load && typeof IntersectionObserver === 'function'
 
   useEffect(() => {
     if (!active || !el || !load) return

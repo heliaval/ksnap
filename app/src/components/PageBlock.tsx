@@ -1,15 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import { ImageIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { coversPage, parseQuad } from '@/lib/quad'
+import { maskDigits } from '@/lib/doctype'
+import { parseQuad } from '@/lib/quad'
 import { readIsStale } from '@/lib/stale'
 import type { Page } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { useStraightened } from '@/lib/useStraightened'
 import LineView from './LineView'
-import WhereLabel from './WhereLabel'
 
 const BLUR = 'blur-md select-none pointer-events-none'
 
@@ -30,12 +30,13 @@ export function Photo({ src, alt, className, small, blurred }: { src?: string; a
 const widths = ['w-11/12', 'w-4/5', 'w-full', 'w-3/5', 'w-5/6', 'w-2/3']
 
 export default function PageBlock({
-  page, photo, arrive = false, masked = false, editing, onEditLine, onFixLine, onRetry,
+  page, photo, arrive = false, masked = false, active = true, editing, onEditLine, onFixLine, onRetry,
 }: {
   page: Page
   photo?: string
   arrive?: boolean
   masked?: boolean
+  active?: boolean
   editing?: number
   onEditLine?: (line: number, text: string) => void
   onFixLine?: (line: number) => void
@@ -43,58 +44,51 @@ export default function PageBlock({
 }) {
   const [showPhoto, setShowPhoto] = useState(false)
   const [view, setView] = useState<'straightened' | 'original'>('straightened')
-  const straight = useStraightened(page.id, photo, ((q) => (q && coversPage(q) ? q : null))(parseQuad(page.quad)))
+  const scanId = useId()
+  const scanOpen = active && showPhoto
+  const quad = scanOpen ? parseQuad(page.quad) : null
+  const straight = useStraightened(page.id, scanOpen ? photo : undefined, quad)
   const still = useReducedMotion()
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
-    if (page.status !== 'reading') return
+    if (!active || page.status !== 'reading') return
     const t = setInterval(() => setNow(Date.now()), 15000)
     return () => clearInterval(t)
-  }, [page.status])
+  }, [active, page.status])
   const stuck = readIsStale(page, now)
   return (
-    <section id={page.id} aria-label={`Page ${page.index + 1}`} className="scroll-mt-4 border-t border-border py-6 md:grid md:grid-cols-12 md:gap-x-10">
-      <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 md:col-span-12 md:mb-5">
+    <section id={page.id} aria-label={`Page ${page.index + 1}`} className="min-w-0 scroll-mt-4 border-t border-border py-4">
+      <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
         <h2 className="text-[1.125rem] font-medium">Page <span className="font-mono">{page.index + 1}</span></h2>
         <motion.span key={page.status} initial={still ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} className="flex items-center gap-2 text-[0.8125rem] text-muted-foreground">
           {page.status === 'reading' && 'Reading'}
           {page.status === 'error' && <span className="text-destructive">Could not read</span>}
-          {page.status === 'done' && (
-            <>
-              <WhereLabel where="cloud">Read in cloud</WhereLabel>
-              {page.readMs != null && <span className="font-mono tabular-nums">{(page.readMs / 1000).toFixed(1)} s</span>}
-            </>
-          )}
         </motion.span>
-        {page.status === 'done' && (
-          <span className="basis-full text-[0.8125rem] text-muted-foreground md:ml-auto md:basis-auto">
-            <span>Printed in grey</span> · <span className="font-medium text-foreground">handwriting in black</span>
-          </span>
-        )}
-        <Button variant="ghost" size="xs" className="ml-auto md:hidden" onClick={() => setShowPhoto((v) => !v)}>
-          {showPhoto ? 'Hide photo' : 'Show photo'}
+        <Button variant="outline" size="sm" className="ml-auto min-h-11" aria-expanded={scanOpen} aria-controls={scanId} onClick={() => setShowPhoto((v) => !v)}>
+          {scanOpen ? 'Hide scan' : 'Show scan'}
         </Button>
       </div>
 
-      <div className={cn('md:col-span-5 md:block', showPhoto ? 'mb-4 block' : 'hidden')}>
-        <div className="md:sticky md:top-4">
-          <Photo src={straight && view === 'straightened' ? straight : photo} alt={`Photo of page ${page.index + 1}`} blurred={masked} />
-          {straight && (
-            <div className="mt-3 space-y-2">
-              <div role="group" aria-label="Photo view" className="flex gap-2">
-                {(['straightened', 'original'] as const).map((v) => (
-                  <Button key={v} variant="outline" aria-pressed={view === v} onClick={() => setView(v)} className={cn('h-11 md:h-8', view === v && 'bg-accent')}>
-                    {v === 'straightened' ? 'Straightened' : 'Original'}
-                  </Button>
-                ))}
+      <div className={cn('grid min-w-0 gap-4', scanOpen && 'md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-8')}>
+        <div id={scanId} hidden={!scanOpen} className="min-w-0">
+          {scanOpen && <>
+            <Photo key={photo} src={straight && view === 'straightened' ? straight : photo} alt={`Photo of page ${page.index + 1}`} blurred={masked} className="max-h-[75vh] object-contain" />
+            {straight && (
+              <div className="mt-3 space-y-2">
+                <div role="group" aria-label="Photo view" className="flex flex-wrap gap-2">
+                  {(['straightened', 'original'] as const).map((v) => (
+                    <Button key={v} variant="outline" aria-pressed={view === v} onClick={() => setView(v)} className={cn('min-h-11', view === v && 'bg-accent')}>
+                      {v === 'straightened' ? 'Straightened' : 'Original'}
+                    </Button>
+                  ))}
+                </div>
+                {view === 'straightened' && <p className="text-[0.8125rem] text-muted-foreground">Outline found in the cloud, straightened on this device</p>}
               </div>
-              {view === 'straightened' && <p className="text-[0.8125rem] text-muted-foreground">Outline found in the cloud, straightened on this device</p>}
-            </div>
-          )}
+            )}
+          </>}
         </div>
-      </div>
 
-      <div className="md:col-span-7" aria-busy={page.status === 'reading'}>
+      <div className="min-w-0" aria-busy={page.status === 'reading'}>
         {stuck && (
           <div role="alert" className="mb-4 space-y-3 rounded-[6px] border border-border bg-card p-4">
             <p className="text-[0.9375rem]">This is taking longer than it should. The phone may have gone to sleep.</p>
@@ -120,14 +114,15 @@ export default function PageBlock({
         {page.status === 'done' &&
           page.lines.map((line, i) => (
             <motion.div
-              key={`${i}-${line.text}`}
+              key={i}
               initial={arrive && !still ? { opacity: 0, y: 6 } : false}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.25, delay: arrive ? i * 0.04 : 0 }}
             >
-              <LineView line={line} masked={masked} defaultEditing={editing === i} onSave={(t) => onEditLine?.(i, t)} onFix={() => onFixLine?.(i)} />
+              <LineView line={masked ? { ...line, label: maskDigits(line.label) } : line} masked={masked} defaultEditing={editing === i} onSave={(t) => onEditLine?.(i, t)} onFix={() => onFixLine?.(i)} />
             </motion.div>
           ))}
+      </div>
       </div>
     </section>
   )

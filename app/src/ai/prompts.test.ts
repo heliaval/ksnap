@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { DOC_TYPES } from '@/lib/doctype'
+import { ALL_FIELD_KEYS, DOC_TYPES } from '@/lib/doctype'
 import { PAPER_COLORS, RULINGS } from '@/lib/paper'
-import { FIELD_PROMPT, GROUP_PROMPT, READ_PROMPT, READ_SCHEMA, REPAIR_PROMPT, SEARCH_PROMPT, TITLE_PROMPT } from './prompts'
+import { GROUP_PROMPT, READ_PROMPT, READ_SCHEMA, REPAIR_PROMPT, SEARCH_PROMPT, TITLE_PROMPT } from './prompts'
 
 describe('prompts', () => {
   it('READ_PROMPT asks for a verbatim read of any document', () => {
@@ -20,7 +20,7 @@ describe('prompts', () => {
       'label is the item number or heading when there is one, else an empty string. ' +
       'Use LaTeX only for formulas, inside $...$.'
     expect(READ_PROMPT.startsWith(previous)).toBe(true)
-    expect(READ_PROMPT.slice(previous.length)).toBe(
+    expect(READ_PROMPT.slice(previous.length)).toMatch(
       ' Also give docType: sticky_note, receipt, homework (worksheets and homework), gift_card, ticket_or_pass, or other; and box: the outline of the paper, note or card in the photo as [ymin, xmin, ymax, xmax] scaled 0 to 1000.' +
         ' Also give quad: the four corners of that paper, note or card as [x1, y1, x2, y2, x3, y3, x4, y4] scaled 0 to 1000, x before y, in the order top-left, top-right, bottom-right, bottom-left as seen in the photo.' +
         ' Also give paperColor: the colour of the paper, note or card itself, not the ink (white, cream, yellow, pink, blue, green, orange, grey, kraft, or other); and ruling: lined, dotted, grid, or blank.',
@@ -35,6 +35,21 @@ describe('prompts', () => {
     expect(s.properties.ruling.enum).toEqual([...RULINGS])
     expect(s.required).toEqual(['lines']) // docType, box, quad, paperColor and ruling are optional
   })
+  it('READ_PROMPT asks for labels and fields, never a card number or PIN', () => {
+    expect(READ_PROMPT).toContain('Also give labels')
+    expect(READ_PROMPT).toContain('Also give fields')
+    expect(READ_PROMPT.endsWith(
+      ' Also give labels: 15 to 30 lowercase words or short phrases someone might search to find this page: what it is, synonyms, category, names, places, organisations, events, subjects, months and years in words, and related terms. Never a card number or PIN.' +
+        ' Also give fields, only those the page shows: Subject, Assignment, Store, Balance, Expiry, Event, Date, Time, Seat, Total (Event is the event, venue or attraction name). Never a card number or PIN.',
+    )).toBe(true)
+  })
+  it('READ_SCHEMA has optional labels and fields', () => {
+    const s = (READ_SCHEMA as unknown as { toJSON(): { properties: Record<string, { items?: { type: string }; properties?: Record<string, unknown>; required?: string[] }>; required?: string[] } }).toJSON()
+    expect(s.properties.labels.items?.type).toBe('string')
+    expect(Object.keys(s.properties.fields.properties ?? {})).toEqual(ALL_FIELD_KEYS)
+    expect(s.properties.fields.required ?? []).toEqual([])
+    expect(s.required).toEqual(['lines'])
+  })
   it('REPAIR_PROMPT changes syntax only', () => {
     expect(REPAIR_PROMPT).toMatch(/syntax/)
     expect(REPAIR_PROMPT).toMatch(/every word and value/)
@@ -47,7 +62,7 @@ describe('prompts', () => {
     for (const w of ['{title}', '{tail}', '{head}']) expect(GROUP_PROMPT).toContain(w)
     for (const w of ['{today}', '{query}', '{docs}']) expect(SEARCH_PROMPT).toContain(w)
   })
-  it('FIELD_PROMPT has the keys placeholder, the unknown rule and never asks for a card number or PIN', () => {
-    expect(FIELD_PROMPT).toBe('Then one line for each of these, with "unknown" when the text does not say: {keys}. Never include a card number or PIN.')
+  it('FIELD_PROMPT is gone: Nano is no longer asked for fields', async () => {
+    expect('FIELD_PROMPT' in (await import('./prompts'))).toBe(false)
   })
 })

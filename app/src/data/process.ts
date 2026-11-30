@@ -3,20 +3,20 @@ import { db } from '@/firebase'
 import { continuesDoc, type fileDoc as fileDocAi } from '@/ai/library'
 import type { readPage } from '@/ai/read'
 import type { repairLatex } from '@/ai/repair'
-import { effectiveType, maskDigits } from '@/lib/doctype'
+import { cleanFields, cleanLabels, detectedType, effectiveType, FIELD_KEYS, maskDigits, TYPE_WORDS } from '@/lib/doctype'
 import type { Box, Doc, DocType, Line, Page, Quad } from '@/lib/types'
 
 export const MAX_LINES = 400 // firestore.rules limit on pages.lines
 
 type Source = 'device' | 'cloud'
-type TitleNext = { title: string; subject: string; tags?: string[]; searchText?: string; fields?: Record<string, string>; paper?: Doc['paper']; docType?: DocType }
+type TitleNext = { title: string; subject: string; tags?: string[]; searchText?: string; fields?: Record<string, string>; paper?: Doc['paper']; docType?: DocType; labels?: string[] }
 
 export async function processPage(
   deps: { read: typeof readPage; repair: typeof repairLatex; savePage: (patch: Partial<Page>) => Promise<void>; saveThumb?: (photoBase64: string, meta: { docType: DocType | null; box: Box | null; quad: Quad | null }) => Promise<void> },
   jpegBase64: string,
 ): Promise<void> {
   try {
-    const { lines, ms, model, docType, box, quad, paperColor, ruling } = await deps.read(jpegBase64)
+    const { lines, ms, model, docType, box, quad, paperColor, ruling, labels, fields } = await deps.read(jpegBase64)
     if (lines.length > MAX_LINES) throw new Error(`The page has ${lines.length} lines; the limit is ${MAX_LINES}.`)
     const fixed = await Promise.all(
       lines.map(async (l) => {
@@ -25,7 +25,7 @@ export async function processPage(
         return r ? { ...l, text: r.text, render: 'ok' as const, fix: r.source } : l
       }),
     )
-    await deps.savePage({ status: 'done', lines: fixed, model, readMs: ms, ...(docType ? { docType } : {}), ...(box ? { box } : {}), ...(quad ? { quad } : {}), ...(paperColor ? { paperColor } : {}), ...(ruling ? { ruling } : {}) })
+    await deps.savePage({ status: 'done', lines: fixed, model, readMs: ms, ...(docType ? { docType } : {}), ...(box ? { box } : {}), ...(quad ? { quad } : {}), ...(paperColor ? { paperColor } : {}), ...(ruling ? { ruling } : {}), ...(labels?.length ? { labels } : {}), ...(fields && Object.keys(fields).length ? { fields } : {}) })
     await deps.saveThumb?.(jpegBase64, { docType: docType ?? null, box: box ?? null, quad: quad ?? null }).catch(() => {}) // a missing thumbnail never fails the read
   } catch (e) {
     await deps.savePage({ status: 'error', error: e instanceof Error ? e.message : String(e) })
@@ -61,19 +61,37 @@ export function pendingWork(doc: Doc, pages: Page[]): { file: boolean; group: bo
 /** Delay before running pending work: now when Nano is on; 30 s when there is none, so a laptop with Nano can file a phone snap first; null means wait. */
 export const pendingDelayMs = (device: string, resolved: boolean): number | null => (device === 'on' ? 0 : resolved && device === 'unavailable' ? 30_000 : null)
 
+/** A document read before labels existed: its first page is done and has no labels key yet (an empty list counts as backfilled). */
+export function needsMeta(pages: Page[]): boolean {
+  const first = pages.reduce<Page | undefined>((a, p) => (!a || p.index < a.index ? p : a), undefined)
+  return first?.status === 'done' && first.labels === undefined
+}
+
+/** The one place doc-level docType, labels and fields are computed. Never the user's Show as choice or user-set fields. Pure. */
+export function derivedMeta(doc: Doc, pages: Page[]): { docType: DocType; labels: string[]; fields?: Record<string, string> } {
+  const sorted = [...pages].sort((a, b) => a.index - b.index)
+  const t = effectiveType(doc, pages)
+  const labels = cleanLabels([...doc.tags, ...sorted.flatMap((p) => p.labels ?? []), ...TYPE_WORDS[t]], 60)
+  if (doc.fieldsUserSet) return { docType: detectedType(pages, doc.subject), labels }
+  const merged: Record<string, string> = { ...doc.fields, ...sorted[0]?.fields } // cloud values win over older Nano values
+  const fields = cleanFields(t, Object.fromEntries(FIELD_KEYS[t].filter((k) => k in merged).map((k) => [k, merged[k]])))
+  return { docType: detectedType(pages, doc.subject), labels, fields }
+}
+
 /** `save` must go through the setTitle transaction, which re-checks titleUserSet on fresh data. */
 export async function fileIfReady(deps: {
   doc: Doc
   pages: Page[]
   fileDoc: typeof fileDocAi
-  save: (next: Required<Omit<TitleNext, 'paper' | 'docType'>> & Pick<TitleNext, 'paper' | 'docType'>, source: Source) => Promise<void>
+  save: (next: Required<Omit<TitleNext, 'paper' | 'fields'>> & Pick<TitleNext, 'paper' | 'fields'>, source: Source) => Promise<void>
 }): Promise<void> {
   const { doc, pages } = deps
   if (doc.titleUserSet || !pages.length || pages.some((p) => p.status !== 'done')) return
-  const r = await deps.fileDoc(pages.flatMap((p) => p.lines), effectiveType(doc, pages)).catch(() => null) // no usable title: keep the existing one
+  const r = await deps.fileDoc(pages.flatMap((p) => p.lines)).catch(() => null) // no usable title: keep the existing one
+  if (!r) return
   const paper = paperOf(pages)
-  const docType = pages.filter((p) => p.status === 'done').sort((a, b) => a.index - b.index)[0]?.docType // page 1's detected type
-  if (r) await deps.save({ title: r.title, subject: r.subject, tags: r.tags, fields: r.fields, searchText: searchTextOf(pages), ...(paper ? { paper } : {}), ...(docType ? { docType } : {}) }, r.source)
+  const meta = derivedMeta({ ...doc, tags: r.tags, subject: r.subject }, pages)
+  await deps.save({ title: r.title, subject: r.subject, tags: r.tags, searchText: searchTextOf(pages), ...(paper ? { paper } : {}), ...meta }, r.source)
 }
 
 export async function pickGroup(
@@ -129,9 +147,10 @@ export function acceptPlan(src: { pageCount: number }, dst: { pageCount: number 
   return { action: 'move' as const, index: nextIndex(seen.maxIndex), deleteSource: src.pageCount <= 1, srcCount: Math.max(src.pageCount - 1, 0) }
 }
 
-export async function acceptGroup(uid: string, docId: string): Promise<void> {
+/** Moves the suggested page; returns the target doc id when it moved, else null. */
+export async function acceptGroup(uid: string, docId: string): Promise<string | null> {
   const found = await suggestedPage(uid, docId)
-  if (!found) return
+  if (!found) return null
   const srcDoc = fdoc(db, 'users', uid, 'docs', docId)
   const srcImg = fdoc(srcDoc, 'images', found.id)
   const targetId = found.data().groupSuggestion.docId as string
@@ -139,12 +158,12 @@ export async function acceptGroup(uid: string, docId: string): Promise<void> {
   for (let attempt = 0; attempt < 2; attempt++) {
     const count = ((await getDoc(dstDoc)).data()?.pageCount as number | undefined) ?? 0
     const seen = await seenPages(uid, targetId, count)
-    const stale = await runTransaction(db, async (tx) => {
+    const moved = await runTransaction(db, async (tx): Promise<boolean | null> => {
       // Everything is read inside the transaction so a concurrent line edit or added page is never overwritten.
       const [page, img, src, dst] = await Promise.all([tx.get(found.ref), tx.get(srcImg), tx.get(srcDoc), tx.get(dstDoc)])
       if (!page.exists() || !src.exists() || !page.data().groupSuggestion) return false
       const plan = acceptPlan(src.data() as { pageCount: number }, dst.exists() ? (dst.data() as { pageCount: number }) : null, seen)
-      if (plan.action === 'stale') return true
+      if (plan.action === 'stale') return null
       if (plan.action === 'clear') {
         tx.update(found.ref, { groupSuggestion: null })
         return false
@@ -158,10 +177,11 @@ export async function acceptGroup(uid: string, docId: string): Promise<void> {
       tx.delete(page.ref)
       if (plan.deleteSource) tx.delete(srcDoc)
       else tx.update(srcDoc, { pageCount: plan.srcCount })
-      return false
+      return true
     })
-    if (!stale) return // otherwise retry once; after that the suggestion stays intact
+    if (moved !== null) return moved ? targetId : null // stale (null): retry once; after that the suggestion stays intact
   }
+  return null
 }
 
 export async function dismissGroup(uid: string, docId: string): Promise<void> {

@@ -1,17 +1,15 @@
 import { InferenceMode } from 'firebase/ai'
 import { getSetting } from '@/firebase'
-import { cleanFields, FIELD_KEYS, maskDigits } from '@/lib/doctype'
-import type { Doc, DocType, Line } from '@/lib/types'
-import { FIELD_PROMPT, fill, GROUP_PROMPT, SEARCH_PROMPT } from './prompts'
+import { maskDigits } from '@/lib/doctype'
+import type { Doc, Line } from '@/lib/types'
+import { fill, GROUP_PROMPT, SEARCH_PROMPT } from './prompts'
 import { run, type Source } from './run'
 
 const ask = (prompt: string) => run(InferenceMode.PREFER_ON_DEVICE, prompt)
 
-/** Auto-filing: title, type, tags, and for types with fields (FIELD_KEYS) those fields. Throws on an empty reply so callers keep the existing title. Labelled lines first, else first line = title, second = type, third = tags. */
-export async function fileDoc(lines: Line[], docType: DocType = 'other'): Promise<{ title: string; subject: string; tags: string[]; fields: Record<string, string>; source: Source }> {
-  const keys = FIELD_KEYS[docType]
-  const extra = keys.length ? `\n\n${fill(FIELD_PROMPT, { keys: keys.join(', ') })}` : ''
-  const { text, source } = await ask(`${getSetting('title_prompt')}\n${lines.map((l) => l.text).join('\n').slice(0, 3000)}${extra}`)
+/** Auto-filing: title, type, tags. Fields come from the cloud page read. Throws on an empty reply so callers keep the existing title. Labelled lines first, else first line = title, second = type, third = tags. */
+export async function fileDoc(lines: Line[]): Promise<{ title: string; subject: string; tags: string[]; source: Source }> {
+  const { text, source } = await ask(`${getSetting('title_prompt')}\n${lines.map((l) => l.text).join('\n').slice(0, 3000)}`)
   const rows = text.split(/\n| \/ /).map((r) => r.trim()).filter(Boolean)
   const labelled = (name: string) => rows.find((r) => new RegExp(`^\\W*${name}\\W*:`, 'i').test(r))?.replace(/^[^:]*:/, '').trim()
   const unlabelled = rows.filter((r) => !/^\W*(title|type|tags)\W*:/i.test(r))
@@ -23,10 +21,8 @@ export async function fileDoc(lines: Line[], docType: DocType = 'other'): Promis
     .filter(Boolean)
     .slice(0, 5)
   if (!title) throw new Error('Filing reply had no title')
-  // Only the asked-for keys are read, so an unasked key in the reply never becomes a field.
-  const fields = cleanFields(docType, Object.fromEntries(keys.map((k) => [k, labelled(k) ?? ''])))
   // A card number or PIN never lands in the title, subject or tags.
-  return { title: maskDigits(title), subject: maskDigits(subject), tags: tags.map(maskDigits), fields, source }
+  return { title: maskDigits(title), subject: maskDigits(subject), tags: tags.map(maskDigits), source }
 }
 
 /** One yes/no per candidate document. */
@@ -42,7 +38,7 @@ const stem = (w: string) => w.replace(/s$/, '')
 export function keywordCandidates(docs: Doc[], texts: Record<string, string>, query: string, max = 12): Doc[] {
   const words = query.toLowerCase().match(/[a-z0-9]{3,}/g)?.filter((w) => !STOP.test(w)).map(stem) ?? []
   const score = (d: Doc) => {
-    const hay = `${d.title} ${d.subject} ${d.tags.join(' ')} ${texts[d.id] ?? ''}`.toLowerCase()
+    const hay = `${d.title} ${d.subject} ${d.tags.join(' ')} ${(d.labels ?? []).join(' ')} ${texts[d.id] ?? ''}`.toLowerCase()
     return words.filter((w) => hay.includes(w)).length
   }
   return docs

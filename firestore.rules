@@ -16,6 +16,7 @@ service cloud.firestore {
     function validDoc(d) {
       return (!('docTypeUser' in d) || d.docTypeUser == null || docType(d.docTypeUser))
         && (!('fields' in d) || (d.fields is map && d.fields.size() <= 8))
+        && (!('labels' in d) || (d.labels is list && d.labels.size() <= 60))
         && (!('fieldsUserSet' in d) || d.fieldsUserSet is bool)
         && (!('paper' in d) || (d.paper is map && d.paper.keys().hasOnly(['color', 'ruling'])
             && (!('color' in d.paper) || paperColor(d.paper.color))
@@ -46,7 +47,9 @@ service cloud.firestore {
             || (request.resource.data.box is list && request.resource.data.box.size() == 4))
         && (!('quad' in request.resource.data) || (request.resource.data.quad is list && request.resource.data.quad.size() == 8))
         && (!('paperColor' in request.resource.data) || paperColor(request.resource.data.paperColor))
-        && (!('ruling' in request.resource.data) || ruling(request.resource.data.ruling));
+        && (!('ruling' in request.resource.data) || ruling(request.resource.data.ruling))
+        && (!('labels' in request.resource.data) || (request.resource.data.labels is list && request.resource.data.labels.size() <= 40))
+        && (!('fields' in request.resource.data) || (request.resource.data.fields is map && request.resource.data.fields.size() <= 12));
     }
     match /users/{uid}/docs/{docId}/images/{pageId} {
       allow read, delete: if owner(uid);

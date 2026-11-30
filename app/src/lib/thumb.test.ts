@@ -53,6 +53,12 @@ describe('makeThumb', () => {
     expect(loaded).toEqual(['data:straight'])
     expect(sizes[0]).toEqual([320, 160])
   })
+  it('straightens a small item too, instead of cropping the box', async () => {
+    const small = [300, 300, 620, 300, 620, 620, 300, 620] // about 10% of the photo
+    expect(await makeThumb('data:photo', [300, 300, 620, 620], small as never)).toBe('ok0.7')
+    expect(straightenToDataUrl).toHaveBeenCalledWith('data:photo', small)
+    expect(loaded).toEqual(['data:straight'])
+  })
   it('crops to the box when there is no usable quad', async () => {
     await makeThumb('data:photo', [100, 100, 900, 900], null)
     expect(straightenToDataUrl).not.toHaveBeenCalled()

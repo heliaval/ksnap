@@ -1,12 +1,12 @@
 import { collection, doc as fdoc, getDocs, limit, orderBy, query, updateDoc } from 'firebase/firestore'
 import { readPage } from '@/ai/read'
 import { db } from '@/firebase'
-import { makeThumb } from '@/lib/thumb'
+import { makeThumb, THUMB_V } from '@/lib/thumb'
 import type { Doc, Page } from '@/lib/types'
-import { getImage } from './docs'
+import { getImage, refreshDoc } from './docs'
 
 /** A thumbnail for an older document, made from its first page; written back to the document best effort. Null when there is no page image or no small enough thumbnail.
- *  A page without outline (read before quad/box existed) is read once more in the cloud for its outline, type and paper traits; the lines of that read are ignored. */
+ *  A page without quad is read once more in the cloud for its outline, type, paper traits and any missing labels/fields; the lines of that read are ignored. */
 export async function backfillThumb(uid: string, doc: Doc): Promise<string | null> {
   if ((doc.docTypeUser ?? doc.docType) === 'gift_card') return null
   const ref = fdoc(db, 'users', uid, 'docs', doc.id)
@@ -19,13 +19,16 @@ export async function backfillThumb(uid: string, doc: Doc): Promise<string | nul
   let docType: Doc['docType']
   let paper: Doc['paper']
   let done = true // false: the cloud was needed and failed, so thumbV stays unset and the next session retries
-  if (!quad && !box) {
+  if (!quad) {
     try {
       if (navigator.onLine === false) throw new Error('offline')
       const r = await readPage(jpeg)
-      const found = { ...(r.docType ? { docType: r.docType } : {}), ...(r.box ? { box: r.box } : {}), ...(r.quad ? { quad: r.quad } : {}), ...(r.paperColor ? { paperColor: r.paperColor } : {}), ...(r.ruling ? { ruling: r.ruling } : {}) }
+      const found = { ...(r.docType ? { docType: r.docType } : {}), ...(r.box ? { box: r.box } : {}), ...(r.quad ? { quad: r.quad } : {}), ...(r.paperColor ? { paperColor: r.paperColor } : {}), ...(r.ruling ? { ruling: r.ruling } : {}), labels: r.labels, fields: r.fields }
       const patch = Object.fromEntries(Object.entries(found).filter(([k]) => page[k as keyof Page] == null))
-      if (Object.keys(patch).length) await updateDoc(first.ref, patch).catch(() => {})
+      if (Object.keys(patch).length) {
+        await updateDoc(first.ref, patch).catch(() => {})
+        await refreshDoc(uid, doc.id).catch(() => {})
+      }
       ;({ box, quad } = { box: page.box ?? r.box, quad: page.quad ?? r.quad ?? undefined })
       docType = r.docType ?? undefined
       const color = page.paperColor ?? r.paperColor
@@ -35,7 +38,7 @@ export async function backfillThumb(uid: string, doc: Doc): Promise<string | nul
       done = false
     }
   }
-  const meta = { ...(done ? { thumbV: 2 } : {}), ...(docType && !doc.docType ? { docType } : {}), ...(paper && !doc.paper ? { paper } : {}) }
+  const meta = { ...(done ? { thumbV: THUMB_V } : {}), ...(docType && !doc.docType ? { docType } : {}), ...(paper && !doc.paper ? { paper } : {}) }
   if (docType === 'gift_card') {
     await updateDoc(ref, meta).catch(() => {}) // never a picture for a gift card
     return null

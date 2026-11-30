@@ -25,7 +25,7 @@ export default function PrintView({ type, doc, pages, photos, className }: { typ
   const first = pages.reduce<Page | undefined>((a, p) => (!a || p.index < a.index ? p : a), undefined)
   const hide = type === 'gift_card' // a gift card prints blurred and masked, whatever was shown on screen
   const mask = (t: string) => (hide ? maskDigits(t) : t)
-  const lines = pages.flatMap((p) => p.lines)
+  const lines = [...pages].sort((a, b) => a.index - b.index).flatMap((p) => p.lines)
   const groups: { label: string; lines: typeof lines }[] = []
   for (const l of lines) {
     const last = groups[groups.length - 1]
@@ -34,9 +34,9 @@ export default function PrintView({ type, doc, pages, photos, className }: { typ
   }
   return (
     <article className={cn('text-foreground', className)}>
-      <h1 className="font-page text-[1.75rem] font-bold tracking-tight">{doc.title}</h1>
+      <h1 className="wrap-anywhere font-page text-[1.75rem] font-bold tracking-tight">{mask(doc.title)}</h1>
       <p className="mt-1 text-[0.8125rem] text-muted-foreground">
-        {doc.subject}, {doc.updatedAt.toLocaleDateString('en', { year: 'numeric', month: 'long', day: 'numeric' })}
+        {[mask(doc.subject), doc.updatedAt.toLocaleDateString('en', { year: 'numeric', month: 'long', day: 'numeric' })].filter(Boolean).join(', ')}
       </p>
       {type === 'homework' && <HomeworkPrintStrip doc={doc} pages={pages} />}
       {(type === 'gift_card' || type === 'ticket_or_pass' || type === 'receipt') && (
@@ -63,7 +63,7 @@ export default function PrintView({ type, doc, pages, photos, className }: { typ
       ) : <div className="mt-8 space-y-4">
         {groups.map((g, i) => (
           <section key={i} className="grid grid-cols-[3rem_1fr] gap-x-4">
-            <span className="text-right font-mono text-[0.8125rem] text-muted-foreground">{g.label}</span>
+            <span className="text-right font-mono text-[0.8125rem] text-muted-foreground">{mask(g.label)}</span>
             <div className="space-y-1">
               {g.lines.map((l, j) => (
                 <p key={j} className={cn('break-inside-avoid font-page text-[1rem] leading-[1.6]', l.kind === 'printed' ? 'font-normal text-muted-foreground' : 'font-medium text-foreground')}>

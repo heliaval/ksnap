@@ -4,7 +4,6 @@ import { generateContent, getGenerativeModel, reply } from './mock'
 
 vi.mock('firebase/ai', async (orig) => ({ ...(await orig<typeof import('firebase/ai')>()), getGenerativeModel }))
 vi.mock('@/firebase', () => ({ ai: {}, getSetting: (k: string) => `${k} text` }))
-import { FIELD_PROMPT, fill } from './prompts'
 import { continuesDoc, fileDoc, keywordCandidates, searchDocs } from './library'
 
 const line = (text: string): Line => ({ label: '', kind: 'printed', text, render: 'ok', fix: null, edited: false })
@@ -13,7 +12,7 @@ beforeEach(() => generateContent.mockReset())
 describe('fileDoc', () => {
   it('parses labelled lines', async () => {
     reply('Title: Intermolecular forces\nType: Chemistry worksheet\nTags: Chemistry, Forces, #bonds')
-    expect(await fileDoc([line('x')])).toEqual({ title: 'Intermolecular forces', subject: 'Chemistry worksheet', tags: ['chemistry', 'forces', 'bonds'], fields: {}, source: 'device' })
+    expect(await fileDoc([line('x')])).toEqual({ title: 'Intermolecular forces', subject: 'Chemistry worksheet', tags: ['chemistry', 'forces', 'bonds'], source: 'device' })
   })
   it('masks a card number in the title, subject and tags', async () => {
     reply('Title: Card 6006 4912 3456 7890\nType: Gift 6006491234567890\nTags: gift, 6006-4912-3456-7890')
@@ -36,36 +35,14 @@ describe('fileDoc', () => {
   })
 })
 
-describe('fileDoc fields', () => {
-  const sent = () => generateContent.mock.calls.at(-1)![0] as string
-  it('asks for the type keys and returns the cleaned fields', async () => {
-    reply('Title: X\nType: Receipt\nTags: a\nStore: Greenway\nDate: Nov 22\nTotal: 36.01')
-    const r = await fileDoc([line('Milk | 3.49')], 'receipt')
-    expect(r.fields).toEqual({ Store: 'Greenway', Date: 'Nov 22', Total: '36.01' })
-    expect(r.title).toBe('X')
-    expect(sent().endsWith(fill(FIELD_PROMPT, { keys: 'Store, Date, Total' }))).toBe(true)
-    expect(sent()).toContain('Never include a card number or PIN')
-  })
-  it('sends the prompt unchanged for other and sticky notes', async () => {
-    for (const t of ['other', 'sticky_note'] as const) {
-      reply('Title: X\nType: Note\nTags: a')
-      expect((await fileDoc([line('hi')], t)).fields).toEqual({})
-      expect(sent()).toBe('title_prompt text\nhi')
-    }
-    reply('Title: X\nType: Note\nTags: a')
-    await fileDoc([line('hi')])
-    expect(sent()).toBe('title_prompt text\nhi')
-  })
-  it('drops unknown values, unasked keys and a card number', async () => {
-    reply('Title: Gift\nType: Gift card\nTags: a\nStore: Target\nBalance: unknown\nExpiry: 6006 4912 3456 7890\nPIN: 4821\nNumber: 6006491234567890')
-    const r = await fileDoc([line('Target')], 'gift_card')
-    expect(r.fields).toEqual({ Store: 'Target' })
-    expect(sent()).toContain('Store, Balance, Expiry')
-    expect(sent()).not.toContain('Number,')
-  })
-  it('returns no fields when the reply has none, and never throws', async () => {
-    reply('Title: X\nType: Receipt\nTags: a')
-    expect((await fileDoc([line('x')], 'receipt')).fields).toEqual({})
+describe('fileDoc prompt', () => {
+  it('asks for no fields and returns none', async () => {
+    reply('Title: X\nType: Receipt\nTags: a\nStore: Greenway')
+    const r = await fileDoc([line('hi')])
+    const sent = generateContent.mock.calls.at(-1)![0] as string
+    expect(sent).toBe('title_prompt text\nhi')
+    expect(sent).not.toContain('"unknown"')
+    expect(r).not.toHaveProperty('fields')
   })
 })
 
@@ -115,5 +92,9 @@ describe('keywordCandidates', () => {
     const docs = [doc('a', 'Lease', 1), doc('b', 'Groceries', 2, ['receipt']), doc('c', 'Chem', 3)]
     const r = keywordCandidates(docs, { c: 'the receipts total' }, 'receipts', 2)
     expect(r.map((d) => d.id)).toEqual(['c', 'b'])
+  })
+  it('matches hidden labels', () => {
+    const docs = [{ ...doc('a', 'Forest', 1), labels: ['admission'] }, doc('b', 'Chem', 3)]
+    expect(keywordCandidates(docs, {}, 'admission')[0].id).toBe('a')
   })
 })

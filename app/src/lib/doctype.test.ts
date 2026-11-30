@@ -1,12 +1,24 @@
 import { describe, expect, it } from 'vitest'
-import { cleanFields, DOC_TYPES, detectedType, effectiveType, FIELD_KEYS, keywordType, maskDigits, parseReadMeta, questionsAnswered, receiptItemCount, TYPE_LABEL } from './doctype'
+import { ALL_FIELD_KEYS, cleanFields, cleanLabels, DOC_TYPES, detectedType, effectiveType, FIELD_KEYS, keywordType, maskDigits, parseReadMeta, questionsAnswered, receiptItemCount, TYPE_LABEL, TYPE_WORDS } from './doctype'
 import type { Doc, DocType, Line, Page } from './types'
 
 const meta = (o: object) => parseReadMeta(JSON.stringify({ lines: [], ...o }))
 
 describe('parseReadMeta', () => {
   it('keeps a valid type and box', () => {
-    expect(meta({ docType: 'receipt', box: [10, 20, 900, 800] })).toEqual({ docType: 'receipt', box: [10, 20, 900, 800], quad: null, paperColor: null, ruling: null })
+    expect(meta({ docType: 'receipt', box: [10, 20, 900, 800] })).toEqual({ docType: 'receipt', box: [10, 20, 900, 800], quad: null, paperColor: null, ruling: null, labels: [], fields: {} })
+  })
+  it('returns cleaned labels and known fields', () => {
+    const r = meta({ docType: 'ticket_or_pass', labels: ['Ticket', 'Volunteer'], fields: { Event: '2026 Magical Forest', Date: 'Nov 27 - 29', Bogus: 'x' } })
+    expect(r.labels).toEqual(['ticket', 'volunteer'])
+    expect(r.fields).toEqual({ Event: '2026 Magical Forest', Date: 'Nov 27 - 29' })
+  })
+  it('parseReadMeta gift card', () => {
+    expect(meta({ docType: 'gift_card', fields: { Balance: '$25.00', Store: '4111111111111111' } }).fields).toEqual({ Balance: '$25.00' })
+  })
+  it('parseReadMeta bad shapes', () => {
+    expect(meta({ labels: 'a,b', fields: ['x'] })).toMatchObject({ labels: [], fields: {} })
+    expect(parseReadMeta('not json')).toMatchObject({ labels: [], fields: {} })
   })
   it('keeps a valid quad and drops an invalid one', () => {
     expect(meta({ quad: [100, 100, 900, 120, 880, 900, 120, 880] }).quad).toEqual([100, 100, 900, 120, 880, 900, 120, 880])
@@ -39,7 +51,7 @@ describe('parseReadMeta', () => {
     expect(meta({ box: [-20, 10.4, 1200, 999.6] }).box).toEqual([0, 10, 1000, 1000])
   })
   it('never throws on bad JSON or a non-object', () => {
-    for (const j of ['nope', 'null', '[]', '5', '']) expect(parseReadMeta(j)).toEqual({ docType: null, box: null, quad: null, paperColor: null, ruling: null })
+    for (const j of ['nope', 'null', '[]', '5', '']) expect(parseReadMeta(j)).toEqual({ docType: null, box: null, quad: null, paperColor: null, ruling: null, labels: [], fields: {} })
   })
   it('has a label for every type', () => {
     expect(TYPE_LABEL.ticket_or_pass).toBe('Pass or ticket')
@@ -205,5 +217,40 @@ describe('maskDigits', () => {
   })
   it('does not join two numbers a word apart into one run', () => {
     expect(maskDigits('1234 5678 and 90')).toBe('•••• 5678 and 90')
+  })
+})
+
+describe('cleanLabels', () => {
+  it('keeps strings, lowercased, trimmed, 1 to 40 chars, de-duplicated', () => {
+    expect(cleanLabels(['Magical Forest', 'magical forest', '  Event ', 42, '', 'x'.repeat(41)], 30)).toEqual(['magical forest', 'event'])
+  })
+  it('cleanLabels drops masked numbers', () => {
+    expect(cleanLabels(['card 4111 1111 1111 1111', 'pin 4821', 'admission'], 30)).toEqual(['admission'])
+  })
+  it('caps at max', () => {
+    expect(cleanLabels(Array.from({ length: 50 }, (_, i) => 'l' + i), 30)).toHaveLength(30)
+  })
+  it('returns [] for a non-array', () => {
+    expect(cleanLabels('a,b', 30)).toEqual([])
+  })
+  it('ALL_FIELD_KEYS is the distinct union of FIELD_KEYS', () => {
+    expect(ALL_FIELD_KEYS).toEqual([...new Set(Object.values(FIELD_KEYS).flat())])
+  })
+})
+
+describe('detectedType label fallback', () => {
+  it('uses page 1 labels when there is no type or subject keyword', () => {
+    expect(detectedType([mkPage({ labels: ['admission ticket'] })], '')).toBe('ticket_or_pass')
+  })
+  it('a subject keyword still wins over labels', () => {
+    expect(detectedType([mkPage({ labels: ['admission ticket'] })], 'Receipt')).toBe('receipt')
+  })
+})
+
+describe('TYPE_WORDS', () => {
+  it('has the spec words for every type', () => {
+    expect(TYPE_WORDS.ticket_or_pass).toEqual(['ticket', 'pass', 'admission', 'entry', 'event'])
+    expect(TYPE_WORDS.other).toEqual([])
+    expect(Object.keys(TYPE_WORDS).sort()).toEqual([...DOC_TYPES].sort())
   })
 })

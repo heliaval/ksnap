@@ -1,29 +1,32 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import AppHeader from '@/components/AppHeader'
 import type { DeviceState } from '@/components/DeviceControl'
 import { Button } from '@/components/ui/button'
 import DocumentScreen from '@/screens/DocumentScreen'
-import { acceptGroup, addPage, applyFix, dismissGroup, getImage, listenDoc, listenPages, retryPage, runPending, setDocType, setFields, setTitle, updateLine } from '@/data/docs'
+import { acceptGroup, addPage, applyFix, backfillMeta, deleteDocument, dismissGroup, getImage, listenDoc, listenPages, retryPage, runPending, setDocType, setFields, setTitle, updateLine } from '@/data/docs'
 import { signOut, useUser } from '@/auth'
 import { repairLatex } from '@/ai/repair'
 import { deviceStatus, prepareDevice } from '@/ai/device'
 import { renderCheck } from '@/lib/latex'
 import { appCheckMessage } from '@/lib/appCheck'
-import { pendingDelayMs, pendingWork } from '@/data/process'
+import { needsMeta, pendingDelayMs, pendingWork } from '@/data/process'
 import type { Doc, Page } from '@/lib/types'
 
 const message = appCheckMessage
 const fail = (fallback: string) => (e: unknown) => void toast.error(message(e, fallback))
 const deviceStates = { unavailable: 'unavailable', downloadable: 'ready', downloading: 'downloading', available: 'on' } as const
+const noPages: Page[] = []
 
 export default function Document({ uid, docId }: { uid: string; docId: string }) {
   const navigate = useNavigate()
+  const { hash } = useLocation()
   const user = useUser()
   const account = user ? { name: user.displayName, email: user.email, photoURL: user.photoURL, onSignOut: () => void signOut() } : undefined
   const [doc, setDoc] = useState<Doc | null | undefined>()
-  const [pages, setPages] = useState<Page[]>([])
+  const [pageSnapshot, setPages] = useState<Page[]>()
+  const pages = pageSnapshot ?? noPages
   const [photos, setPhotos] = useState<Record<string, string>>({})
   const [arriveId, setArriveId] = useState<string>()
   const [device, setDevice] = useState<DeviceState>('unavailable')
@@ -36,7 +39,20 @@ export default function Document({ uid, docId }: { uid: string; docId: string })
   const alive = useRef(true)
   useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
 
-  useEffect(() => listenDoc(uid, docId, setDoc), [uid, docId])
+  const deleting = useRef(false)
+  useEffect(() => listenDoc(uid, docId, (next) => {
+    if (next !== null || !deleting.current) setDoc(next)
+  }), [uid, docId])
+
+  async function remove() {
+    deleting.current = true
+    try {
+      await deleteDocument(uid, docId)
+      if (alive.current) navigate('/docs', { replace: true })
+    } finally {
+      deleting.current = false
+    }
+  }
   useEffect(() => {
     seen.current = {}
     asked.current = new Set()
@@ -87,6 +103,15 @@ export default function Document({ uid, docId }: { uid: string; docId: string })
     }, delay)
     return () => clearTimeout(t)
   }, [delay, hasWork, uid, docId])
+
+  // Documents read before labels existed get them once per document per session; a failure retries on a later visit.
+  const backfilled = useRef(new Set<string>())
+  const stale = needsMeta(pages)
+  useEffect(() => {
+    if (!stale || backfilled.current.has(docId)) return
+    backfilled.current.add(docId)
+    backfillMeta(uid, docId).catch((e) => console.error('Backfilling labels failed', e))
+  }, [stale, uid, docId])
 
   useEffect(() => {
     deviceStatus().then((s) => setDevice(deviceStates[s]), () => {}).finally(() => setResolved(true)) // a failed check counts as unavailable
@@ -148,8 +173,11 @@ export default function Document({ uid, docId }: { uid: string; docId: string })
   return (
     <DocumentScreen
       doc={doc}
+      onDelete={remove}
       account={account}
       pages={pages}
+      pagesReady={pageSnapshot !== undefined}
+      pageTarget={hash.slice(1)}
       photos={photos}
       device={device}
       deviceProgress={progress}
@@ -159,7 +187,7 @@ export default function Document({ uid, docId }: { uid: string; docId: string })
       onTitle={(title, subject) => setTitle(uid, docId, title, subject, 'user').catch(fail('The title did not save. Try again.'))}
       onShowAs={(t) => setDocType(uid, docId, t).catch(fail('The view did not change. Try again.'))}
       onFields={(f) => setFields(uid, docId, f).catch(fail('The fields did not save. Try again.'))}
-      onAddFile={(f) => addPage(uid, docId, f).catch(fail('That page could not be added. Try again.'))}
+      onAddFile={(f, onAdded) => addPage(uid, docId, f, (id) => { if (alive.current) onAdded(id) }).catch(fail('That page could not be added. Try again.'))}
       onReject={(reason) => toast.error('File not added', { description: reason })}
       onRetry={(id) => retryPage(uid, docId, id).catch(fail('That page could not be read again. Try again.'))}
       onEditLine={(id, i, t) => updateLine(uid, docId, id, i, t).catch(fail('That edit did not save. Try again.'))}

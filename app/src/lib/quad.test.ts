@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Quad } from './types'
-import { applyH, coversPage, homography, parseQuad, warpSize } from './quad'
+import { applyH, coversPage, homography, insetQuad, parseQuad, warpSize } from './quad'
 
 describe('parseQuad', () => {
   it('keeps a valid tilted quad', () => {
@@ -62,4 +62,18 @@ describe('warpSize', () => {
   it('uses the photo size when it fits', () => expect(warpSize(full, 1024, 768)).toEqual({ w: 1024, h: 768 }))
   it('caps the long side at 1024', () => expect(warpSize(full, 2048, 1536)).toEqual({ w: 1024, h: 768 }))
   it('is null under 64 px', () => expect(warpSize([0, 0, 200, 0, 200, 200, 0, 200], 200, 200)).toBeNull())
+})
+
+describe('insetQuad', () => {
+  it('moves each corner 1.5% toward the centroid', () => {
+    expect(insetQuad([100, 100, 900, 100, 900, 900, 100, 900])).toEqual([106, 106, 894, 106, 894, 894, 106, 894])
+  })
+  it('returns the same quad for f = 0', () => {
+    const q: Quad = [120, 90, 880, 140, 860, 930, 100, 880]
+    expect(insetQuad(q, 0)).toEqual(q)
+  })
+  it('always gives a quad parseQuad accepts', () => {
+    for (const q of [[120, 90, 880, 140, 860, 930, 100, 880], [300, 300, 620, 300, 620, 620, 300, 620], [0, 0, 1000, 0, 1000, 1000, 0, 1000]] as Quad[])
+      expect(parseQuad(insetQuad(q))).toEqual(insetQuad(q))
+  })
 })

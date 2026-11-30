@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Doc } from './types'
+import { THUMB_V } from './thumb'
 import { resetThumbState, useThumb } from './useThumb'
 
 let observers: { cb: IntersectionObserverCallback; el: Element; opts?: IntersectionObserverInit }[] = []
@@ -13,7 +14,7 @@ class FakeIO {
   unobserve() {}
 }
 const show = (i = observers.length - 1) => act(async () => observers[i].cb([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver))
-const mk = (id: string, thumb?: string) => ({ id, thumb, thumbV: thumb ? 2 : undefined, title: '' }) as unknown as Doc
+const mk = (id: string, thumb?: string, thumbV = thumb ? THUMB_V : undefined) => ({ id, thumb, thumbV, title: '' }) as unknown as Doc
 const mount = (d: Doc, enabled: boolean, load?: (d: Doc) => Promise<string | null>, scope = 'u1') => {
   const h = renderHook(() => useThumb(d, enabled, load, scope))
   act(() => h.result.current.ref(document.createElement('div')))
@@ -30,6 +31,19 @@ describe('useThumb', () => {
     expect(result.current.src).toBe('data:t')
     expect(observers).toHaveLength(0)
     expect(load).not.toHaveBeenCalled()
+  })
+  it('is version 3', () => expect(THUMB_V).toBe(3))
+  it('remakes a thumbnail older than THUMB_V, showing the old one meanwhile', async () => {
+    const load = vi.fn(async () => 'data:new')
+    const { result } = mount(mk('a', 'data:old', 2), true, load)
+    expect(result.current.src).toBe('data:old')
+    expect(observers).toHaveLength(1)
+    await show()
+    expect(load).toHaveBeenCalledTimes(1)
+  })
+  it('keeps a thumbnail at THUMB_V', () => {
+    mount(mk('a', 'data:t', 3), true, vi.fn())
+    expect(observers).toHaveLength(0)
   })
   it('loads only after the row intersects, with a 200px margin', async () => {
     const load = vi.fn(async () => 'data:made')

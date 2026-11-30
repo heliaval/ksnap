@@ -149,10 +149,14 @@ describe('TypeView homework strip', () => {
 })
 
 describe('DocumentScreen homework', () => {
-  it('shows the strip above the pages and passes only cleaned fields to onFields', () => {
+  it('leads with the questions and answers and saves cleaned fields from Details', () => {
     const onFields = vi.fn()
     const { container } = render(<MemoryRouter><DocumentScreen doc={hwDoc} pages={hwPages} photos={{}} device="unavailable" onFields={onFields} /></MemoryRouter>)
-    expect(container.querySelector('main [aria-label="Homework header"]')).toBeTruthy()
+    const overview = screen.getByRole('tabpanel', { name: 'Overview' })
+    expect(overview.textContent).toContain('Set 2')
+    expect(overview.querySelector('[aria-label="Homework header"]')).toBeNull()
+    expect(within(overview).queryByLabelText('Assignment')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }))
     const subject = within(container.querySelector('main')!).getByLabelText('Subject')
     fireEvent.change(subject, { target: { value: 'unknown' } })
     fireEvent.blur(subject)
@@ -161,6 +165,35 @@ describe('DocumentScreen homework', () => {
   it('shows no strip for other types', () => {
     const { container } = render(<MemoryRouter><DocumentScreen doc={hwDoc} pages={hwPages.map((p) => ({ ...p, docType: 'receipt' as const }))} photos={{}} device="unavailable" /></MemoryRouter>)
     expect(container.querySelector('[aria-label="Homework header"]')).toBeNull()
+  })
+})
+
+describe('DocumentScreen parsed templates', () => {
+  it.each([
+    ['homework', 'Homework', { Assignment: 'Set 2' }],
+    ['receipt', 'Receipt', { Store: 'Market', Total: '$4.25' }],
+    ['ticket_or_pass', 'Pass or ticket', { Event: 'Ferry', Time: '9 AM', Seat: '14' }],
+    ['other', 'Transcription', {}],
+  ] as const)('renders %s source text once and in page order', (type, label, fields) => {
+    const p1 = pg('p1', 0, [ln('15', 'printed', 'First prompt'), ln('', 'handwritten', 'First answer')], type)
+    const p2 = pg('p2', 1, [ln('', 'printed', 'Second sheet note')], type)
+    render(<MemoryRouter><DocumentScreen doc={{ ...hwDoc, docTypeUser: type, fields }} pages={[p2, p1]} photos={{}} device="unavailable" /></MemoryRouter>)
+    const content = within(screen.getByRole('tabpanel', { name: 'Overview' }))
+    expect(content.getByRole('region', { name: label })).toBeTruthy()
+    const prompt = content.getByText('First prompt')
+    const answer = content.getByText('First answer')
+    const next = content.getByText('Second sheet note')
+    expect(prompt.compareDocumentPosition(answer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(answer.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('aligns itemized receipt rows and keeps unreadable-to-the-table source lines', () => {
+    const p = pg('p1', 0, [ln('', 'printed', 'Item | Qty | Price'), ln('', 'printed', 'Oats | 1 | 4.25'), ln('', 'printed', 'Keep your receipt')], 'receipt')
+    render(<MemoryRouter><DocumentScreen doc={hwDoc} pages={[p]} photos={{}} device="unavailable" /></MemoryRouter>)
+    const content = within(screen.getByRole('tabpanel', { name: 'Overview' }))
+    expect(content.getByRole('columnheader', { name: 'Price' })).toBeTruthy()
+    expect(content.getByRole('cell', { name: '4.25' })).toBeTruthy()
+    expect(content.getByText('Keep your receipt')).toBeTruthy()
   })
 })
 
@@ -308,14 +341,15 @@ describe('DocumentScreen gift card privacy', () => {
   const open = () => render(<MemoryRouter><DocumentScreen doc={scanDoc()} pages={gcPages} photos={photos} device="unavailable" /></MemoryRouter>)
   it('masks the page lines and the photos until Show, then shows them, then Hide masks again', () => {
     const m = within(open().container.querySelector('main')!)
-    expect(m.getByText('Card •••• •••• •••• 7890')).toBeTruthy()
+    expect(within(m.getByRole('tabpanel', { name: 'Overview' })).getByText('Card •••• •••• •••• 7890')).toBeTruthy()
+    fireEvent.click(m.getByRole('tab', { name: 'Pages' }))
+    fireEvent.click(m.getByRole('button', { name: 'Show scan' }))
     expect(m.getByAltText('Photo of page 1').className).toContain('blur-md')
-    expect(m.getByAltText('Page 1 thumbnail').className).toContain('blur-md')
     fireEvent.click(m.getByRole('button', { name: 'Show gift card details' }))
-    expect(m.getByText('Card 6006 4912 3456 7890')).toBeTruthy()
+    expect(within(m.getByRole('tabpanel', { name: 'Pages' })).getByText('Card 6006 4912 3456 7890')).toBeTruthy()
     expect(m.getByAltText('Photo of page 1').className).not.toContain('blur-md')
     fireEvent.click(m.getByRole('button', { name: 'Hide gift card details' }))
-    expect(m.getByText('Card •••• •••• •••• 7890')).toBeTruthy()
+    expect(within(m.getByRole('tabpanel', { name: 'Pages' })).getByText('Card •••• •••• •••• 7890')).toBeTruthy()
   })
   it('prints masked and blurred even after Show', () => {
     const { container } = open()
@@ -343,11 +377,11 @@ describe('DocumentScreen reveal reset', () => {
     const { container, rerender } = render(view('gift_card'))
     const m = () => within(container.querySelector('main')!)
     fireEvent.click(m().getByRole('button', { name: 'Show gift card details' }))
-    expect(m().getByText('Card 6006 4912 3456 7890')).toBeTruthy()
+    expect(within(m().getByRole('tabpanel', { name: 'Overview' })).getByText('Card 6006 4912 3456 7890')).toBeTruthy()
     rerender(view('receipt'))
     rerender(view('gift_card'))
     expect(m().getByRole('button', { name: 'Show gift card details' })).toBeTruthy()
-    expect(m().getByText('Card •••• •••• •••• 7890')).toBeTruthy()
+    expect(within(m().getByRole('tabpanel', { name: 'Overview' })).getByText('Card •••• •••• •••• 7890')).toBeTruthy()
   })
 })
 
@@ -405,5 +439,41 @@ describe('TypeView receipt', () => {
     expect(container.querySelector('img')).toBeTruthy()
     expect(container.querySelector('dl')!.textContent).toContain('$7.69')
     expect(container.querySelector('dl')!.textContent).toContain('2 items')
+  })
+})
+
+describe('DocumentScreen Details labels', () => {
+  const lDoc: Doc = { ...doc, tags: ['volunteer'], labels: ['volunteer', 'magical forest', 'admission'] }
+  const openDetails = (d: Doc, device: 'on' | 'ready' | 'unavailable' = 'unavailable') => {
+    const r = render(<MemoryRouter><DocumentScreen doc={d} pages={pages} photos={{}} device={device} /></MemoryRouter>)
+    fireEvent.click(within(r.container.querySelector('main')!).getByRole('button', { name: 'Details' }))
+    return within(r.container.querySelector('main')!)
+  }
+  it('reveals the hidden labels on request and hides them again', () => {
+    const m = openDetails(lDoc)
+    const toggle = m.getByRole('button', { name: 'Show all labels (2)' })
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(m.queryByText('magical forest')).toBeNull()
+    fireEvent.click(toggle)
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(within(m.getByLabelText('All labels')).getByText('magical forest')).toBeTruthy()
+    expect(m.getByText('admission')).toBeTruthy()
+    expect(toggle.textContent).toBe('Hide labels')
+    fireEvent.click(toggle)
+    expect(m.queryByText('magical forest')).toBeNull()
+  })
+  it('offers no toggle when the labels add nothing beyond the tags', () => {
+    const m = openDetails({ ...lDoc, labels: ['volunteer'] })
+    expect(m.queryByRole('button', { name: /labels/ })).toBeNull()
+  })
+  it('shows no on-device box once it is on, and the turn-on control while it is off', () => {
+    expect(openDetails(lDoc, 'on').queryByText('On-device AI is on')).toBeNull()
+    cleanup()
+    expect(openDetails(lDoc, 'ready').getByRole('button', { name: 'Turn on on-device AI' })).toBeTruthy()
+  })
+  it('renders no photo in the Overview of a done ticket', () => {
+    const tPages = [{ ...pg('p1', 0, [ln('', 'printed', 'Magical Forest')], 'ticket_or_pass'), box: null }]
+    const { container } = render(<MemoryRouter><DocumentScreen doc={doc} pages={tPages} photos={photos} device="unavailable" /></MemoryRouter>)
+    expect(within(container.querySelector('main')!).getByRole('tabpanel', { name: 'Overview' }).querySelector('img')).toBeNull()
   })
 })

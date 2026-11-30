@@ -1,5 +1,5 @@
 import {
-  addDoc, collection, deleteDoc, doc as fdoc, getDoc, getDocs, onSnapshot, orderBy, query, runTransaction, serverTimestamp, updateDoc, writeBatch,
+  addDoc, collection, deleteDoc, doc as fdoc, getDoc, getDocs, limit, onSnapshot, orderBy, query, runTransaction, serverTimestamp, updateDoc, writeBatch,
   type DocumentData, type Unsubscribe,
 } from 'firebase/firestore'
 import { db } from '@/firebase'
@@ -9,13 +9,13 @@ import { repairLatex } from '@/ai/repair'
 import { deviceStatus } from '@/ai/device'
 import { cleanFields } from '@/lib/doctype'
 import { downscaleToJpeg } from '@/lib/image'
-import { makeThumb } from '@/lib/thumb'
+import { makeThumb, THUMB_V } from '@/lib/thumb'
 import { forgetThumb } from '@/lib/useThumb'
 import { renderCheck } from '@/lib/latex'
 import type { Doc, DocType, Line, Page } from '@/lib/types'
-import { fileIfReady, nextIndex, pendingWork, processPage, seenPages, suggestGroup, titlePatch } from './process'
+import { acceptGroup as moveGroupPage, derivedMeta, fileIfReady, needsMeta, nextIndex, pendingWork, processPage, seenPages, suggestGroup, titlePatch } from './process'
 
-export { acceptGroup, dismissGroup, titlePatch } from './process'
+export { dismissGroup, titlePatch } from './process'
 
 const MAX_JPEG = 900000 // firestore.rules: images.jpeg must be shorter
 const TOO_BIG = 'The photo is too large to store. Try a smaller photo.'
@@ -65,10 +65,16 @@ async function process(uid: string, docId: string, pageId: string, jpeg: string,
   const saveThumb: Parameters<typeof processPage>[0]['saveThumb'] = async (b64, meta) => {
     if (meta.docType === 'gift_card') return
     const thumb = await makeThumb('data:image/jpeg;base64,' + b64, meta.box, meta.quad)
-    if (thumb) await updateDoc(docRef(uid, docId), { thumb, thumbV: 2 })
+    if (thumb) await updateDoc(docRef(uid, docId), { thumb, thumbV: THUMB_V })
+  }
+  let done = false
+  const savePage = async (p: Partial<Page>) => {
+    await updateDoc(pageRef(uid, docId, pageId), p)
+    done = p.status === 'done'
   }
   try {
-    await processPage({ read: readPage, repair: repairLatex, savePage: (p) => updateDoc(pageRef(uid, docId, pageId), p), ...(index === 0 ? { saveThumb } : {}) }, jpeg)
+    await processPage({ read: readPage, repair: repairLatex, savePage, ...(index === 0 ? { saveThumb } : {}) }, jpeg)
+    if (done) await refreshDoc(uid, docId).catch((e) => console.error('Refreshing the document failed', e))
     if ((await deviceStatus()) === 'available') await runPending(uid, docId)
   } catch (e) {
     console.error('Processing page failed', e)
@@ -97,7 +103,7 @@ export async function runPending(uid: string, docId: string): Promise<void> {
   }
 }
 
-export async function addPage(uid: string, docId: string, file: Blob): Promise<void> {
+export async function addPage(uid: string, docId: string, file: Blob, onAdded?: (pageId: string) => void): Promise<void> {
   let jpeg = await downscaleToJpeg(file)
   if (jpeg.length >= MAX_JPEG) jpeg = await downscaleToJpeg(file, 1024, 0.7)
   const tooBig = jpeg.length >= MAX_JPEG
@@ -122,6 +128,7 @@ export async function addPage(uid: string, docId: string, file: Blob): Promise<v
     if (!stale) break
     if (attempt === 1) throw new Error('The document changed while adding the page. Try again.')
   }
+  onAdded?.(pRef.id)
   if (!tooBig) await process(uid, docId, pRef.id, jpeg, index)
 }
 
@@ -148,7 +155,7 @@ export const updateLine = async (uid: string, docId: string, pageId: string, i: 
 export const applyFix = (uid: string, docId: string, pageId: string, i: number, text: string, source: Fixer, expectedText: string) =>
   editLine(uid, docId, pageId, i, text, source, expectedText)
 
-export async function setTitle(uid: string, docId: string, title: string, subject: string, source: Fixer | 'user', extra: { tags?: string[]; searchText?: string; fields?: Record<string, string>; paper?: Doc['paper']; docType?: DocType } = {}): Promise<void> {
+export async function setTitle(uid: string, docId: string, title: string, subject: string, source: Fixer | 'user', extra: { tags?: string[]; searchText?: string; fields?: Record<string, string>; paper?: Doc['paper']; docType?: DocType; labels?: string[] } = {}): Promise<void> {
   const ref = docRef(uid, docId)
   await runTransaction(db, async (tx) => {
     const patch = titlePatch(toDoc(docId, (await tx.get(ref)).data()!), { title, subject, ...extra }, source)
@@ -159,6 +166,39 @@ export async function setTitle(uid: string, docId: string, title: string, subjec
 /** The user's "Show as" choice; null goes back to Automatic. */
 export async function setDocType(uid: string, docId: string, t: DocType | null): Promise<void> {
   await updateDoc(docRef(uid, docId), { docTypeUser: t, updatedAt: serverTimestamp() })
+  await refreshDoc(uid, docId).catch((e) => console.error('Refreshing the document failed', e))
+}
+
+/** Recomputes the doc's docType, labels and fields from its pages; writes only the keys that changed, never updatedAt. */
+export async function refreshDoc(uid: string, docId: string): Promise<void> {
+  const pages = (await getDocs(query(pagesOf(uid, docId), orderBy('index')))).docs.map((p) => toPage(p.id, p.data()))
+  const ref = docRef(uid, docId)
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref)
+    if (!snap.exists()) return
+    const current = toDoc(docId, snap.data())
+    const changed = Object.entries(derivedMeta(current, pages)).filter(([k, v]) => JSON.stringify(current[k as keyof Doc]) !== JSON.stringify(v))
+    if (changed.length) tx.update(ref, Object.fromEntries(changed))
+  })
+}
+
+/** Old documents: page 1 is read once more in the cloud for labels and fields only (its lines are ignored). A failed read writes nothing, so a later visit retries. */
+export async function backfillMeta(uid: string, docId: string): Promise<void> {
+  const first = (await getDocs(query(pagesOf(uid, docId), orderBy('index'), limit(1)))).docs[0]
+  if (!first) return
+  const page = toPage(first.id, first.data())
+  if (!needsMeta([page])) return
+  const jpeg = await getImage(uid, docId, first.id)
+  if (!jpeg) return
+  const r = await readPage(jpeg)
+  await updateDoc(pageRef(uid, docId, first.id), { labels: r.labels, fields: r.fields, ...(r.docType && !page.docType ? { docType: r.docType } : {}) })
+  await refreshDoc(uid, docId)
+}
+
+/** Moves the suggested page into its target document, then refreshes the target's metadata. */
+export async function acceptGroup(uid: string, docId: string): Promise<void> {
+  const target = await moveGroupPage(uid, docId)
+  if (target) await refreshDoc(uid, target).catch((e) => console.error('Refreshing the document failed', e))
 }
 
 /** The user's edit of the type fields; filing never overwrites them after this. */

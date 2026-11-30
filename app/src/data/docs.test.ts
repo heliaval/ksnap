@@ -3,6 +3,10 @@ const fs = vi.hoisted(() => ({
   updateDoc: vi.fn(async () => {}),
   deleteDoc: vi.fn(async () => {}),
   getDocs: vi.fn(),
+  getDoc: vi.fn(),
+  readPage: vi.fn(),
+  txUpdate: vi.fn(),
+  current: {} as Record<string, unknown>,
   commit: vi.fn(async () => {}),
   batches: [] as string[][],
   log: [] as string[],
@@ -12,6 +16,11 @@ vi.mock('firebase/firestore', async (orig) => ({
   updateDoc: fs.updateDoc,
   deleteDoc: fs.deleteDoc,
   getDocs: fs.getDocs,
+  getDoc: fs.getDoc,
+  query: (c: unknown) => c,
+  orderBy: () => null,
+  runTransaction: async (_db: unknown, fn: (tx: unknown) => Promise<unknown>) =>
+    fn({ get: async () => ({ exists: () => true, data: () => fs.current }), update: fs.txUpdate }),
   collection: (_p: unknown, name: string) => name,
   writeBatch: () => {
     const ops: string[] = []
@@ -22,8 +31,9 @@ vi.mock('firebase/firestore', async (orig) => ({
   serverTimestamp: () => 'ts',
 }))
 vi.mock('@/firebase', () => ({ db: {} }))
+vi.mock('@/ai/read', () => ({ readPage: fs.readPage }))
 import type { Line } from '@/lib/types'
-import { deleteDocument, lineEditPatch, setDocType, setFields } from './docs'
+import { backfillMeta, deleteDocument, lineEditPatch, refreshDoc, setDocType, setFields } from './docs'
 
 const line = (text: string): Line => ({ label: 'Q1', kind: 'printed', text, render: 'ok', fix: null, edited: false })
 
@@ -54,6 +64,8 @@ describe('fixAllowed', () => {
 
 describe('setDocType', () => {
   it('writes docTypeUser and updatedAt, and null for Automatic', async () => {
+    fs.getDocs.mockResolvedValue({ docs: [] })
+    fs.current = { title: '', subject: '', tags: [] }
     await setDocType('u', 'd', 'receipt')
     expect(fs.updateDoc).toHaveBeenLastCalledWith('ref', { docTypeUser: 'receipt', updatedAt: 'ts' })
     await setDocType('u', 'd', null)
@@ -107,5 +119,90 @@ describe('deleteDocument', () => {
     await deleteDocument('u', 'd')
     expect(fs.batches).toEqual([])
     expect(fs.deleteDoc).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('refreshDoc', () => {
+  const pages = (...ps: object[]) => fs.getDocs.mockResolvedValue({ docs: ps.map((p, i) => ({ id: 'p' + i, data: () => ({ index: i, status: 'done', lines: [], ...p }) })) })
+  beforeEach(() => fs.txUpdate.mockClear())
+
+  it('writes only the changed keys, without updatedAt', async () => {
+    pages({ docType: 'receipt', labels: ['groceries'], fields: { Total: '$3' } })
+    fs.current = { title: 'T', subject: '', tags: ['food'], docType: 'receipt', labels: [] }
+    await refreshDoc('u', 'd')
+    expect(fs.txUpdate).toHaveBeenCalledTimes(1)
+    expect(fs.txUpdate).toHaveBeenCalledWith('ref', { labels: ['food', 'groceries', 'receipt', 'purchase', 'store', 'bill'], fields: { Total: '$3' } })
+  })
+  it('writes nothing when everything is equal', async () => {
+    pages({ docType: 'receipt', labels: ['groceries'], fields: { Total: '$3' } })
+    fs.current = { title: 'T', subject: '', tags: ['food'], docType: 'receipt', labels: ['food', 'groceries', 'receipt', 'purchase', 'store', 'bill'], fields: { Total: '$3' } }
+    await refreshDoc('u', 'd')
+    expect(fs.txUpdate).not.toHaveBeenCalled()
+  })
+  it('never touches user fields or docTypeUser', async () => {
+    pages({ docType: 'receipt', fields: { Total: '$3' } })
+    fs.current = { title: 'T', subject: '', tags: [], docTypeUser: 'homework', fieldsUserSet: true, fields: { Subject: 'Mine' } }
+    await refreshDoc('u', 'd')
+    const patch = fs.txUpdate.mock.calls[0][1]
+    expect(patch).not.toHaveProperty('fields')
+    expect(patch).not.toHaveProperty('docTypeUser')
+    expect(patch).toEqual({ docType: 'receipt', labels: ['homework', 'worksheet', 'assignment', 'school'] })
+  })
+})
+
+describe('backfillMeta', () => {
+  const firstPage = (p: object) => fs.getDocs.mockResolvedValue({ docs: [{ id: 'p0', data: () => ({ index: 0, status: 'done', lines: [], ...p }) }] })
+  const image = (jpeg: string | undefined) => fs.getDoc.mockResolvedValue({ data: () => (jpeg ? { jpeg } : undefined) })
+  const reads = (r: object) => fs.readPage.mockResolvedValue({ lines: [], docType: null, labels: [], fields: {}, ...r })
+  beforeEach(() => {
+    fs.updateDoc.mockClear()
+    fs.txUpdate.mockClear()
+    fs.readPage.mockReset()
+    fs.current = { title: 'T', subject: '', tags: [] }
+  })
+
+  it('writes labels and fields, plus docType when the page had none, then refreshes the doc', async () => {
+    firstPage({})
+    image('AAAA')
+    reads({ docType: 'ticket_or_pass', labels: ['magical forest'], fields: { Event: 'Forest' } })
+    await backfillMeta('u', 'd')
+    expect(fs.readPage).toHaveBeenCalledWith('AAAA')
+    expect(fs.updateDoc).toHaveBeenCalledWith('ref', { labels: ['magical forest'], fields: { Event: 'Forest' }, docType: 'ticket_or_pass' })
+    expect(fs.txUpdate).toHaveBeenCalled() // refreshDoc ran
+  })
+  it('keeps the page docType it already had', async () => {
+    firstPage({ docType: 'receipt' })
+    image('AAAA')
+    reads({ docType: 'ticket_or_pass', labels: ['x'] })
+    await backfillMeta('u', 'd')
+    expect(fs.updateDoc).toHaveBeenCalledWith('ref', { labels: ['x'], fields: {} })
+  })
+  it('a read with no labels writes labels: [] so it is not read again', async () => {
+    firstPage({})
+    image('AAAA')
+    reads({})
+    await backfillMeta('u', 'd')
+    expect(fs.updateDoc).toHaveBeenCalledWith('ref', { labels: [], fields: {} })
+  })
+  it('a read that rejects writes nothing', async () => {
+    firstPage({})
+    image('AAAA')
+    fs.readPage.mockRejectedValue(new Error('offline'))
+    await backfillMeta('u', 'd').catch(() => {})
+    expect(fs.updateDoc).not.toHaveBeenCalled()
+    expect(fs.txUpdate).not.toHaveBeenCalled()
+  })
+  it('no image writes nothing and does not read', async () => {
+    firstPage({})
+    image(undefined)
+    await backfillMeta('u', 'd')
+    expect(fs.readPage).not.toHaveBeenCalled()
+    expect(fs.updateDoc).not.toHaveBeenCalled()
+  })
+  it('skips a page that already has labels', async () => {
+    firstPage({ labels: [] })
+    image('AAAA')
+    await backfillMeta('u', 'd')
+    expect(fs.readPage).not.toHaveBeenCalled()
   })
 })

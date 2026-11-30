@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ReadParseError } from '@/lib/lines'
 import type { Doc, Line, Page } from '@/lib/types'
-import { acceptPlan, nextIndex, fileIfReady, paperOf, pendingWork, pendingDelayMs, pickGroup, processPage, searchTextOf, titlePatch } from './process'
+import { acceptPlan, derivedMeta, needsMeta, nextIndex, fileIfReady, paperOf, pendingWork, pendingDelayMs, pickGroup, processPage, searchTextOf, titlePatch } from './process'
 
 const line = (text: string, render: Line['render'] = 'ok'): Line => ({ label: 'Q1', kind: 'printed', text, render, fix: null, edited: false })
 const read = (lines: Line[]) => vi.fn(async () => ({ lines, ms: 12, model: 'm' })) as never
@@ -78,6 +78,17 @@ describe('processPage', () => {
     expect(savePage.mock.calls[1][0]).not.toHaveProperty('ruling')
   })
 
+  it('saves labels and fields only when non-empty', async () => {
+    const savePage = vi.fn(async (_p: Partial<Page>) => {})
+    const r = vi.fn(async () => ({ lines: [line('a')], ms: 1, model: 'm', docType: null, box: null, quad: null, labels: ['ticket'], fields: { Event: 'Forest' } })) as never
+    await processPage({ read: r, repair: async () => null, savePage }, 'jpeg')
+    expect(savePage.mock.calls[0][0]).toMatchObject({ labels: ['ticket'], fields: { Event: 'Forest' } })
+    const none = vi.fn(async () => ({ lines: [line('a')], ms: 1, model: 'm', docType: null, box: null, quad: null, labels: [], fields: {} })) as never
+    await processPage({ read: none, repair: async () => null, savePage }, 'jpeg')
+    expect(savePage.mock.calls[1][0]).not.toHaveProperty('labels')
+    expect(savePage.mock.calls[1][0]).not.toHaveProperty('fields')
+  })
+
   it('keeps the line failed when repair returns null', async () => {
     const savePage = vi.fn(async (_p: Partial<Page>) => {})
     await processPage({ read: read([line('$x', 'failed')]), repair: async () => null, savePage }, 'jpeg')
@@ -120,21 +131,27 @@ describe('titlePatch', () => {
 })
 
 describe('fileIfReady', () => {
-  const fileDoc = vi.fn(async (_lines: Line[], _type?: string) => ({ title: 'T', subject: 'S', tags: ['a'], fields: { Store: 'G' }, source: 'cloud' as const }))
+  const fileDoc = vi.fn(async (_lines: Line[]) => ({ title: 'T', subject: 'S', tags: ['a'], source: 'cloud' as const }))
   it('files once every page is done', async () => {
     const save = vi.fn(async () => {})
     await fileIfReady({ doc: doc(), pages: [page('done'), page('done')], fileDoc, save })
-    expect(fileDoc).toHaveBeenCalledWith([line('hi'), line('hi')], 'other')
+    expect(fileDoc).toHaveBeenCalledWith([line('hi'), line('hi')])
     // The caller saves through the setTitle transaction, which re-checks titleUserSet on fresh data.
-    expect(save).toHaveBeenCalledWith({ title: 'T', subject: 'S', tags: ['a'], fields: { Store: 'G' }, searchText: 'hi hi' }, 'cloud')
+    expect(save).toHaveBeenCalledWith({ title: 'T', subject: 'S', tags: ['a'], searchText: 'hi hi', docType: 'other', labels: ['a'], fields: {} }, 'cloud')
   })
-  it('files with the effective type', async () => {
-    const save = vi.fn(async () => {})
-    fileDoc.mockClear()
-    await fileIfReady({ doc: doc({ docTypeUser: 'gift_card' }), pages: [page('done')], fileDoc, save })
-    expect(fileDoc).toHaveBeenCalledWith([line('hi')], 'gift_card')
-    await fileIfReady({ doc: doc(), pages: [{ ...page('done'), docType: 'receipt' }], fileDoc, save })
-    expect(fileDoc).toHaveBeenLastCalledWith([line('hi')], 'receipt')
+  it('saves docType, labels and fields equal to derivedMeta of the doc with the new tags', async () => {
+    const save = vi.fn(async (_n: unknown, _s: unknown) => {})
+    const d = doc({ fields: { Store: 'Old' } })
+    const pages = [{ ...page('done'), docType: 'receipt' as const, labels: ['groceries'], fields: { Total: '$3.49' } }]
+    await fileIfReady({ doc: d, pages, fileDoc, save })
+    const m = derivedMeta({ ...d, tags: ['a'], subject: 'S' }, pages)
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ docType: m.docType, labels: m.labels, fields: m.fields }), 'cloud')
+    expect(m.fields).toEqual({ Store: 'Old', Total: '$3.49' })
+  })
+  it('leaves fields out once the user set them', async () => {
+    const save = vi.fn(async (_n: unknown, _s: unknown) => {})
+    await fileIfReady({ doc: doc({ fieldsUserSet: true }), pages: [page('done')], fileDoc, save })
+    expect(save.mock.calls[0][0]).not.toHaveProperty('fields')
   })
   it('keeps the existing title when filing throws', async () => {
     const save = vi.fn(async () => {})
@@ -149,6 +166,33 @@ describe('fileIfReady', () => {
     await fileIfReady({ doc: doc({ titleUserSet: true }), pages: [page('done')], fileDoc, save })
     expect(fileDoc).not.toHaveBeenCalled()
     expect(save).not.toHaveBeenCalled()
+  })
+})
+
+describe('derivedMeta', () => {
+  const ticket = { ...page('done'), docType: 'ticket_or_pass' as const, labels: ['magical forest'], fields: { Event: '2026 Magical Forest', Date: 'Nov 27 - 29' } }
+  it('merges tags, page labels and type words, and the type fields', () => {
+    expect(derivedMeta(doc({ tags: ['volunteer'], fields: { Subject: 'Math' } }), [ticket])).toEqual({
+      docType: 'ticket_or_pass',
+      labels: ['volunteer', 'magical forest', 'ticket', 'pass', 'admission', 'entry', 'event'],
+      fields: { Event: '2026 Magical Forest', Date: 'Nov 27 - 29' },
+    })
+  })
+  it('keeps user fields', () => {
+    expect(derivedMeta(doc({ fieldsUserSet: true, fields: { Event: 'Mine' } }), [ticket])).not.toHaveProperty('fields')
+  })
+  it('ignores docTypeUser for docType', () => {
+    const r = derivedMeta(doc({ docTypeUser: 'homework', fields: { Subject: 'Math', Store: 'X' } }), [{ ...page('done'), docType: 'receipt' as const }])
+    expect(r.docType).toBe('receipt')
+    expect(r.fields).toEqual({ Subject: 'Math' })
+    expect(r.labels).toEqual(['homework', 'worksheet', 'assignment', 'school'])
+  })
+  it('takes page labels in index order and caps labels at 60', () => {
+    const a = { ...page('done'), id: 'a', index: 1, labels: Array.from({ length: 40 }, (_, i) => 'b' + i) }
+    const b = { ...page('done'), id: 'b', index: 0, labels: Array.from({ length: 40 }, (_, i) => 'a' + i) }
+    const r = derivedMeta(doc(), [a, b])
+    expect(r.labels).toHaveLength(60)
+    expect(r.labels[0]).toBe('a0')
   })
 })
 
@@ -170,7 +214,7 @@ describe('paperOf', () => {
 })
 
 describe('fileIfReady paper', () => {
-  const fileDoc = vi.fn(async (_l: Line[], _t?: string) => ({ title: 'T', subject: 'S', tags: [], fields: {}, source: 'cloud' as const }))
+  const fileDoc = vi.fn(async (_l: Line[]) => ({ title: 'T', subject: 'S', tags: [], source: 'cloud' as const }))
   it('adds paper to the save only when present', async () => {
     const save = vi.fn(async (_n: unknown, _s: unknown) => {})
     await fileIfReady({ doc: doc(), pages: [{ ...page('done'), paperColor: 'kraft' }], fileDoc, save })
@@ -181,13 +225,13 @@ describe('fileIfReady paper', () => {
 })
 
 describe('fileIfReady docType', () => {
-  const fileDoc = vi.fn(async (_l: Line[], _t?: string) => ({ title: 'T', subject: 'S', tags: [], fields: {}, source: 'cloud' as const }))
-  it("copies page 1's detected docType onto the save only when present", async () => {
+  const fileDoc = vi.fn(async (_l: Line[]) => ({ title: 'T', subject: 'S', tags: [], source: 'cloud' as const }))
+  it("saves page 1's detected docType, else other", async () => {
     const save = vi.fn(async (_n: unknown, _s: unknown) => {})
     await fileIfReady({ doc: doc(), pages: [{ ...page('done'), docType: 'ticket_or_pass' }], fileDoc, save })
     expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ docType: 'ticket_or_pass' }), 'cloud')
-    await fileIfReady({ doc: doc(), pages: [page('done')], fileDoc, save })
-    expect(save.mock.calls[1][0]).not.toHaveProperty('docType')
+    await fileIfReady({ doc: doc({ docTypeUser: 'receipt' }), pages: [page('done')], fileDoc, save })
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ docType: 'other' }), 'cloud')
   })
 })
 
@@ -269,5 +313,19 @@ describe('pendingDelayMs', () => {
     expect(pendingDelayMs('unavailable', false)).toBeNull()
     expect(pendingDelayMs('ready', true)).toBeNull()
     expect(pendingDelayMs('downloading', true)).toBeNull()
+  })
+})
+
+describe('needsMeta', () => {
+  const pg = (over: Partial<Page>): Page => ({ id: 'p', index: 0, status: 'done', error: null, lines: [], model: null, readMs: null, groupSuggestion: null, ...over })
+  it('is true for a done first page without labels', () => {
+    expect(needsMeta([pg({ index: 1, labels: ['x'] }), pg({ index: 0 })])).toBe(true)
+  })
+  it('is false once labels exist, even empty', () => {
+    expect(needsMeta([pg({ labels: [] })])).toBe(false)
+  })
+  it('is false while the first page is reading, and for no pages', () => {
+    expect(needsMeta([pg({ status: 'reading' })])).toBe(false)
+    expect(needsMeta([])).toBe(false)
   })
 })

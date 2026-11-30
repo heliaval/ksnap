@@ -1,4 +1,5 @@
 import type { Quad } from './types'
+import { cleanEdges } from './edgeClean'
 
 const clamp = (n: number) => Math.round(Math.min(1000, Math.max(0, n)))
 const MIN_AREA = 40_000 // 4% of the 1000 x 1000 scale, same as crop.ts
@@ -30,6 +31,14 @@ export function parseQuad(raw: unknown): Quad | null {
 export const coversPage = (q: Quad): boolean => area(q) >= PAGE_AREA
 
 type Pt = [number, number]
+
+// ponytail: geometric inset, rounded or torn corners can keep a speck of surface; a cloud segmentation mask is the upgrade
+/** Moves each corner `f` of the way toward the centroid, so the model's loose edge falls outside the warp. */
+export function insetQuad(q: Quad, f = 0.015): Quad {
+  const cx = (q[0] + q[2] + q[4] + q[6]) / 4
+  const cy = (q[1] + q[3] + q[5] + q[7]) / 4
+  return q.map((n, i) => clamp(n + ((i % 2 ? cy : cx) - n) * f)) as Quad
+}
 
 /** The 3x3 matrix (row-major, h[8] = 1) taking each src point to its dst point. Null when the system is singular. */
 export function homography(src: Pt[], dst: Pt[]): number[] | null {
@@ -70,8 +79,9 @@ export function warpSize(q: Quad, imgW: number, imgH: number, maxSide = 1024): {
   return w < 64 || h < 64 ? null : { w, h }
 }
 
-/** Warps the page outline onto a flat rectangle (inverse mapping, bilinear sampling) and returns a JPEG data URL. Needs a real canvas; not covered in jsdom. */
-export function straightenToDataUrl(src: string, q: Quad, maxSide = 1024): Promise<string> {
+/** Warps the page outline, inset 1.5%, onto a flat rectangle (inverse mapping, bilinear sampling) and returns a JPEG data URL; anything outside the photo, and surface still touching the edge, is white. Needs a real canvas; not covered in jsdom. */
+export function straightenToDataUrl(src: string, outline: Quad, maxSide = 1024): Promise<string> {
+  const q = insetQuad(outline)
   return new Promise((resolve, reject) => {
     const img = new Image()
     img.onload = () => {
@@ -100,7 +110,7 @@ export function straightenToDataUrl(src: string, q: Quad, maxSide = 1024): Promi
             const [sx, sy] = applyH(H, x + 0.5, y + 0.5)
             const o = 4 * (y * w + x)
             out.data[o + 3] = 255
-            if (!(sx >= 0 && sy >= 0 && sx <= iw && sy <= ih)) { outside++; continue }
+            if (!(sx >= 0 && sy >= 0 && sx <= iw && sy <= ih)) { outside++; out.data[o] = out.data[o + 1] = out.data[o + 2] = 255; continue }
             const fx = Math.min(iw - 1, Math.max(0, sx - 0.5))
             const fy = Math.min(ih - 1, Math.max(0, sy - 0.5))
             const x0 = Math.floor(fx), y0 = Math.floor(fy)
@@ -114,6 +124,7 @@ export function straightenToDataUrl(src: string, q: Quad, maxSide = 1024): Promi
           }
         }
         if (outside > (w * h) / 2) return reject(new Error('mostly outside the photo'))
+        cleanEdges(out)
         tctx.putImageData(out, 0, 0)
         resolve(to.toDataURL('image/jpeg', 0.85))
       } catch (e) {

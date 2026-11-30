@@ -7,7 +7,7 @@ import type { Box, DocType, Line, Quad } from '@/lib/types'
 import { READ_SCHEMA } from './prompts'
 
 /** Cloud-only read of one page photo. */
-export async function readPage(jpegBase64: string): Promise<{ lines: Line[]; ms: number; model: string; docType: DocType | null; box: Box | null; quad: Quad | null; paperColor: PaperColor | null; ruling: Ruling | null }> {
+export async function readPage(jpegBase64: string): Promise<{ lines: Line[]; ms: number; model: string; docType: DocType | null; box: Box | null; quad: Quad | null; paperColor: PaperColor | null; ruling: Ruling | null; labels: string[]; fields: Record<string, string> }> {
   const model = getSetting('cloud_model')
   const m = getGenerativeModel(ai, {
     mode: InferenceMode.ONLY_IN_CLOUD,

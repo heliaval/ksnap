@@ -16,14 +16,14 @@ export const TYPE_LABEL: Record<DocType, string> = {
 const clamp = (n: number) => Math.round(Math.min(1000, Math.max(0, n)))
 
 /** The page type, item box and page corners from the cloud read reply. Never throws; anything unusable is null. */
-export function parseReadMeta(json: string): { docType: DocType | null; box: Box | null; quad: Quad | null; paperColor: PaperColor | null; ruling: Ruling | null } {
+export function parseReadMeta(json: string): { docType: DocType | null; box: Box | null; quad: Quad | null; paperColor: PaperColor | null; ruling: Ruling | null; labels: string[]; fields: Record<string, string> } {
   let o: unknown
   try {
     o = JSON.parse(json)
   } catch {
-    return { docType: null, box: null, quad: null, paperColor: null, ruling: null }
+    return { docType: null, box: null, quad: null, paperColor: null, ruling: null, labels: [], fields: {} }
   }
-  const r = (o && typeof o === 'object' ? o : {}) as { docType?: unknown; box?: unknown; quad?: unknown; paperColor?: unknown; ruling?: unknown }
+  const r = (o && typeof o === 'object' ? o : {}) as { docType?: unknown; box?: unknown; quad?: unknown; paperColor?: unknown; ruling?: unknown; labels?: unknown; fields?: unknown }
   const docType = DOC_TYPES.find((t) => t === r.docType) ?? null
   let box: Box | null = null
   if (Array.isArray(r.box) && r.box.length === 4 && r.box.every((n) => typeof n === 'number' && Number.isFinite(n))) {
@@ -36,7 +36,26 @@ export function parseReadMeta(json: string): { docType: DocType | null; box: Box
     quad: parseQuad(r.quad),
     paperColor: PAPER_COLORS.find((c) => c === r.paperColor) ?? null,
     ruling: RULINGS.find((x) => x === r.ruling) ?? null,
+    labels: cleanLabels(r.labels, 30),
+    fields: cleanFields(docType ?? 'other', pickFields(r.fields)),
   }
+}
+
+/** Only the known field keys of a model object; anything else is {}. */
+const pickFields = (raw: unknown): Record<string, string> =>
+  raw && typeof raw === 'object' && !Array.isArray(raw) ? Object.fromEntries(ALL_FIELD_KEYS.filter((k) => k in raw).map((k) => [k, (raw as Record<string, string>)[k]])) : {}
+
+/** Model or tag text to search labels: strings only, digits masked, lowercase, 1 to 40 chars, nothing that held a card number or PIN, de-duplicated, at most max. Never throws. */
+export function cleanLabels(raw: unknown, max: number): string[] {
+  if (!Array.isArray(raw)) return []
+  const out = new Set<string>()
+  for (const v of raw) {
+    if (out.size >= max) break
+    if (typeof v !== 'string') continue
+    const label = maskDigits(v).toLowerCase().replace(/\s+/g, ' ').trim()
+    if (label && label.length <= 40 && !label.includes('•')) out.add(label)
+  }
+  return [...out]
 }
 
 // Whole words, so "Passage" is not a pass. Order follows the spec.
@@ -50,11 +69,21 @@ const KEYWORDS: [RegExp, DocType][] = [
 
 export const keywordType = (subject: string): DocType | null => KEYWORDS.find(([re]) => re.test(subject ?? ''))?.[1] ?? null
 
-/** Steps 2 to 4: the first page's type once it is read, else the subject keyword, else other. */
+/** Steps 2 to 4: the first page's type once it is read, else the subject keyword, else a keyword in page 1's labels, else other. */
 export function detectedType(pages: Page[], subject: string): DocType {
   const first = pages.reduce<Page | undefined>((a, p) => (!a || p.index < a.index ? p : a), undefined)
   const fromPage = first?.status === 'done' ? DOC_TYPES.find((t) => t === first.docType) : undefined
-  return fromPage ?? keywordType(subject) ?? 'other'
+  return fromPage ?? keywordType(subject) ?? keywordType((first?.labels ?? []).join(' ')) ?? 'other'
+}
+
+/** Search words every document of a type gets as hidden labels. */
+export const TYPE_WORDS: Record<DocType, string[]> = {
+  ticket_or_pass: ['ticket', 'pass', 'admission', 'entry', 'event'],
+  receipt: ['receipt', 'purchase', 'store', 'bill'],
+  homework: ['homework', 'worksheet', 'assignment', 'school'],
+  gift_card: ['gift card', 'card', 'balance'],
+  sticky_note: ['sticky note', 'note', 'reminder'],
+  other: [],
 }
 
 /** The user's "Show as" choice wins; it is never overwritten by a page read. */
@@ -69,6 +98,9 @@ export const FIELD_KEYS: Record<DocType, string[]> = {
   sticky_note: [],
   other: [],
 }
+
+/** Every field key any type uses, once each. */
+export const ALL_FIELD_KEYS: string[] = [...new Set(Object.values(FIELD_KEYS).flat())]
 
 const MAX_FIELDS = 8 // firestore.rules limit on docs.fields
 // 8 or more digits with up to two spaces, NBSPs, dots or dashes between them. Bounded and unambiguous, so no ReDoS.

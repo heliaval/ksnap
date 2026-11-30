@@ -1,5 +1,5 @@
 import { Schema } from 'firebase/ai'
-import { DOC_TYPES } from '@/lib/doctype'
+import { ALL_FIELD_KEYS, DOC_TYPES } from '@/lib/doctype'
 import { PAPER_COLORS, RULINGS } from '@/lib/paper'
 
 export const DEFAULT_CLOUD_MODEL = 'gemini-3.5-flash-lite'
@@ -15,7 +15,9 @@ export const READ_PROMPT =
   'Use LaTeX only for formulas, inside $...$.' +
   ' Also give docType: sticky_note, receipt, homework (worksheets and homework), gift_card, ticket_or_pass, or other; and box: the outline of the paper, note or card in the photo as [ymin, xmin, ymax, xmax] scaled 0 to 1000.' +
   ' Also give quad: the four corners of that paper, note or card as [x1, y1, x2, y2, x3, y3, x4, y4] scaled 0 to 1000, x before y, in the order top-left, top-right, bottom-right, bottom-left as seen in the photo.' +
-  ' Also give paperColor: the colour of the paper, note or card itself, not the ink (white, cream, yellow, pink, blue, green, orange, grey, kraft, or other); and ruling: lined, dotted, grid, or blank.'
+  ' Also give paperColor: the colour of the paper, note or card itself, not the ink (white, cream, yellow, pink, blue, green, orange, grey, kraft, or other); and ruling: lined, dotted, grid, or blank.' +
+  ' Also give labels: 15 to 30 lowercase words or short phrases someone might search to find this page: what it is, synonyms, category, names, places, organisations, events, subjects, months and years in words, and related terms. Never a card number or PIN.' +
+  ' Also give fields, only those the page shows: Subject, Assignment, Store, Balance, Expiry, Event, Date, Time, Seat, Total (Event is the event, venue or attraction name). Never a card number or PIN.'
 
 export const READ_SCHEMA = Schema.object({
   properties: {
@@ -27,8 +29,10 @@ export const READ_SCHEMA = Schema.object({
     quad: Schema.array({ items: Schema.integer() }),
     paperColor: Schema.enumString({ enum: [...PAPER_COLORS] }),
     ruling: Schema.enumString({ enum: [...RULINGS] }),
+    labels: Schema.array({ items: Schema.string() }),
+    fields: Schema.object({ properties: Object.fromEntries(ALL_FIELD_KEYS.map((k) => [k, Schema.string()])), optionalProperties: ALL_FIELD_KEYS }),
   },
-  optionalProperties: ['docType', 'box', 'quad', 'paperColor', 'ruling'],
+  optionalProperties: ['docType', 'box', 'quad', 'paperColor', 'ruling', 'labels', 'fields'],
 })
 
 // Remote Config key repair_prompt; the failing LaTeX and error are appended.
@@ -46,7 +50,6 @@ export const TITLE_PROMPT =
   'Use only what the text supports.\n\nText:'
 
 // Appended to the filing prompt for types with fields; {keys} is the comma-separated list from FIELD_KEYS.
-export const FIELD_PROMPT = 'Then one line for each of these, with "unknown" when the text does not say: {keys}. Never include a card number or PIN.'
 
 // Code-only defaults, with {placeholders} filled by fill().
 export const GROUP_PROMPT =

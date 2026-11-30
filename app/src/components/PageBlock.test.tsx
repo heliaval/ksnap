@@ -26,6 +26,16 @@ describe('PageBlock', () => {
     render(<PageBlock page={page({ status: 'reading', createdAt: new Date() })} />)
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
   })
+  it('shows a missing scan only on request and closes it in place', () => {
+    render(<PageBlock page={page()} />)
+    const show = screen.getByRole('button', { name: 'Show scan' })
+    expect(screen.queryByText('Photo not shown here')).toBeNull()
+    fireEvent.click(show)
+    expect(show.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByText('Photo not shown here')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Hide scan' }))
+    expect(screen.queryByText('Photo not shown here')).toBeNull()
+  })
 })
 
 describe('GroupSuggestion', () => {
@@ -46,12 +56,14 @@ describe('PageBlock masked', () => {
     expect(screen.getByText('•••• •••• •••• 7890')).toBeTruthy()
     expect(screen.queryByText(/6006/)).toBeNull()
     expect(screen.queryByRole('button', { name: /Edit line/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Show scan' }))
     expect(screen.getByAltText('Photo of page 1').className).toContain('blur-md')
   })
   it('shows the number and the edit control when not masked', () => {
     render(<PageBlock page={page({ lines })} photo="data:image/jpeg;base64,AAAA" />)
     expect(screen.getByText('6006 4912 3456 7890')).toBeTruthy()
     expect(screen.getByRole('button', { name: /Edit line/ })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Show scan' }))
     expect(screen.getByAltText('Photo of page 1').className).not.toContain('blur-md')
   })
   it('does not open the editor on click while masked', () => {
@@ -68,10 +80,12 @@ describe('PageBlock straightened switch', () => {
   const small = [300, 300, 620, 300, 620, 620, 300, 620] as const
   const img = () => screen.getByAltText('Photo of page 1') as HTMLImageElement
   const CAPTION = 'Outline found in the cloud, straightened on this device'
+  const show = () => fireEvent.click(screen.getByRole('button', { name: 'Show scan' }))
 
   it('shows the straightened photo with a switch and the caption', () => {
     straight.mockReturnValue(FLAT)
     render(<PageBlock page={page({ quad: [...quad] })} photo={SRC} />)
+    show()
     expect(screen.getByRole('button', { name: 'Straightened' }).getAttribute('aria-pressed')).toBe('true')
     expect(screen.getByRole('button', { name: 'Original' }).getAttribute('aria-pressed')).toBe('false')
     expect(img().src).toBe(FLAT)
@@ -80,6 +94,7 @@ describe('PageBlock straightened switch', () => {
   it('switches to the original and hides the caption', () => {
     straight.mockReturnValue(FLAT)
     render(<PageBlock page={page({ quad: [...quad] })} photo={SRC} />)
+    show()
     fireEvent.click(screen.getByRole('button', { name: 'Original' }))
     expect(screen.getByRole('button', { name: 'Original' }).getAttribute('aria-pressed')).toBe('true')
     expect(img().src).toBe(SRC)
@@ -88,20 +103,37 @@ describe('PageBlock straightened switch', () => {
   it('offers no switch while the warp is not ready', () => {
     straight.mockReturnValue(null)
     render(<PageBlock page={page({ quad: [...quad] })} photo={SRC} />)
+    show()
     expect(screen.queryByRole('button', { name: 'Straightened' })).toBeNull()
     expect(img().src).toBe(SRC)
   })
-  it('does not straighten a quad under a quarter of the photo', () => {
-    straight.mockReturnValue(null)
+  it('straightens a quad under a quarter of the photo too', () => {
+    straight.mockReturnValue(FLAT)
     render(<PageBlock page={page({ quad: [...small] })} photo={SRC} />)
-    expect(straight).toHaveBeenLastCalledWith('p', SRC, null)
-    expect(screen.queryByRole('button', { name: 'Straightened' })).toBeNull()
+    show()
+    expect(straight).toHaveBeenLastCalledWith('p', SRC, [...small])
+    expect(screen.getByRole('button', { name: 'Straightened' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Original' })).toBeTruthy()
+    expect(img().src).toBe(FLAT)
   })
   it('keeps the blur in both views when masked', () => {
     straight.mockReturnValue(FLAT)
     render(<PageBlock page={page({ quad: [...quad] })} photo={SRC} masked />)
+    show()
     expect(img().className).toContain('blur-md')
     fireEvent.click(screen.getByRole('button', { name: 'Original' }))
     expect(img().className).toContain('blur-md')
+  })
+})
+
+describe('PageBlock one photo', () => {
+  it('renders exactly one image in Straightened and in Original', () => {
+    straight.mockReturnValue('data:image/jpeg;base64,BBBB')
+    const { container } = render(<PageBlock page={page({ quad: [100, 100, 900, 120, 880, 900, 120, 880] })} photo="data:image/jpeg;base64,AAAA" active />)
+    fireEvent.click(screen.getByRole('button', { name: 'Show scan' }))
+    expect(screen.getByRole('button', { name: 'Straightened' })).toBeTruthy()
+    expect(container.querySelectorAll('img')).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Original' }))
+    expect(container.querySelectorAll('img')).toHaveLength(1)
   })
 })

@@ -1,8 +1,10 @@
 import { cropRect } from './crop'
-import { coversPage, parseQuad, straightenToDataUrl } from './quad'
+import { parseQuad, straightenToDataUrl } from './quad'
 import type { Box, Quad } from './types'
 
 export const MAX_THUMB = 38000 // firestore.rules: doc.thumb must be shorter than 40000
+/** Bump to remake every stored thumbnail as it scrolls into view. 3: only the paper, on white. */
+export const THUMB_V = 3
 
 const load = (src: string) =>
   new Promise<HTMLImageElement>((res, rej) => {
@@ -12,11 +14,11 @@ const load = (src: string) =>
     img.src = src
   })
 
-/** A small JPEG data URL of the page for the Library card: straightened when the outline is the page, else cropped to the box, else the whole photo. Null when it cannot be made small enough. Never throws. */
+/** A small JPEG data URL of the page for the Library card: straightened whenever there is a usable outline, else cropped to the box, else the whole photo. Null when it cannot be made small enough. Never throws. */
 export async function makeThumb(photo: string, box: Box | null | undefined, quad: Quad | null | undefined): Promise<string | null> {
   try {
     const q = parseQuad(quad)
-    const straight = q && coversPage(q) ? await straightenToDataUrl(photo, q).catch(() => null) : null
+    const straight = q ? await straightenToDataUrl(photo, q).catch(() => null) : null
     const img = await load(straight ?? photo)
     const r = (!straight && cropRect(box, img.naturalWidth, img.naturalHeight)) || { x: 0, y: 0, w: img.naturalWidth, h: img.naturalHeight }
     for (const [side, quality] of [[320, 0.7], [320, 0.5], [240, 0.5]]) {
