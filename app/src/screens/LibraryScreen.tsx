@@ -186,7 +186,7 @@ export default function LibraryScreen({ docs, account, initialSearch = 'idle', s
                   <div className="flex gap-1.5">
                     {onAddFiles && (
                       // Opens the prompt bar's own picker, so both buttons share one add path.
-                      <Button disabled={walking} onClick={() => root.current?.querySelector<HTMLInputElement>('[role=search] input[type=file]')?.click()} className="hidden rounded-[6px] md:inline-flex pointer-coarse:min-h-11">
+                      <Button disabled={walking} onClick={() => root.current?.querySelector<HTMLInputElement>('[data-add-picker]')?.click()} className="hidden rounded-[6px] md:inline-flex pointer-coarse:min-h-11">
                         <PlusIcon weight="bold" data-icon="inline-start" />
                         Add a document
                       </Button>

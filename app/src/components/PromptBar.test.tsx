@@ -106,6 +106,7 @@ describe('PromptBar', () => {
     expect(btn.className).toContain('pointer-coarse:size-11')
     const input = document.querySelector('input[type=file]') as HTMLInputElement
     expect(input.accept).toBe('image/jpeg,image/png')
+    expect(input.hasAttribute('data-add-picker')).toBe(true)
     fireEvent.change(input, { target: { files: [] } })
     expect(onAddFiles).not.toHaveBeenCalled()
     const f = new File(['x'], 'a.png', { type: 'image/png' })

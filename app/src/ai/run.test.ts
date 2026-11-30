@@ -99,14 +99,33 @@ describe('run', () => {
     await expect(run(PREFER, 'p')).rejects.toThrow('cloud down')
   })
 
-  it('a device success clears trouble and notifies listeners', async () => {
+  it('skips the device while trouble is set', async () => {
     setDeviceTrouble('On-device model failed')
-    const spy = vi.fn()
-    deviceTrouble.listeners.add(spy)
-    reply('hi')
+    reply('hi', 'in_cloud')
+    expect(await run(PREFER, 'p')).toEqual({ text: 'hi', source: 'cloud' })
+    expect(modes()).toEqual(['only_in_cloud'])
+    expect(deviceStatus).not.toHaveBeenCalled()
+  })
+
+  it('falls back at once on the safety filter', async () => {
+    fail('NotReadableError')
+    reply('hi', 'in_cloud')
     await run(PREFER, 'p')
-    expect(spy).toHaveBeenCalled()
-    expect(deviceTrouble.reason).toBeNull()
+    expect(modes()).toEqual(['only_on_device', 'only_in_cloud'])
+  })
+
+  it('falls back to the cloud when the device call hangs', async () => {
+    vi.useFakeTimers()
+    try {
+      generateContent.mockReturnValueOnce(new Promise(() => {}))
+      reply('hi', 'in_cloud')
+      const p = run(PREFER, 'p', { deviceMs: 1000 })
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(await p).toEqual({ text: 'hi', source: 'cloud' })
+      expect(deviceTrouble.reason).toBe('On-device model timed out')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('passes custom timeouts', async () => {

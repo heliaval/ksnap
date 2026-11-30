@@ -7,9 +7,10 @@ const { getSetting } = vi.hoisted(() => ({ getSetting: vi.fn((k: string) => `${k
 vi.mock('@/firebase', () => ({ ai: {}, getSetting }))
 import { continuesDoc, fileDoc, findDocs, keywordCandidates, parseSearchReply, searchDocs, strongMatches } from './library'
 import { TITLE_PROMPT } from './prompts'
+import { setDeviceTrouble } from './run'
 
 const line = (text: string): Line => ({ label: '', kind: 'printed', text, render: 'ok', fix: null, edited: false })
-beforeEach(() => generateContent.mockReset())
+beforeEach(() => { generateContent.mockReset(); setDeviceTrouble(null) })
 
 describe('fileDoc', () => {
   it('parses labelled lines', async () => {
@@ -34,6 +35,30 @@ describe('fileDoc', () => {
     expect(r.title).toHaveLength(60)
     expect(r.tags).toHaveLength(5)
     expect(r.source).toBe('cloud')
+  })
+  it('masks a card number cut by the 60-character limit', async () => {
+    reply(`Title: ${'a'.repeat(54)} 6006491234567890\nType: Receipt`)
+    const r = await fileDoc([line('x')])
+    expect(r.title).toHaveLength(60)
+    expect(r.title).not.toMatch(/\d/)
+  })
+  it('drops a preamble ending with a colon from an unlabelled reply', async () => {
+    reply('Sure, here it is:\nMolecular shape\nConcept notes\nforces, shape')
+    expect(await fileDoc([line('x')])).toMatchObject({ title: 'Molecular shape', subject: 'Concept notes', tags: ['forces', 'shape'] })
+  })
+  it('finishes in the cloud when the device call hangs', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('LanguageModel', { availability: async () => 'available' })
+    try {
+      generateContent.mockReturnValueOnce(new Promise(() => {}))
+      reply('Title: Chem quiz', 'in_cloud')
+      const p = fileDoc([line('x')])
+      await vi.advanceTimersByTimeAsync(20000)
+      expect(await p).toMatchObject({ title: 'Chem quiz', source: 'cloud' })
+    } finally {
+      vi.unstubAllGlobals()
+      vi.useRealTimers()
+    }
   })
 })
 
@@ -208,6 +233,14 @@ describe('search that never hides keyword matches', () => {
   it('strongMatches: matches word starts, not substrings', () => {
     expect(strongMatches([{ ...old, id: 'e', title: 'education', docType: 'other' }], {}, 'cat')).toEqual([])
   })
+  it('strongMatches: a short word is not stemmed into a prefix', () => {
+    expect(strongMatches([{ ...old, id: 'b', title: 'but notes', docType: 'other' }], {}, 'bus')).toEqual([])
+  })
+  it('strongMatches: an abbreviation matches only as a whole word or by its expansion', () => {
+    const d = (id: string, title: string): Doc => ({ ...old, id, title, docType: 'other' })
+    expect(strongMatches([d('e', 'engine manual')], {}, 'eng')).toEqual([])
+    expect(strongMatches([d('k', 'calculus quiz'), d('r', 'calculator receipt')], {}, 'calc').map((x) => x.id)).toEqual(['k'])
+  })
   it('strongMatches: type words count even when labels were cut', () => {
     expect(strongMatches([{ ...old, labels: Array.from({ length: 150 }, (_, i) => 'w' + i) }], {}, 'homework').map((d) => d.id)).toEqual(['old'])
   })
@@ -216,8 +249,8 @@ describe('search that never hides keyword matches', () => {
     expect(parseSearchReply('2, 4', 4)).toEqual([2, 4])
     expect(parseSearchReply('Here are the matches:\n2 and 4', 4)).toEqual([2, 4])
     expect(parseSearchReply('Documents 3 and 9', 4)).toEqual([3])
-    expect(parseSearchReply('NONE', 4)).toBe('none')
-    expect(parseSearchReply('None of these.', 4)).toBe('none')
+    expect(parseSearchReply('NONE', 4)).toEqual([])
+    expect(parseSearchReply('None of these.', 4)).toEqual([])
     expect(parseSearchReply('blah', 4)).toEqual([])
     expect(parseSearchReply('1, 1, 2', 4)).toEqual([1, 2])
   })
@@ -262,6 +295,17 @@ describe('search that never hides keyword matches', () => {
       await expect(find('zebra')).rejects.toThrow('down')
     } finally {
       vi.unstubAllGlobals()
+    }
+  })
+  it('findDocs shows keyword matches within 4 s on a hang', async () => {
+    vi.useFakeTimers()
+    try {
+      generateContent.mockReturnValueOnce(new Promise(() => {}))
+      const p = find()
+      await vi.advanceTimersByTimeAsync(4000)
+      expect(await p).toEqual({ ids: ['chem', 'old'], source: 'keywords' })
+    } finally {
+      vi.useRealTimers()
     }
   })
   it('findDocs finishes on a hang with the keyword matches', async () => {

@@ -48,7 +48,12 @@ export function useModelStatus(): { device: DeviceStatus | null; status: ModelSt
   const online = useOnline()
   useEffect(() => {
     let live = true
-    deviceStatus().then((s) => { if (live) setDevice(s) }).catch(() => {})
+    deviceStatus().then((s) => {
+      if (!live) return
+      setDevice(s)
+      // A re-check (not the first check) that finds the device ready closes the run() circuit breaker.
+      if (tick && s === 'available') setDeviceTrouble(null)
+    }).catch(() => {})
     return () => { live = false }
   }, [tick])
   useEffect(() => {
@@ -56,6 +61,7 @@ export function useModelStatus(): { device: DeviceStatus | null; status: ModelSt
     const sync = () => setTrouble(deviceTrouble.reason)
     window.addEventListener('focus', again)
     deviceTrouble.listeners.add(sync)
+    sync()
     return () => { window.removeEventListener('focus', again); deviceTrouble.listeners.delete(sync) }
   }, [])
   const waiting = device === 'downloadable' || device === 'downloading'

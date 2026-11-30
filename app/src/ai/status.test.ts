@@ -95,6 +95,23 @@ describe('useModelStatus', () => {
     await waitFor(() => expect(result.current.status).toMatchObject({ where: 'device' }))
     expect(deviceStatus).toHaveBeenCalledTimes(2)
   })
+  it('sees trouble set between render and subscribe', async () => {
+    let first = true
+    const { result } = renderHook(() => {
+      const r = useModelStatus()
+      if (first) { first = false; setDeviceTrouble('On-device model failed') }
+      return r
+    })
+    await waitFor(() => expect(result.current.status?.trouble).toBe(true))
+  })
+  it('a re-check that finds the device available clears trouble', async () => {
+    setDeviceTrouble('On-device model failed')
+    const { result } = renderHook(() => useModelStatus())
+    await waitFor(() => expect(result.current.status?.trouble).toBe(true))
+    act(() => { window.dispatchEvent(new Event('focus')) })
+    await waitFor(() => expect(result.current.status).toMatchObject({ where: 'device' }))
+    expect(deviceTrouble.reason).toBeNull()
+  })
   it('unsubscribes on unmount', async () => {
     const { unmount } = renderHook(() => useModelStatus())
     await act(async () => {})

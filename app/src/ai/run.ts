@@ -12,7 +12,7 @@ export function setDeviceTrouble(reason: string | null): void {
   deviceTrouble.listeners.forEach((l) => l())
 }
 
-const NON_TRANSIENT = ['TimeoutError', 'AbortError', 'QuotaExceededError', 'NotSupportedError', 'NotAllowedError']
+const NON_TRANSIENT = ['TimeoutError', 'AbortError', 'QuotaExceededError', 'NotSupportedError', 'NotAllowedError', 'NotReadableError']
 const nameOf = (e: unknown) => (e as { name?: string } | null)?.name ?? ''
 const reasonFor = (name: string) =>
   name === 'TimeoutError' || name === 'AbortError'
@@ -24,6 +24,7 @@ const reasonFor = (name: string) =>
 /**
  * One text-only call. PREFER_ON_DEVICE with an available device makes up to two timed
  * device attempts (a retry only for transient errors), then falls back to a timed cloud call.
+ * While device trouble is set, the device is skipped until Retry or a re-check clears it.
  * Source comes from response.inferenceSource.
  */
 // ponytail: the SDK owns device sessions and keeps one alive between calls; move to direct LanguageModel sessions (destroy, measureInputUsage) if memory pressure shows up.
@@ -32,19 +33,23 @@ export async function run(
   prompt: string,
   { deviceMs = 20000, cloudMs = 30000 }: { deviceMs?: number; cloudMs?: number } = {},
 ): Promise<{ text: string; source: Source }> {
-  if (mode === InferenceMode.PREFER_ON_DEVICE && (await deviceStatus()) === 'available') {
+  if (mode === InferenceMode.PREFER_ON_DEVICE && !deviceTrouble.reason && (await deviceStatus()) === 'available') {
     let name = ''
     for (let attempt = 0; attempt < 2; attempt++) {
+      const ctl = new AbortController()
+      const timer = setTimeout(() => ctl.abort(new DOMException('On-device call timed out', 'TimeoutError')), deviceMs)
       try {
         // promptOptions only types responseConstraint, but the SDK passes it straight to session.prompt.
-        const promptOptions = { signal: AbortSignal.timeout(deviceMs) } as object
+        const promptOptions = { signal: ctl.signal } as object
         const model = getGenerativeModel(ai, { mode: InferenceMode.ONLY_ON_DEVICE, onDeviceParams: { createOptions: DEVICE_OPTIONS, promptOptions } })
-        const r = answer((await model.generateContent(prompt)).response)
-        if (deviceTrouble.reason) setDeviceTrouble(null)
-        return r
+        // The SDK hands the signal only to session.prompt, so create() and availability() could hang: race the whole call.
+        const aborted = new Promise<never>((_, reject) => ctl.signal.addEventListener('abort', () => reject(ctl.signal.reason), { once: true }))
+        return answer((await Promise.race([model.generateContent(prompt), aborted])).response)
       } catch (e) {
         name = nameOf(e)
         if (NON_TRANSIENT.includes(name)) break
+      } finally {
+        clearTimeout(timer)
       }
     }
     setDeviceTrouble(reasonFor(name))

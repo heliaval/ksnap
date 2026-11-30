@@ -88,6 +88,7 @@ export default function PromptBar({ value, busy = false, status, onAddFiles, onS
           <input
             ref={picker}
             type="file"
+            data-add-picker
             multiple
             accept="image/jpeg,image/png"
             className="sr-only"
