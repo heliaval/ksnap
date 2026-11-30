@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { motion } from 'motion/react'
-import DocCard, { cardShape } from '@/components/DocCard'
+import DocCard from '@/components/DocCard'
+import { cardShape } from '@/lib/doctype'
 import TicketCard from '@/components/TicketCard'
 import type { Doc } from '@/lib/types'
 

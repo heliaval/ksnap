@@ -169,15 +169,19 @@ export async function setDocType(uid: string, docId: string, t: DocType | null):
   await refreshDoc(uid, docId).catch((e) => console.error('Refreshing the document failed', e))
 }
 
+// Key order is not stable across Firestore reads, so objects compare with sorted keys.
+const stable = (v: unknown) => JSON.stringify(v, (_k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort()) : x))
+
 /** Recomputes the doc's docType, labels and fields from its pages; writes only the keys that changed, never updatedAt. */
 export async function refreshDoc(uid: string, docId: string): Promise<void> {
+  // Pages are read outside the transaction (the web SDK cannot query inside one); the next refresh corrects any drift.
   const pages = (await getDocs(query(pagesOf(uid, docId), orderBy('index')))).docs.map((p) => toPage(p.id, p.data()))
   const ref = docRef(uid, docId)
   await runTransaction(db, async (tx) => {
     const snap = await tx.get(ref)
     if (!snap.exists()) return
     const current = toDoc(docId, snap.data())
-    const changed = Object.entries(derivedMeta(current, pages)).filter(([k, v]) => JSON.stringify(current[k as keyof Doc]) !== JSON.stringify(v))
+    const changed = Object.entries(derivedMeta(current, pages)).filter(([k, v]) => stable(current[k as keyof Doc]) !== stable(v))
     if (changed.length) tx.update(ref, Object.fromEntries(changed))
   })
 }

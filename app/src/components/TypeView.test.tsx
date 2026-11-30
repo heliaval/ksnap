@@ -477,3 +477,16 @@ describe('DocumentScreen Details labels', () => {
     expect(within(container.querySelector('main')!).getByRole('tabpanel', { name: 'Overview' }).querySelector('img')).toBeNull()
   })
 })
+
+describe('DocumentScreen labels and title', () => {
+  it('counts a label that matches a tag in another case only once', () => {
+    screenFor({ ...doc, tags: ['Disney'], labels: ['disney', 'parade'] }, pages)
+    expect(screen.getByRole('button', { name: 'Show all labels (1)', hidden: true })).toBeTruthy()
+  })
+  it('gives the title one accessible copy, the Title field', () => {
+    const { container } = screenFor(doc, pages)
+    const h1 = container.querySelector('textarea[aria-label="Title"]')!.closest('h1')!
+    expect(within(h1).getByRole('textbox', { name: 'Title' })).toHaveProperty('value', 'Reminders')
+    expect(within(h1).queryAllByText('Reminders').filter((e) => e.tagName !== 'TEXTAREA')).toHaveLength(0)
+  })
+})

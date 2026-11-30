@@ -3,7 +3,6 @@ import { cleanEdges } from './edgeClean'
 
 const clamp = (n: number) => Math.round(Math.min(1000, Math.max(0, n)))
 const MIN_AREA = 40_000 // 4% of the 1000 x 1000 scale, same as crop.ts
-const PAGE_AREA = 250_000 // 25%
 
 const area = (q: Quad) => {
   let s = 0
@@ -27,14 +26,11 @@ export function parseQuad(raw: unknown): Quad | null {
   return ratio >= 0.2 && ratio <= 5 ? q : null
 }
 
-/** True when the outline is the page itself (at least 25% of the photo), not a small item on a table. */
-export const coversPage = (q: Quad): boolean => area(q) >= PAGE_AREA
-
 type Pt = [number, number]
 
 // ponytail: geometric inset, rounded or torn corners can keep a speck of surface; a cloud segmentation mask is the upgrade
-/** Moves each corner `f` of the way toward the centroid, so the model's loose edge falls outside the warp. */
-export function insetQuad(q: Quad, f = 0.015): Quad {
+/** Moves each corner `f` of the way toward the centroid, which trims f/2 off each side (1.5% by default), so the model's loose edge falls outside the warp. */
+export function insetQuad(q: Quad, f = 0.03): Quad {
   const cx = (q[0] + q[2] + q[4] + q[6]) / 4
   const cy = (q[1] + q[3] + q[5] + q[7]) / 4
   return q.map((n, i) => clamp(n + ((i % 2 ? cy : cx) - n) * f)) as Quad

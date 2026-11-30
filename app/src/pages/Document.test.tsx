@@ -33,7 +33,7 @@ vi.mock('@/data/docs', () => ({
 vi.mock('@/ai/repair', () => ({ repairLatex: vi.fn() }))
 vi.mock('@/ai/device', () => ({ deviceStatus: vi.fn(async () => 'downloadable'), prepareDevice: vi.fn(async () => {}) }))
 
-import DocumentPage from './Document'
+import DocumentPage, { resetBackfilled } from './Document'
 import { acceptGroup, addPage, applyFix, backfillMeta, deleteDocument, getImage, retryPage, runPending, setDocType, setTitle, updateLine } from '@/data/docs'
 import { repairLatex } from '@/ai/repair'
 import { deviceStatus, prepareDevice } from '@/ai/device'
@@ -57,7 +57,7 @@ const show = (hash = '') => render(
 const tab = (name: 'Overview' | 'Pages') => screen.getByRole('tab', { name })
 const openPages = () => fireEvent.click(tab('Pages'))
 
-beforeEach(() => { state.doc = doc; state.pages = [page()]; state.deferPages = false; vi.clearAllMocks() })
+beforeEach(() => { resetBackfilled(); state.doc = doc; state.pages = [page()]; state.deferPages = false; vi.clearAllMocks() })
 afterEach(cleanup)
 
 describe('Document page', () => {
@@ -397,6 +397,13 @@ describe('Document deletion', () => {
     show()
     await waitFor(() => expect(backfillMeta).toHaveBeenCalledWith('u1', 'd1'))
     act(() => state.pagesCb([page({ lines: [] })]))
+    await act(async () => {})
+    expect(backfillMeta).toHaveBeenCalledTimes(1)
+  })
+
+  it('backfills once per session, not once per visit', async () => {
+    show().unmount()
+    show()
     await act(async () => {})
     expect(backfillMeta).toHaveBeenCalledTimes(1)
   })

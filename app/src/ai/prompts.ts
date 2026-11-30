@@ -49,8 +49,6 @@ export const TITLE_PROMPT =
   'Tags: <3 to 5 lowercase tags, comma-separated>\n' +
   'Use only what the text supports.\n\nText:'
 
-// Appended to the filing prompt for types with fields; {keys} is the comma-separated list from FIELD_KEYS.
-
 // Code-only defaults, with {placeholders} filled by fill().
 export const GROUP_PROMPT =
   'Document "{title}" ends with:\n{tail}\n\nA new photographed page begins with:\n{head}\n\n' +

@@ -2,16 +2,14 @@ import { Link } from 'react-router'
 import type { CSSProperties, ReactNode } from 'react'
 import { motion } from 'motion/react'
 import mark from '@/assets/brand/ksnap-mark.svg'
-import { detectedType, maskDigits, TYPE_LABEL } from '@/lib/doctype'
-import { shortDate, stubDate } from '@/components/DocRow'
+import { cardShape, maskDigits, TYPE_LABEL } from '@/lib/doctype'
+import { shortDate, stubDate } from '@/lib/date'
 import { useThumb } from '@/lib/useThumb'
 import { useCursorLight } from '@/lib/useCursorLight'
 import { useProximityTilt } from '@/lib/useProximityTilt'
 import { PAPER_TINT } from '@/lib/paper'
 import { cn } from '@/lib/utils'
 import type { Doc, DocType } from '@/lib/types'
-
-export const cardShape = (doc: Doc): DocType => doc.docTypeUser ?? doc.docType ?? detectedType([], doc.subject)
 
 const hideDigits = (t: string) => maskDigits(t).replace(/\d{4,}/g, '••••') // a gift card shows no run of digits at all
 const clip = (t: string | undefined, n: number) => (t ?? '').slice(0, n)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Quad } from './types'
-import { applyH, coversPage, homography, insetQuad, parseQuad, warpSize } from './quad'
+import { applyH, homography, insetQuad, parseQuad, warpSize } from './quad'
 
 describe('parseQuad', () => {
   it('keeps a valid tilted quad', () => {
@@ -25,13 +25,6 @@ describe('parseQuad', () => {
     ['aspect over 5', [0, 0, 1000, 0, 1000, 150, 0, 150]],
   ])('returns null for %s', (_n, raw) => {
     expect(parseQuad(raw)).toBeNull()
-  })
-})
-
-describe('coversPage', () => {
-  it('is true for a page-sized quad and false for a small item', () => {
-    expect(coversPage([100, 100, 900, 120, 880, 900, 120, 880])).toBe(true)
-    expect(coversPage([300, 300, 620, 300, 620, 620, 300, 620])).toBe(false)
   })
 })
 
@@ -65,8 +58,8 @@ describe('warpSize', () => {
 })
 
 describe('insetQuad', () => {
-  it('moves each corner 1.5% toward the centroid', () => {
-    expect(insetQuad([100, 100, 900, 100, 900, 900, 100, 900])).toEqual([106, 106, 894, 106, 894, 894, 106, 894])
+  it('trims 1.5% of the width and height off each side', () => {
+    expect(insetQuad([100, 100, 900, 100, 900, 900, 100, 900])).toEqual([112, 112, 888, 112, 888, 888, 112, 888])
   })
   it('returns the same quad for f = 0', () => {
     const q: Quad = [120, 90, 880, 140, 860, 930, 100, 880]

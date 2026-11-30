@@ -73,7 +73,7 @@ export function derivedMeta(doc: Doc, pages: Page[]): { docType: DocType; labels
   const t = effectiveType(doc, pages)
   const labels = cleanLabels([...doc.tags, ...sorted.flatMap((p) => p.labels ?? []), ...TYPE_WORDS[t]], 60)
   if (doc.fieldsUserSet) return { docType: detectedType(pages, doc.subject), labels }
-  const merged: Record<string, string> = { ...doc.fields, ...sorted[0]?.fields } // cloud values win over older Nano values
+  const merged: Record<string, string> = sorted[0]?.fields ?? doc.fields ?? {} // page 1's read wins whole; older docs without it keep theirs
   const fields = cleanFields(t, Object.fromEntries(FIELD_KEYS[t].filter((k) => k in merged).map((k) => [k, merged[k]])))
   return { docType: detectedType(pages, doc.subject), labels, fields }
 }

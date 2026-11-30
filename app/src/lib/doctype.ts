@@ -87,6 +87,9 @@ export const TYPE_WORDS: Record<DocType, string[]> = {
 }
 
 /** The user's "Show as" choice wins; it is never overwritten by a page read. */
+/** The shape a library card takes: the chosen type, else the read type, else one guessed from the subject. */
+export const cardShape = (doc: Doc): DocType => doc.docTypeUser ?? doc.docType ?? detectedType([], doc.subject)
+
 export const effectiveType = (doc: Doc, pages: Page[]): DocType => doc.docTypeUser ?? detectedType(pages, doc.subject)
 
 /** The fields filing asks for, per type. The keys are the labels. */

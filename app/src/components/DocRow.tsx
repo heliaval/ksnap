@@ -1,25 +1,10 @@
 import { Link } from 'react-router'
-import { cardShape } from '@/components/DocCard'
 import type { ReactNode } from 'react'
 import type { Doc } from '@/lib/types'
 import { backfillThumb } from '@/data/thumb'
 import { useThumb } from '@/lib/useThumb'
-
-/** "Nov 26" this year, "Nov 26, 2025" otherwise. */
-export const shortDate = (d: Date, now = new Date()) =>
-  d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(d.getFullYear() !== now.getFullYear() && { year: 'numeric' }) })
-
-/** A ticket's own date, short ("Dec 3"), the first day of a range. Text that is not a date stays as written; no date at all falls back to the document's. */
-export function stubDate(raw: string | undefined, fallback: Date, now = new Date()) {
-  const t = raw?.trim()
-  if (!t) return shortDate(fallback, now)
-  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(t) // read as a local day, not UTC midnight
-  const first = t.split(/\s*[–—]\s*|\s+(?:-|to)\s+/)[0].replace(/(\d)-\d{1,2}$/, '$1') // "Dec 3-5" → "Dec 3"
-  const d = iso ? new Date(+iso[1], +iso[2] - 1, +iso[3]) : new Date(first)
-  if (Number.isNaN(d.getTime())) return t
-  if (!iso && !/\d{4}/.test(first)) d.setFullYear(now.getFullYear()) // "Dec 6" parses as 2001
-  return shortDate(d, now)
-}
+import { cardShape } from '@/lib/doctype'
+import { shortDate } from '@/lib/date'
 
 const box = 'flex h-[4.5rem] w-14 shrink-0 items-center justify-center overflow-hidden rounded-[6px] border border-border bg-card'
 

@@ -41,6 +41,12 @@ describe('useThumb', () => {
     await show()
     expect(load).toHaveBeenCalledTimes(1)
   })
+  it('does not load a document whose backfill ran and made no thumbnail', () => {
+    const load = vi.fn()
+    mount(mk('a', undefined, THUMB_V), true, load)
+    expect(observers).toHaveLength(0)
+    expect(load).not.toHaveBeenCalled()
+  })
   it('keeps a thumbnail at THUMB_V', () => {
     mount(mk('a', 'data:t', 3), true, vi.fn())
     expect(observers).toHaveLength(0)

@@ -46,10 +46,19 @@ describe('backfillThumb', () => {
     expect(await backfillThumb('u', d)).toBeNull()
     expect(m.updateDoc).not.toHaveBeenCalled()
   })
-  it('returns null when there is no page or no thumbnail', async () => {
+  it('returns null when there is no page or no thumbnail, marking only the attempt', async () => {
     m.makeThumb.mockResolvedValue(null)
     expect(await backfillThumb('u', d)).toBeNull()
+    expect(m.updateDoc).toHaveBeenCalledWith('ref', { thumbV: 3 })
+    m.updateDoc.mockClear()
     m.getDocs.mockResolvedValue({ docs: [] })
+    expect(await backfillThumb('u', d)).toBeNull()
+    expect(m.updateDoc).not.toHaveBeenCalled()
+  })
+  it('writes nothing when the read fails and no thumbnail could be made', async () => {
+    m.getDocs.mockResolvedValue({ docs: [{ id: 'p1', ref: 'pref', data: () => ({ lines: [] }) }] })
+    m.read.mockRejectedValue(new Error('offline'))
+    m.makeThumb.mockResolvedValue(null)
     expect(await backfillThumb('u', d)).toBeNull()
     expect(m.updateDoc).not.toHaveBeenCalled()
   })
@@ -64,12 +73,20 @@ describe('backfillThumb', () => {
       expect(m.updateDoc).toHaveBeenCalledWith('pref', { docType: 'ticket_or_pass', box: [5, 6, 7, 8], quad: [1, 2, 3, 4, 5, 6, 7, 8], paperColor: 'kraft', labels: ['volunteer'], fields: { Event: 'Gala' } })
       expect(m.refreshDoc).toHaveBeenCalledWith('u', 'd1')
       expect(m.makeThumb).toHaveBeenCalledWith('data:image/jpeg;base64,JPEG', [5, 6, 7, 8], [1, 2, 3, 4, 5, 6, 7, 8])
-      expect(m.updateDoc).toHaveBeenCalledWith('ref', { thumb: 'data:thumb', thumbV: 3, docType: 'ticket_or_pass', paper: { color: 'kraft' } })
+      expect(m.updateDoc).toHaveBeenCalledWith('ref', { thumb: 'data:thumb', thumbV: 3, paper: { color: 'kraft' } })
     })
-    it('keeps a doc type the document already has', async () => {
+    it('never writes docType to the document (refreshDoc owns it)', async () => {
       bare()
+      await backfillThumb('u', d)
       await backfillThumb('u', { id: 'd1', docType: 'receipt' } as Doc)
-      expect(m.updateDoc).toHaveBeenLastCalledWith('ref', expect.not.objectContaining({ docType: expect.anything() }))
+      for (const c of m.updateDoc.mock.calls.filter((c) => c[0] === 'ref')) expect(c[1]).not.toHaveProperty('docType')
+    })
+    it('writes thumbV when no thumbnail could be made, so the next session does not read again', async () => {
+      bare()
+      m.read.mockResolvedValue({ ...cloud, quad: null, box: null, paperColor: null })
+      m.makeThumb.mockResolvedValue(null)
+      expect(await backfillThumb('u', d)).toBeNull()
+      expect(m.updateDoc).toHaveBeenLastCalledWith('ref', { thumbV: 3 })
     })
     it('writes thumbV even when the cloud finds no outline', async () => {
       bare()
@@ -106,7 +123,7 @@ describe('backfillThumb', () => {
       m.read.mockResolvedValue({ ...cloud, docType: 'gift_card' })
       expect(await backfillThumb('u', d)).toBeNull()
       expect(m.makeThumb).not.toHaveBeenCalled()
-      expect(m.updateDoc).toHaveBeenLastCalledWith('ref', { docType: 'gift_card', thumbV: 3, paper: { color: 'kraft' } })
+      expect(m.updateDoc).toHaveBeenLastCalledWith('ref', { thumbV: 3, paper: { color: 'kraft' } })
     })
   })
 })

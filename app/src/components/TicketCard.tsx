@@ -6,7 +6,7 @@ import { useThumb } from '@/lib/useThumb'
 import { useCursorLight } from '@/lib/useCursorLight'
 import { Light } from '@/components/DocCard'
 import { PAPER_TINT } from '@/lib/paper'
-import { stubDate } from '@/components/DocRow'
+import { stubDate } from '@/lib/date'
 import type { Doc } from '@/lib/types'
 
 const W = 560

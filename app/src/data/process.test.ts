@@ -146,7 +146,7 @@ describe('fileIfReady', () => {
     await fileIfReady({ doc: d, pages, fileDoc, save })
     const m = derivedMeta({ ...d, tags: ['a'], subject: 'S' }, pages)
     expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ docType: m.docType, labels: m.labels, fields: m.fields }), 'cloud')
-    expect(m.fields).toEqual({ Store: 'Old', Total: '$3.49' })
+    expect(m.fields).toEqual({ Total: '$3.49' }) // page 1's fields replace the stale doc-level Store
   })
   it('leaves fields out once the user set them', async () => {
     const save = vi.fn(async (_n: unknown, _s: unknown) => {})
@@ -177,6 +177,10 @@ describe('derivedMeta', () => {
       labels: ['volunteer', 'magical forest', 'ticket', 'pass', 'admission', 'entry', 'event'],
       fields: { Event: '2026 Magical Forest', Date: 'Nov 27 - 29' },
     })
+  })
+  it('takes page 1 fields over stale doc fields, and doc fields only when page 1 has none', () => {
+    expect(derivedMeta(doc({ fields: { Event: 'Old', Date: 'old' } }), [{ ...ticket, fields: { Event: 'New' } }]).fields).toEqual({ Event: 'New' })
+    expect(derivedMeta(doc({ fields: { Event: 'Old' } }), [{ ...ticket, fields: undefined }]).fields).toEqual({ Event: 'Old' })
   })
   it('keeps user fields', () => {
     expect(derivedMeta(doc({ fieldsUserSet: true, fields: { Event: 'Mine' } }), [ticket])).not.toHaveProperty('fields')

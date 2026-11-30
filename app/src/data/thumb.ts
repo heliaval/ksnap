@@ -38,12 +38,10 @@ export async function backfillThumb(uid: string, doc: Doc): Promise<string | nul
       done = false
     }
   }
-  const meta = { ...(done ? { thumbV: THUMB_V } : {}), ...(docType && !doc.docType ? { docType } : {}), ...(paper && !doc.paper ? { paper } : {}) }
-  if (docType === 'gift_card') {
-    await updateDoc(ref, meta).catch(() => {}) // never a picture for a gift card
-    return null
-  }
-  const thumb = await makeThumb('data:image/jpeg;base64,' + jpeg, box, quad)
-  if (thumb) await updateDoc(ref, { thumb, ...meta }).catch(() => {}) // best effort: the card still shows it this session
+  // docType is refreshDoc's; here it only skips the picture for a gift card
+  const meta = { ...(done ? { thumbV: THUMB_V } : {}), ...(paper && !doc.paper ? { paper } : {}) }
+  const thumb = docType === 'gift_card' ? null : await makeThumb('data:image/jpeg;base64,' + jpeg, box, quad)
+  // best effort: the card still shows it this session; thumbV without thumb stops a repeat read next session
+  if (thumb || Object.keys(meta).length) await updateDoc(ref, { ...(thumb ? { thumb } : {}), ...meta }).catch(() => {})
   return thumb
 }

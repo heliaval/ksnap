@@ -139,6 +139,12 @@ describe('refreshDoc', () => {
     await refreshDoc('u', 'd')
     expect(fs.txUpdate).not.toHaveBeenCalled()
   })
+  it('writes nothing when equal fields come back in another key order', async () => {
+    pages({ docType: 'receipt', labels: ['groceries'], fields: { Store: 'Aldi', Total: '$3' } })
+    fs.current = { title: 'T', subject: '', tags: ['food'], docType: 'receipt', labels: ['food', 'groceries', 'receipt', 'purchase', 'store', 'bill'], fields: { Total: '$3', Store: 'Aldi' } }
+    await refreshDoc('u', 'd')
+    expect(fs.txUpdate).not.toHaveBeenCalled()
+  })
   it('never touches user fields or docTypeUser', async () => {
     pages({ docType: 'receipt', fields: { Total: '$3' } })
     fs.current = { title: 'T', subject: '', tags: [], docTypeUser: 'homework', fieldsUserSet: true, fields: { Subject: 'Mine' } }

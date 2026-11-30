@@ -19,6 +19,10 @@ const fail = (fallback: string) => (e: unknown) => void toast.error(message(e, f
 const deviceStates = { unavailable: 'unavailable', downloadable: 'ready', downloading: 'downloading', available: 'on' } as const
 const noPages: Page[] = []
 
+const backfilled = new Set<string>()
+/** Tests only. */
+export const resetBackfilled = () => backfilled.clear()
+
 export default function Document({ uid, docId }: { uid: string; docId: string }) {
   const navigate = useNavigate()
   const { hash } = useLocation()
@@ -104,12 +108,11 @@ export default function Document({ uid, docId }: { uid: string; docId: string })
     return () => clearTimeout(t)
   }, [delay, hasWork, uid, docId])
 
-  // Documents read before labels existed get them once per document per session; a failure retries on a later visit.
-  const backfilled = useRef(new Set<string>())
+  // Documents read before labels existed get them once per document per session; a failure retries next session.
   const stale = needsMeta(pages)
   useEffect(() => {
-    if (!stale || backfilled.current.has(docId)) return
-    backfilled.current.add(docId)
+    if (!stale || backfilled.has(docId)) return
+    backfilled.add(docId)
     backfillMeta(uid, docId).catch((e) => console.error('Backfilling labels failed', e))
   }, [stale, uid, docId])
 

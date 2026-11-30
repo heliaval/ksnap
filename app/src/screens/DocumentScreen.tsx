@@ -81,7 +81,7 @@ export default function DocumentScreen(p: DocumentScreenProps) {
   if (seen !== `${doc.id}|${type}`) { setSeen(`${doc.id}|${type}`); setRevealed(false) } // another document or type starts hidden
   const masked = type === 'gift_card' && !revealed
   const display = (text: string) => masked ? maskDigits(text) : text
-  const hiddenLabels = (doc.labels ?? []).filter((l) => !doc.tags.includes(l))
+  const hiddenLabels = (doc.labels ?? []).filter((l) => !doc.tags.some((t) => t.toLowerCase() === l.toLowerCase()))
   const [title, setTitle] = useState(doc.title)
   const [subject, setSubject] = useState(doc.subject)
   // Live updates from another device replace what is shown; a change typed here is saved on blur or Enter.
@@ -111,7 +111,6 @@ export default function DocumentScreen(p: DocumentScreenProps) {
 
       <main hidden={preview} data-print="hide" className="mx-auto max-w-4xl px-4 pt-8 md:px-6 md:pt-12 print:hidden">
         <h1 className="mb-3">
-          <span className="sr-only">{display(title)}</span>
           <Textarea rows={1} value={display(title)} readOnly={display(title) !== title} onChange={(e) => { dirty.current = true; setTitle(e.target.value) }} onBlur={save} onKeyDown={enter} aria-label="Title" className="min-h-11 resize-none border-transparent bg-transparent px-0 py-1 font-page text-2xl leading-tight font-bold tracking-tight hover:border-input md:text-3xl" />
         </h1>
         <div>
