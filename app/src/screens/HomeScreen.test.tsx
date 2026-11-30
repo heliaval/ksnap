@@ -33,7 +33,7 @@ describe('HomeScreen', () => {
 
   it('keeps the step descriptions short', () => {
     render(<HomeScreen actions={actions} />)
-    for (const t of ['Photograph a page with your phone.', 'Handwriting and math are read in the cloud.', 'On-device AI names the document and fixes lines.']) expect(screen.getByText(t)).toBeTruthy()
+    for (const t of ['Photograph a page with your phone.', 'Any page is read in the cloud, math included.', 'On-device AI names the document and fixes lines.']) expect(screen.getByText(t)).toBeTruthy()
   })
 
   it('uses pill buttons on the home page and in the card', () => {
@@ -84,7 +84,7 @@ describe('HomeScreen', () => {
 
 const MORE = [
   'kSnap is a Firebase hybrid AI project for #BuildHybridAI. Photograph a page and Firebase AI Logic sends it to Gemini in the cloud.',
-  'Gemini parses the page in the cloud: it transcribes every line as written, turns math into LaTeX, labels each line, and finds the outline of the paper.',
+  'Gemini reads any page in the cloud, from homework and receipts to tickets and sticky notes. It copies every line as written, turns math into LaTeX, and finds the outline of the paper.',
   'Back on your laptop, Gemini Nano titles and files it on this device, with cloud fallback. The document is saved in Firestore, ready to print.',
 ]
 const typeTime = (i: number) => MORE[i].length * 25

@@ -11,7 +11,7 @@ import { useWalkthrough, WalkthroughChrome, WalkthroughOverlay } from '@/compone
 
 const steps = [
   { name: 'Snap', text: 'Photograph a page with your phone.', more: 'kSnap is a {firebase}Firebase hybrid AI project for #BuildHybridAI. Photograph a page and Firebase AI Logic sends it to {gemini}Gemini in the cloud.' },
-  { name: 'Read', text: 'Handwriting and math are read in the cloud.', more: '{gemini}Gemini parses the page in the cloud: it transcribes every line as written, turns math into LaTeX, labels each line, and finds the outline of the paper.', where: 'cloud' as const, label: 'In cloud' },
+  { name: 'Read', text: 'Any page is read in the cloud, math included.', more: '{gemini}Gemini reads any page in the cloud, from homework and receipts to tickets and sticky notes. It copies every line as written, turns math into LaTeX, and finds the outline of the paper.', where: 'cloud' as const, label: 'In cloud' },
   { name: 'Finish', text: 'On-device AI names the document and fixes lines.', more: 'Back on your laptop, {gemini}Gemini Nano titles and files it on this device, with cloud fallback. The document is saved in {firebase}Firestore, ready to print.', where: 'device' as const, label: 'On device' },
 ]
 
