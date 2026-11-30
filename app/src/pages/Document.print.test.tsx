@@ -39,17 +39,17 @@ describe('print', () => {
       lines: [{ ...pages[0].lines[0], text: 'Explain the result.' }],
     }]
     const { container } = show()
-    const header = within(container.querySelector('header')!)
+    const tools = () => within(screen.getByRole('group', { name: 'Print' }))
     try {
-      fireEvent.click(header.getByRole('button', { name: 'Preview print' }))
+      fireEvent.click(tools().getByRole('button', { name: 'Preview print' }))
       const preview = within(container.querySelector('article')!)
       const text = preview.getByText('Balance the equation.')
       const next = preview.getByText('Explain the result.')
       expect(text.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       expect(container.querySelector('article button')).toBeNull()
-      fireEvent.click(header.getByRole('button', { name: 'Export' }))
+      fireEvent.click(tools().getByRole('button', { name: 'Export' }))
       expect(print).toHaveBeenCalledTimes(1)
-      fireEvent.click(header.getByRole('button', { name: 'Close preview' }))
+      fireEvent.click(tools().getByRole('button', { name: 'Close preview' }))
       expect(screen.getByRole('region', { name: 'Transcript' })).toBeTruthy()
       expect(container.querySelector('main img')).toBeNull()
     } finally {
@@ -60,8 +60,9 @@ describe('print', () => {
   it('Export calls window.print', () => {
     const print = vi.spyOn(window, 'print').mockImplementation(() => {})
     const { container } = show()
-    fireEvent.click(within(container.querySelector('header')!).getByRole('button', { name: 'Export' }))
+    fireEvent.click(within(screen.getByRole('group', { name: 'Print' })).getByRole('button', { name: 'Export' }))
     expect(print).toHaveBeenCalledTimes(1)
+    expect(within(container.querySelector('header')!).queryByRole('button', { name: 'Export' })).toBeNull()
   })
   it('phone bottom bar is hidden in print and its Export prints', () => {
     const print = vi.spyOn(window, 'print').mockImplementation(() => {})
@@ -87,7 +88,7 @@ describe('print', () => {
     const { container } = show()
     expect(container.firstElementChild?.className).toContain('print:min-h-0')
     expect(container.firstElementChild?.className).toContain('print:pb-0')
-    fireEvent.click(within(container.querySelector('header')!).getByRole('button', { name: 'Preview print' }))
+    fireEvent.click(within(screen.getByRole('group', { name: 'Print' })).getByRole('button', { name: 'Preview print' }))
     const card = container.querySelector('[class*="44rem"]')
     for (const c of ['print:border-0', 'print:bg-transparent', 'print:p-0', 'print:shadow-none']) expect(card?.className).toContain(c)
   })

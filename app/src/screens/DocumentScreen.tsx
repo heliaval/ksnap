@@ -100,21 +100,34 @@ export default function DocumentScreen(p: DocumentScreenProps) {
   const enter = (e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.blur() }
   }
+  // the preview toggle lives in a different container when previewing, so focus follows it there and back
+  const toggled = useRef(false)
+  useEffect(() => {
+    if (!toggled.current) return
+    toggled.current = false
+    ;[...document.querySelectorAll<HTMLElement>('[data-preview-toggle]')].find((b) => b.offsetParent)?.focus()
+  }, [preview])
+  // laptop and tablet only: the phone bottom bar carries the same two actions
+  const printTools = (
+    <div role="group" aria-label="Print" className="hidden items-center gap-2 md:flex">
+      <Button variant="outline" size="sm" className="min-h-11" data-preview-toggle onClick={() => { toggled.current = true; setPreview(!preview) }} aria-pressed={preview}>
+        {preview ? <XIcon data-icon="inline-start" /> : <EyeIcon data-icon="inline-start" />}
+        {preview ? 'Close preview' : 'Preview print'}
+      </Button>
+      <Button size="sm" className="min-h-11" onClick={() => window.print()}>
+        <PrinterIcon data-icon="inline-start" />
+        Export
+      </Button>
+    </div>
+  )
   return (
     <div className="min-h-screen pb-28 md:pb-24 print:min-h-0 print:pb-0">
       <AppHeader back={{ to: '/docs', label: 'Library' }} account={p.account} wrap>
         <AddPage mode="file" onFile={add} onReject={p.onReject} className="hidden md:inline-flex" />
-        <Button variant="ghost" onClick={() => setPreview((v) => !v)} aria-pressed={preview} className="hidden md:inline-flex">
-          {preview ? <XIcon data-icon="inline-start" /> : <EyeIcon data-icon="inline-start" />}
-          {preview ? 'Close preview' : 'Preview print'}
-        </Button>
-        <Button onClick={() => window.print()} className="hidden md:inline-flex">
-          <PrinterIcon data-icon="inline-start" />
-          Export
-        </Button>
         {p.onDelete && <DeleteDocumentAction title={display(doc.title)} onDelete={p.onDelete} />}
       </AppHeader>
 
+      {preview && <div data-print="hide" className="mx-auto hidden max-w-176 justify-end pt-8 md:flex print:hidden">{printTools}</div>}
       <PrintView type={type} doc={doc} pages={pages} photos={p.photos} className={cn('mx-auto', preview ? 'my-8 max-w-[44rem] border border-border bg-card px-6 py-10 md:px-16 md:py-14 print:m-0 print:max-w-none print:border-0 print:bg-transparent print:p-0 print:shadow-none' : 'hidden print:block')} />
 
       <main hidden={preview} data-print="hide" className="mx-auto max-w-4xl px-4 pt-8 md:px-6 md:pt-12 print:hidden">
@@ -124,8 +137,8 @@ export default function DocumentScreen(p: DocumentScreenProps) {
         <div>
           {isReady && (
             <>
-              <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 border-b border-border">
-                <div className="flex flex-wrap items-center gap-1">
+              <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 border-b border-border md:pb-2">
+                <div className="flex flex-wrap items-center gap-1 md:gap-2">
                   <CalendarButton doc={doc} pages={pages} variant="button" />
                   {type === 'gift_card' && <Button variant="ghost" size="sm" className="min-h-11" aria-label={`${revealed ? 'Hide' : 'Show'} gift card details`} onClick={() => setRevealed(!revealed)}>
                     {revealed ? <EyeSlashIcon data-icon="inline-start" /> : <EyeIcon data-icon="inline-start" />}
@@ -134,6 +147,7 @@ export default function DocumentScreen(p: DocumentScreenProps) {
                   <Button variant="ghost" size="sm" className="min-h-11 text-muted-foreground" aria-expanded={details} aria-controls={detailsId} onClick={() => setDetails(!details)}>
                     Details <CaretDownIcon data-icon="inline-end" className={cn(details && 'rotate-180')} />
                   </Button>
+                  {printTools}
                 </div>
               </div>
 
