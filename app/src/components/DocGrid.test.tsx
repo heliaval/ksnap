@@ -19,6 +19,20 @@ describe('DocGrid', () => {
     expect(shape('ticket_or_pass').className).toContain('sm:col-span-2')
     expect(shape('ticket_or_pass').querySelector('img')).toBeTruthy()
   })
+  it('every ticket, past the 3D cap too, spans two columns at the shared row height with the stub on the right', () => {
+    show(Array.from({ length: 6 }, (_, i) => mk('t' + i, 'Pass ' + i, { docTypeUser: 'ticket_or_pass', fields: { Date: 'Nov 27' } })))
+    const tickets = document.querySelectorAll('[data-shape="ticket_or_pass"]')
+    expect(tickets).toHaveLength(6)
+    for (const t of tickets) {
+      expect(t.className).toContain('sm:col-span-2') // two columns wide, one row tall: landscape
+      expect(t.querySelector('[data-stub-date]')!.textContent).toBe('Nov 27')
+    }
+    const flat = tickets[5]
+    expect(flat.querySelector('a')!.className).toContain(CARD_H)
+    const stub = flat.querySelector('[data-stub-date]')!.parentElement!
+    expect(stub.className).toContain('border-l-2')
+    expect(stub.previousElementSibling).toBeTruthy() // the face comes first, the stub sits on its right
+  })
   it('other types get their own shape and no tag chips', () => {
     show([mk('r', 'Corner Cafe', { docTypeUser: 'receipt', thumb: 'data:image/jpeg;base64,AA' }), mk('s', 'Note', { docTypeUser: 'sticky_note' }), mk('h', 'Chem', { docTypeUser: 'homework' })])
     for (const s of ['receipt', 'sticky_note', 'homework']) expect(shape(s)).toBeTruthy()

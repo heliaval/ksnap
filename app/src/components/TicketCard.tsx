@@ -5,7 +5,7 @@ import CalendarButton from '@/components/CalendarButton'
 import TearTicket from '@/components/ui/tear-ticket'
 import { useThumb } from '@/lib/useThumb'
 import { useCursorLight } from '@/lib/useCursorLight'
-import { CARD_H, Count, Light, ScanButton } from '@/components/DocCard'
+import { CARD_H, Count, Light, MAT, ScanButton } from '@/components/DocCard'
 import { TYPE_LABEL } from '@/lib/doctype'
 import { PAPER_TINT } from '@/lib/paper'
 import { stubDate } from '@/lib/date'
@@ -42,6 +42,7 @@ export default function TicketCard({ doc, below, loadThumb, scope, actions, onSh
   const f = doc.fields ?? {}
   const tint = doc.paper?.color && PAPER_TINT[doc.paper.color]
   const title = f.Event || doc.title || 'Untitled'
+  const cluster = !!(actions || onShowScan) // Show scan and More sit in a row left of the perforation
   const line = [f.Time, f.Seat && 'Seat ' + f.Seat, f.Number && 'No. ' + f.Number].filter(Boolean).join(' · ')
 
   return (
@@ -61,11 +62,12 @@ export default function TicketCard({ doc, below, loadThumb, scope, actions, onSh
             </div>
           )}
         >
-          <div ref={light} className="relative flex size-full gap-4 p-3 max-sm:flex-col">
-            <div className="flex min-h-0 min-w-0 flex-[1.2] items-center justify-center rounded-[6px] border border-border bg-accent">
-              {src ? <img src={src} alt="" className="block size-full rounded-[6px] object-contain" /> : <img src={mark} alt="" className="size-14 opacity-70" />}
+          <div ref={light} className={`relative flex size-full gap-4 p-3 max-sm:flex-col max-sm:gap-2 ${cluster ? 'max-sm:pt-12 max-sm:pointer-coarse:pt-14' : ''}`}>
+            {/* the white mat hugs the photo, whole and uncropped, so no empty bands around it */}
+            <div className="flex min-h-0 min-w-0 flex-[1.4] items-center max-sm:justify-center">
+              {src ? <img src={src} alt="" className={MAT} /> : <img src={mark} alt="" className="size-14 opacity-70" />}
             </div>
-            <div className="flex min-w-0 flex-1 flex-col justify-end gap-1 max-sm:flex-none">
+            <div className={`flex min-w-0 flex-1 flex-col justify-center gap-1 max-sm:flex-none ${cluster ? 'sm:pt-11 sm:pointer-coarse:pt-13' : ''}`}>
               <span className="block text-[0.75rem] text-muted-foreground">{TYPE_LABEL.ticket_or_pass}</span>
               <span className="line-clamp-2 block font-page text-[1.375rem] leading-tight font-bold text-foreground">{title}</span>
               {line && <span className="block truncate font-mono text-[0.8125rem] leading-tight text-primary">{line}</span>}
@@ -80,7 +82,7 @@ export default function TicketCard({ doc, below, loadThumb, scope, actions, onSh
           className="absolute inset-0 z-10 rounded-[6px] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         />
         <div className="absolute right-0 bottom-1 z-20 flex justify-center" style={{ width: stubW }}><CalendarButton doc={doc} variant="icon" /></div>
-        {(actions || onShowScan) && <div className="absolute top-1 right-1 z-20 flex flex-col items-end gap-1">{onShowScan && <ScanButton doc={doc} onShowScan={onShowScan} />}{actions}</div>}
+        {cluster && <div className="absolute top-2 z-20 flex gap-1" style={{ right: stubW + 8 }}>{onShowScan && <ScanButton doc={doc} onShowScan={onShowScan} />}{actions}</div>}
       </div>
       {below && <div className="mt-4">{below}</div>}
     </div>

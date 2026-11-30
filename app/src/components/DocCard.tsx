@@ -4,6 +4,7 @@ import { motion } from 'motion/react'
 import { ScanIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import mark from '@/assets/brand/ksnap-mark.svg'
+import CalendarButton from '@/components/CalendarButton'
 import { cardShape, maskDigits, TYPE_LABEL } from '@/lib/doctype'
 import { shortDate, stubDate } from '@/lib/date'
 import { useThumb } from '@/lib/useThumb'
@@ -34,6 +35,12 @@ const Pic = ({ src, className, style }: { src: string; className?: string; style
 
 /** The print inside the white mat: a hairline frame, paper tint behind the picture or ruling. */
 const FRAME = 'rounded-[6px] border border-border'
+
+/** The flat ticket's stub width; TicketCard draws the same share (24%, at most 200px). */
+const STUB = 'w-[24%] max-w-[200px]'
+
+/** A ticket photo on a white mat that hugs it: whole, never cropped, no empty bands. */
+export const MAT = 'block max-h-full max-w-full rounded-[6px] border border-border bg-card object-contain p-1.5'
 
 // ruling is solid ink at 12%, hard stops only
 const INK = 'rgb(27 33 23 / 0.12)'
@@ -115,23 +122,24 @@ export default function DocCard({ doc, sample = false, below, loadThumb, scope, 
 
   let face: ReactNode
   if (shape === 'ticket_or_pass') {
+    // landscape, like TicketCard: two columns at the row height, the photo letterboxed, the stub on the right
     face = (
-      <span className="flex min-h-0 flex-1 flex-col overflow-hidden">
-        <span ref={ref} className="flex min-h-0 flex-1 items-center justify-center p-3 pb-0">
-          {src ? <Pic src={src} /> : <img src={mark} alt="" className="size-10 opacity-70" />}
-        </span>
-        <span className="flex min-w-0 shrink-0 flex-col gap-2 p-4">
-          <span className="min-w-0">
-            <span className="block text-[0.75rem] text-muted-foreground">{TYPE_LABEL[shape]}</span>
-            <span className="mt-1 line-clamp-2 block font-page text-[1.125rem] leading-tight font-bold text-foreground sm:text-[1.375rem]">{f.Event || shown}</span>
-            <span className="mt-1.5 block truncate font-mono text-[0.8125rem] text-primary">{[f.Time, f.Seat && `Seat ${f.Seat}`].filter(Boolean).join(' · ')}</span>
+      <span className="flex min-h-0 flex-1 overflow-hidden">
+        <span className={cn('flex min-w-0 flex-1 gap-4 p-3 max-sm:flex-col max-sm:gap-2', cluster && 'max-sm:pt-12 max-sm:pointer-coarse:pt-14')}>
+          <span ref={ref} className="flex min-h-0 min-w-0 flex-[1.4] items-center max-sm:justify-center">
+            {src ? <img src={src} alt="" loading="lazy" decoding="async" className={MAT} /> : <img src={mark} alt="" className="size-10 opacity-70" />}
           </span>
-          <span className="text-[0.75rem] text-muted-foreground"><Count doc={doc} /></span>
+          <span className={cn('flex min-w-0 flex-1 flex-col justify-center gap-1 max-sm:flex-none', cluster && 'sm:pt-11 sm:pointer-coarse:pt-13')}>
+            <span className="block text-[0.75rem] text-muted-foreground">{TYPE_LABEL[shape]}</span>
+            <span className="line-clamp-2 block font-page text-[1.125rem] leading-tight font-bold text-foreground sm:text-[1.375rem]">{f.Event || shown}</span>
+            <span className="block truncate font-mono text-[0.8125rem] leading-tight text-primary">{[f.Time, f.Seat && `Seat ${f.Seat}`].filter(Boolean).join(' · ')}</span>
+            <span className="text-[0.75rem] text-muted-foreground"><Count doc={doc} /></span>
+          </span>
         </span>
-        <span aria-hidden className="relative flex h-[22%] shrink-0 items-center justify-center border-t-2 border-dashed border-border bg-secondary/60 p-2 text-center">
+        <span aria-hidden className={cn(STUB, 'relative flex shrink-0 items-center justify-center border-l-2 border-dashed border-border bg-secondary/60 p-2 text-center')}>
           <span className="absolute -top-2.5 -left-2.5 size-5 rounded-full bg-background" />
-          <span className="absolute -top-2.5 -right-2.5 size-5 rounded-full bg-background" />
-          <span className="font-mono text-[1rem] leading-tight font-semibold tabular-nums text-foreground sm:text-[1.125rem]">{stubDate(f.Date, doc.updatedAt)}</span>
+          <span className="absolute -bottom-2.5 -left-2.5 size-5 rounded-full bg-background" />
+          <span data-stub-date className="font-mono text-[1rem] leading-tight font-semibold tabular-nums text-foreground sm:text-[1.125rem]">{stubDate(f.Date, doc.updatedAt)}</span>
         </span>
       </span>
     )
@@ -206,7 +214,7 @@ export default function DocCard({ doc, sample = false, below, loadThumb, scope, 
 
   const body = cn('relative isolate flex flex-col overflow-hidden rounded-[6px] border border-input/60 bg-card', shape === 'ticket_or_pass' ? 'p-0' : 'p-2.5', CARD_H)
   return (
-    <div data-shape={shape} className={cn('relative flex min-w-0 flex-col', below && 'sm:col-span-2 lg:col-span-2')}>
+    <div data-shape={shape} className={cn('relative flex min-w-0 flex-col', (below || shape === 'ticket_or_pass') && 'sm:col-span-2 lg:col-span-2')}>
       <motion.div
         ref={(n) => { light.current = n; tilt.ref(n) }}
         style={{ rotateX: tilt.rotateX, rotateY: tilt.rotateY, transformPerspective: 800 }}
@@ -228,7 +236,8 @@ export default function DocCard({ doc, sample = false, below, loadThumb, scope, 
             <Light />
           </Link>
         )}
-        {cluster && <div className={cn('absolute right-1 z-20 flex gap-1', footerMenu ? 'bottom-1' : 'top-1 flex-col items-end')}>{scan && <ScanButton doc={doc} onShowScan={scan} />}{actions}</div>}
+        {shape === 'ticket_or_pass' && !sample && <div className={cn(STUB, 'absolute right-0 bottom-1 z-20 flex justify-center')}><CalendarButton doc={doc} variant="icon" /></div>}
+        {cluster && <div className={cn('absolute right-1 z-20 flex gap-1', shape === 'ticket_or_pass' ? 'top-2 right-[calc(min(24%,200px)+0.5rem)]' : footerMenu ? 'bottom-1' : 'top-1 flex-col items-end')}>{scan && <ScanButton doc={doc} onShowScan={scan} />}{actions}</div>}
       </motion.div>
       {below && <div className="mt-4">{below}</div>}
     </div>
