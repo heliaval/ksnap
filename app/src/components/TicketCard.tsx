@@ -82,7 +82,7 @@ export default function TicketCard({ doc, below, loadThumb, scope, actions, onSh
           className="absolute inset-0 z-10 rounded-[6px] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         />
         <div className="absolute right-0 bottom-1 z-20 flex justify-center" style={{ width: stubW }}><CalendarButton doc={doc} variant="icon" /></div>
-        {cluster && <div className="absolute top-2 z-20 flex gap-1" style={{ right: stubW + 8 }}>{onShowScan && <ScanButton doc={doc} onShowScan={onShowScan} />}{actions}</div>}
+        {cluster && <div className="absolute top-2 z-20 flex items-center gap-1" style={{ right: stubW + 8 }}>{onShowScan && <ScanButton doc={doc} onShowScan={onShowScan} />}{actions}</div>}
       </div>
       {below && <div className="mt-4">{below}</div>}
     </div>

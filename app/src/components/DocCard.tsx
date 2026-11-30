@@ -67,7 +67,7 @@ export function ScanButton({ doc, onShowScan }: { doc: Doc; onShowScan: (doc: Do
   return (
     <Button
       variant="ghost" size="icon" title="Show scan" aria-label={`Show scan of ${doc.title || 'Untitled'}`}
-      className="size-9 rounded-[6px] bg-card/95 pointer-coarse:size-11"
+      className="size-11 rounded-[6px] bg-card/95"
       onClick={(e) => { e.preventDefault(); e.stopPropagation(); onShowScan(doc) }}
     >
       <ScanIcon className="size-5" aria-hidden />
@@ -119,7 +119,7 @@ export default function DocCard({ doc, sample = false, below, loadThumb, scope, 
   const scan = onShowScan && !sample && !gift ? onShowScan : undefined
   const cluster = !sample && (!!actions || !!scan)
   const footerMenu = cluster && shape !== 'ticket_or_pass' && !gift
-  const pad = footerMenu ? (actions && scan ? 'pr-[5.5rem] pointer-coarse:pr-24' : 'pr-10 pointer-coarse:pr-12') : undefined
+  const pad = footerMenu ? (actions && scan ? 'pr-24' : 'pr-12') : undefined // room for one or two 44px buttons
 
   let face: ReactNode
   if (shape === 'ticket_or_pass') {
@@ -217,7 +217,7 @@ export default function DocCard({ doc, sample = false, below, loadThumb, scope, 
   // A sticky note has no mat: the square plus its title fills the row height, so its side is the row height less the title block,
   // and it sits at the cell's left with the Show scan / More cluster in the free strip on its right.
   const body = sticky
-    ? cn('relative isolate flex w-[min(100%,calc(var(--card-h)-4rem))] flex-col overflow-hidden rounded-[6px]', CARD_H)
+    ? cn('relative isolate flex w-[min(100%,calc(var(--card-h)-4rem))] flex-col justify-between overflow-hidden rounded-[6px]', CARD_H)
     : cn('relative isolate flex flex-col overflow-hidden rounded-[6px] border border-input/60 bg-card', shape === 'ticket_or_pass' ? 'p-0' : 'p-2.5', CARD_H)
   return (
     <div data-shape={shape} className={cn('relative flex min-w-0 flex-col', ((below && !sticky) || shape === 'ticket_or_pass') && 'sm:col-span-2 lg:col-span-2')}>
@@ -243,7 +243,8 @@ export default function DocCard({ doc, sample = false, below, loadThumb, scope, 
           </Link>
         )}
         {shape === 'ticket_or_pass' && !sample && <div className={cn(STUB, 'absolute right-0 bottom-1 z-20 flex justify-center')}><CalendarButton doc={doc} variant="icon" /></div>}
-        {cluster && <div className={cn('absolute right-1 z-20 flex gap-1', shape === 'ticket_or_pass' ? 'top-2 right-[calc(min(24%,200px)+0.5rem)]' : footerMenu ? 'bottom-1' : 'top-1 flex-col items-end')}>{scan && <ScanButton doc={doc} onShowScan={scan} />}{actions}</div>}
+        {/* one row of 44px buttons; in the footer its bottom matches the title block's, so both centre on the same line */}
+        {cluster && <div className={cn('absolute right-1 z-20 flex items-center gap-1', shape === 'ticket_or_pass' ? 'top-2 right-[calc(min(24%,200px)+0.5rem)]' : footerMenu ? (sticky ? 'bottom-0' : 'bottom-2.5') : 'top-1 flex-col items-end')}>{scan && <ScanButton doc={doc} onShowScan={scan} />}{actions}</div>}
       </motion.div>
       {below && <div className="mt-4">{below}</div>}
     </div>

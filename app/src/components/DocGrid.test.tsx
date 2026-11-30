@@ -188,6 +188,19 @@ describe('Show scan on cards', () => {
     expect(on).toHaveBeenCalledWith(d)
     expect(click).not.toHaveBeenCalled()
   })
+  it('Show scan and More share one centred row at one 44px size on every card face', () => {
+    render(<MemoryRouter><DocGrid docs={['homework', 'receipt', 'sticky_note', 'other', 'ticket_or_pass'].map((t, i) => mk(String(i), t, { docTypeUser: t as Doc['docTypeUser'] }))} onShowScan={vi.fn()} actions={(d) => <button className="size-11">More for {d.title}</button>} /></MemoryRouter>)
+    for (const t of ['homework', 'receipt', 'sticky_note', 'other', 'ticket_or_pass']) {
+      const scan = screen.getByRole('button', { name: `Show scan of ${t}` })
+      const row = scan.parentElement!
+      expect(row.contains(screen.getByRole('button', { name: `More for ${t}` }))).toBe(true)
+      expect(row.className).toMatch(/\bflex\b/)
+      expect(row.className).toContain('items-center')
+      expect(row.className).not.toContain('flex-col')
+      expect(scan.className).toMatch(/\bsize-11\b/)
+      expect(scan.className).not.toMatch(/\bsize-9\b/)
+    }
+  })
   it('no button without onShowScan', () => {
     show([mk('p', 'Chem')])
     expect(screen.queryByRole('button', { name: /Show scan/ })).toBeNull()
