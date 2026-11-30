@@ -201,6 +201,12 @@ describe('Show scan on cards', () => {
       expect(scan.className).not.toMatch(/\bsize-9\b/)
     }
   })
+  it('every card root isolates its stacking, so its z-20 buttons never rise above the docked prompt bar', () => {
+    render(<MemoryRouter><DocGrid docs={['homework', 'receipt', 'sticky_note', 'gift_card', 'ticket_or_pass'].map((t, i) => mk(String(i), t, { docTypeUser: t as Doc['docTypeUser'] }))} onShowScan={vi.fn()} actions={() => <button>More</button>} /></MemoryRouter>)
+    const cards = document.querySelectorAll('[data-shape]')
+    expect(cards).toHaveLength(5)
+    for (const card of cards) expect(card.className).toMatch(/\bisolate\b/)
+  })
   it('no button without onShowScan', () => {
     show([mk('p', 'Chem')])
     expect(screen.queryByRole('button', { name: /Show scan/ })).toBeNull()

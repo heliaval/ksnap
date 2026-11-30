@@ -46,7 +46,7 @@ export default function TicketCard({ doc, below, loadThumb, scope, actions, onSh
   const line = [f.Time, f.Seat && 'Seat ' + f.Seat, f.Number && 'No. ' + f.Number].filter(Boolean).join(' · ')
 
   return (
-    <div data-shape="ticket_or_pass" className="flex min-w-0 flex-col sm:col-span-2">
+    <div data-shape="ticket_or_pass" className="isolate flex min-w-0 flex-col sm:col-span-2">
       <div ref={ref} className={`relative w-full ${CARD_H}`}>
         <TearTicket
           width={w} height={h} stubSize={stubW} orientation="horizontal" radius={8} rotate={0}

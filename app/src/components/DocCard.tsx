@@ -220,7 +220,7 @@ export default function DocCard({ doc, sample = false, below, loadThumb, scope, 
     ? cn('relative isolate flex w-[min(100%,calc(var(--card-h)-4rem))] flex-col justify-between overflow-hidden rounded-[6px]', CARD_H)
     : cn('relative isolate flex flex-col overflow-hidden rounded-[6px] border border-input/60 bg-card', shape === 'ticket_or_pass' ? 'p-0' : 'p-2.5', CARD_H)
   return (
-    <div data-shape={shape} className={cn('relative flex min-w-0 flex-col', ((below && !sticky) || shape === 'ticket_or_pass') && 'sm:col-span-2 lg:col-span-2')}>
+    <div data-shape={shape} className={cn('relative isolate flex min-w-0 flex-col',((below && !sticky) || shape === 'ticket_or_pass') && 'sm:col-span-2 lg:col-span-2')}>
       <motion.div
         ref={(n) => { light.current = n; tilt.ref(n) }}
         style={{ rotateX: tilt.rotateX, rotateY: tilt.rotateY, transformPerspective: 800 }}
