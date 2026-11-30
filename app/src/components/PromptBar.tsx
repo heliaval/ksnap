@@ -9,7 +9,7 @@ import type { ModelStatus } from '@/ai/status'
 type Target = 'bar' | 'add' | 'status'
 type Walk = Target | 'sample'
 
-const LEAD = 'Ask your documents, like "'
+const LEAD = 'Ask your documents, like'
 const EXAMPLES = [
   'receipts from last week over $30',
   'my chemistry notes',
@@ -48,15 +48,15 @@ export default function PromptBar({ value, busy = false, status, onAddFiles, onS
   const [text, setText] = useState(value)
   const [mode] = useState(() => (media('(max-width: 767px)') ? 'short' : media('(prefers-reduced-motion: reduce)') ? 'still' : 'type'))
   const typed = useExamples(mode === 'type' && text === '')
-  const placeholder = mode === 'short' ? 'Ask your documents' : mode === 'still' ? `${LEAD}${EXAMPLES[0]}"` : undefined
+  const placeholder = mode === 'short' ? 'Ask your documents' : mode === 'still' ? `${LEAD} "${EXAMPLES[0]}"` : undefined
   const form = useRef<HTMLFormElement>(null)
   const picker = useRef<HTMLInputElement>(null)
   const trimmed = text.trim()
   const canSend = trimmed !== '' && !busy
   const walk = (t: Target) => ({ 'data-walk': t, 'data-active': walkTarget ? String(walkTarget === t) : undefined })
-  const liftBar = walkTarget === 'bar' || walkTarget === 'add'
+  const liftBar = walkTarget === 'bar' || walkTarget === 'add' || walkTarget === 'status'
   // The phone dock sits above the overlay, so dim parts locally on the sample and status steps.
-  const dim = walkTarget && !liftBar && 'opacity-60 blur-[3px]'
+  const dim = (walkTarget === 'sample' || walkTarget === 'status') && 'opacity-60 blur-[3px]'
   return (
     <form
       ref={form}
@@ -67,7 +67,7 @@ export default function PromptBar({ value, busy = false, status, onAddFiles, onS
     >
       <div className="relative">
       {mode === 'type' && text === '' && (
-        <span data-hint aria-hidden="true" className={cn('pointer-events-none absolute inset-0 truncate text-base leading-normal text-muted-foreground', dim)}>{LEAD}{typed}"</span>
+        <span data-hint aria-hidden="true" className={cn('pointer-events-none absolute inset-0 truncate text-base leading-normal text-muted-foreground', dim)}>{typed ? `${LEAD} "${typed}"` : LEAD}</span>
       )}
       <textarea
         aria-label="Find a document"
@@ -96,7 +96,7 @@ export default function PromptBar({ value, busy = false, status, onAddFiles, onS
             <PlusIcon weight="bold" />
           </Button>
           {status && (
-            <div {...walk('status')} className={cn('-mx-1.5 min-w-0 rounded-md px-1.5 py-1', walkTarget === 'status' ? LIFTED : dim)}>
+            <div {...walk('status')} className={cn('-mx-1.5 min-w-0 rounded-md px-1.5 py-1', walkTarget === 'status' ? 'relative bg-background ring-1 ring-border' : dim)}>
               <StatusLine status={status} />
             </div>
           )}

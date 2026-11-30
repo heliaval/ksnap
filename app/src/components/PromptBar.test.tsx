@@ -135,13 +135,13 @@ describe('PromptBar example prompts', () => {
     expect(box.getAttribute('placeholder')).toBeNull()
     expect(hint()!.getAttribute('aria-hidden')).toBe('true')
     expect(hint()!.className).toContain('text-muted-foreground')
-    expect(hint()!.textContent).toBe('Ask your documents, like ""')
+    expect(hint()!.textContent).toBe('Ask your documents, like')
     run(50 * 5)
     expect(hint()!.textContent).toBe('Ask your documents, like "recei"')
     run(50 * 28)
     expect(hint()!.textContent).toBe('Ask your documents, like "receipts from last week over $30"')
     run(1800 + 25 * 32 + 5)
-    expect(hint()!.textContent).toBe('Ask your documents, like ""')
+    expect(hint()!.textContent).toBe('Ask your documents, like')
     run(50 * 8)
     expect(hint()!.textContent).toMatch(/^Ask your documents, like "my chem/)
     expect(vi.getTimerCount()).toBe(1)
@@ -180,5 +180,22 @@ describe('PromptBar example prompts', () => {
     expect(hint()).toBeNull()
     expect(box.placeholder).toBe('Ask your documents')
     expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('never shows empty quotes between examples', () => {
+    vi.useFakeTimers()
+    const { container } = render(<PromptBar value="" onSearch={vi.fn()} onClear={vi.fn()} />)
+    const text = () => container.querySelector('[data-hint]')!.textContent
+    expect(text()).toBe('Ask your documents, like')
+    act(() => { vi.advanceTimersByTime(50) })
+    expect(text()).toBe('Ask your documents, like "r"')
+  })
+
+  it('on the status step the whole bar is lifted, the status line sharp and the rest blurred', () => {
+    const { container } = render(<PromptBar value="" status={{ model: 'Gemini Nano 4', where: 'device', online: true }} onSearch={vi.fn()} onClear={vi.fn()} walkTarget="status" />)
+    expect(container.querySelector('form')!.className).toContain('z-50')
+    expect(container.querySelector('[data-walk="status"]')!.className).not.toContain('blur-[3px]')
+    expect(screen.getByLabelText('Find a document').className).toContain('blur-[3px]')
+    expect(screen.getByLabelText('Add a document').className).toContain('blur-[3px]')
   })
 })
