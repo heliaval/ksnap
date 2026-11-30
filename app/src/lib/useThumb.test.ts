@@ -32,7 +32,7 @@ describe('useThumb', () => {
     expect(observers).toHaveLength(0)
     expect(load).not.toHaveBeenCalled()
   })
-  it('is version 3', () => expect(THUMB_V).toBe(3))
+  it('is version 4', () => expect(THUMB_V).toBe(4))
   it('remakes a thumbnail older than THUMB_V, showing the old one meanwhile', async () => {
     const load = vi.fn(async () => 'data:new')
     const { result } = mount(mk('a', 'data:old', 2), true, load)
@@ -48,7 +48,7 @@ describe('useThumb', () => {
     expect(load).not.toHaveBeenCalled()
   })
   it('keeps a thumbnail at THUMB_V', () => {
-    mount(mk('a', 'data:t', 3), true, vi.fn())
+    mount(mk('a', 'data:t', THUMB_V), true, vi.fn())
     expect(observers).toHaveLength(0)
   })
   it('loads only after the row intersects, with a 200px margin', async () => {

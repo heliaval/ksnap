@@ -3,8 +3,8 @@ import { parseQuad, straightenToDataUrl } from './quad'
 import type { Box, Quad } from './types'
 
 export const MAX_THUMB = 38000 // firestore.rules: doc.thumb must be shorter than 40000
-/** Bump to remake every stored thumbnail as it scrolls into view. 3: only the paper, on white. */
-export const THUMB_V = 3
+/** Bump to remake every stored thumbnail as it scrolls into view. 3: only the paper, on white. 4: straight-edge white background. */
+export const THUMB_V = 4
 
 const load = (src: string) =>
   new Promise<HTMLImageElement>((res, rej) => {
