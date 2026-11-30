@@ -9,7 +9,7 @@ vi.mock('@/data/docs', () => ({
   listenDoc: vi.fn((_u: string, _d: string, cb: (d: Doc | null) => void) => { cb(state.doc); return () => {} }),
   listenPages: vi.fn((_u: string, _d: string, cb: (p: Page[]) => void) => { cb(state.pages); return () => {} }),
   getImage: vi.fn(async () => 'AAAA'),
-  addPage: vi.fn(), retryPage: vi.fn(), updateLine: vi.fn(), applyFix: vi.fn(), setTitle: vi.fn(), acceptGroup: vi.fn(), dismissGroup: vi.fn(), runPending: vi.fn(), backfillMeta: vi.fn(async () => {}),
+  addPage: vi.fn(), retryPage: vi.fn(), updateLine: vi.fn(), applyFix: vi.fn(), setTitle: vi.fn(), acceptGroup: vi.fn(), dismissGroup: vi.fn(), runPending: vi.fn(), backfillMeta: vi.fn(async () => {}), fillTypedFields: vi.fn(async () => {}),
 }))
 vi.mock('@/ai/repair', () => ({ repairLatex: vi.fn() }))
 vi.mock('@/ai/device', () => ({ deviceStatus: vi.fn(async () => 'available'), prepareDevice: vi.fn() }))

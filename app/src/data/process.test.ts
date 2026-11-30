@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ReadParseError } from '@/lib/lines'
 import type { Doc, Line, Page } from '@/lib/types'
-import { acceptPlan, derivedMeta, needsMeta, nextIndex, fileIfReady, paperOf, pendingWork, pendingDelayMs, pickGroup, processPage, searchTextOf, titlePatch } from './process'
+import { acceptPlan, derivedMeta, needsMeta, typedFieldsWanted, nextIndex, fileIfReady, paperOf, pendingWork, pendingDelayMs, pickGroup, processPage, searchTextOf, titlePatch } from './process'
 
 const line = (text: string, render: Line['render'] = 'ok'): Line => ({ label: 'Q1', kind: 'printed', text, render, fix: null, edited: false })
 const read = (lines: Line[]) => vi.fn(async () => ({ lines, ms: 12, model: 'm' })) as never
@@ -41,6 +41,7 @@ describe('processPage', () => {
       lines: [{ ...line('$x$'), fix: 'device' }, line('ok')],
       model: 'm',
       readMs: 12,
+      fieldsFor: ['other'],
     })
   })
 
@@ -109,7 +110,7 @@ describe('processPage', () => {
 })
 
 const doc = (over: Partial<Doc> = {}): Doc => ({ id: 'd', title: '', subject: '', titleUserSet: false, titleSource: null, pageCount: 1, tags: [], updatedAt: new Date(), ...over })
-const page = (status: Page['status']): Page => ({ id: 'p', index: 0, status, error: null, lines: [line('hi')], model: null, readMs: null, groupSuggestion: null })
+const page = (status: Page['status'], over: Partial<Page> = {}): Page => ({ id: 'p', index: 0, status, error: null, lines: [line('hi')], model: null, readMs: null, groupSuggestion: null, ...over })
 
 describe('titlePatch', () => {
   const next = { title: 'T', subject: 'S', tags: ['a'] }
@@ -331,5 +332,33 @@ describe('needsMeta', () => {
   it('is false while the first page is reading, and for no pages', () => {
     expect(needsMeta([pg({ status: 'reading' })])).toBe(false)
     expect(needsMeta([])).toBe(false)
+  })
+})
+
+describe('typedFieldsWanted', () => {
+  const p1 = (o: Partial<Page> = {}) => page('done', { index: 0, docType: 'homework', labels: ['x'], fields: { Subject: 'Math' }, ...o })
+  it('Show as ticket on a homework read', () => {
+    expect(typedFieldsWanted(doc({ docTypeUser: 'ticket_or_pass' }), [p1()])).toBe('ticket_or_pass')
+  })
+  it('null when the type was already read', () => {
+    expect(typedFieldsWanted(doc({ docTypeUser: 'ticket_or_pass' }), [p1({ fieldsFor: ['homework', 'ticket_or_pass'] })])).toBeNull()
+    expect(typedFieldsWanted(doc({}), [p1()])).toBeNull() // automatic homework, read as homework
+  })
+  it('null when a key has a value, the type has no keys, a backfill is pending, or page 1 is not done', () => {
+    expect(typedFieldsWanted(doc({ docTypeUser: 'ticket_or_pass', fields: { Event: 'Zoo' } }), [p1()])).toBeNull()
+    expect(typedFieldsWanted(doc({ docTypeUser: 'sticky_note' }), [p1()])).toBeNull()
+    expect(typedFieldsWanted(doc({ docTypeUser: 'receipt' }), [p1({ labels: undefined })])).toBeNull()
+    expect(typedFieldsWanted(doc({ docTypeUser: 'receipt' }), [p1({ status: 'reading' })])).toBeNull()
+  })
+  it('null when the user set every key of the type', () => {
+    expect(typedFieldsWanted(doc({ docTypeUser: 'receipt', fieldsUserKeys: ['Store', 'Date', 'Total'] }), [p1()])).toBeNull()
+  })
+  it('processPage records which type the fields were read for', async () => {
+    const savePage = vi.fn(async (_p: Partial<Page>) => {})
+    const r = (docType: string | null) => vi.fn(async () => ({ lines: [line('a')], ms: 1, model: 'm', docType, box: null, quad: null })) as never
+    await processPage({ read: r('receipt'), repair: async () => null, savePage }, 'jpeg')
+    expect(savePage.mock.calls[0][0]).toMatchObject({ fieldsFor: ['receipt'] })
+    await processPage({ read: r(null), repair: async () => null, savePage }, 'jpeg')
+    expect(savePage.mock.calls[1][0]).toMatchObject({ fieldsFor: ['other'] })
   })
 })

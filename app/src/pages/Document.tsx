@@ -5,13 +5,13 @@ import AppHeader from '@/components/AppHeader'
 import type { DeviceState } from '@/components/DeviceControl'
 import { Button } from '@/components/ui/button'
 import DocumentScreen from '@/screens/DocumentScreen'
-import { acceptGroup, addPage, applyFix, backfillMeta, deleteDocument, dismissGroup, getImage, listenDoc, listenPages, retryPage, runPending, setDocType, setFields, setTitle, updateLine } from '@/data/docs'
+import { acceptGroup, addPage, applyFix, backfillMeta, deleteDocument, dismissGroup, fillTypedFields, getImage, listenDoc, listenPages, retryPage, runPending, setDocType, setFields, setTitle, updateLine } from '@/data/docs'
 import { signOut, useUser } from '@/auth'
 import { repairLatex } from '@/ai/repair'
 import { deviceStatus, prepareDevice } from '@/ai/device'
 import { renderCheck } from '@/lib/latex'
 import { appCheckMessage } from '@/lib/appCheck'
-import { needsMeta, pendingDelayMs, pendingWork } from '@/data/process'
+import { needsMeta, typedFieldsWanted, pendingDelayMs, pendingWork } from '@/data/process'
 import type { Doc, Page } from '@/lib/types'
 
 const message = appCheckMessage
@@ -20,8 +20,9 @@ const deviceStates = { unavailable: 'unavailable', downloadable: 'ready', downlo
 const noPages: Page[] = []
 
 const backfilled = new Set<string>()
+const typedTried = new Set<string>()
 /** Tests only. */
-export const resetBackfilled = () => backfilled.clear()
+export const resetBackfilled = () => { backfilled.clear(); typedTried.clear() }
 
 export default function Document({ uid, docId }: { uid: string; docId: string }) {
   const navigate = useNavigate()
@@ -115,6 +116,14 @@ export default function Document({ uid, docId }: { uid: string; docId: string })
     backfilled.add(docId)
     backfillMeta(uid, docId).catch((e) => console.error('Backfilling labels failed', e))
   }, [stale, uid, docId])
+
+  // Empty fields of the chosen Show as type are read once; a failure retries next session.
+  const wanted = doc ? typedFieldsWanted(doc, pages) : null
+  useEffect(() => {
+    if (!wanted || typedTried.has(`${docId}|${wanted}`)) return
+    typedTried.add(`${docId}|${wanted}`)
+    fillTypedFields(uid, docId, wanted).catch((e) => console.error('Reading fields failed', e))
+  }, [wanted, uid, docId])
 
   useEffect(() => {
     deviceStatus().then((s) => setDevice(deviceStates[s]), () => {}).finally(() => setResolved(true)) // a failed check counts as unavailable

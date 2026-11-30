@@ -4,7 +4,7 @@ import {
 } from 'firebase/firestore'
 import { db } from '@/firebase'
 import { fileDoc } from '@/ai/library'
-import { readPage } from '@/ai/read'
+import { readFields, readPage } from '@/ai/read'
 import { repairLatex } from '@/ai/repair'
 import { deviceStatus } from '@/ai/device'
 import { cleanFields } from '@/lib/doctype'
@@ -13,7 +13,7 @@ import { makeThumb, THUMB_V } from '@/lib/thumb'
 import { forgetThumb } from '@/lib/useThumb'
 import { renderCheck } from '@/lib/latex'
 import type { Doc, DocType, Line, Page } from '@/lib/types'
-import { acceptGroup as moveGroupPage, derivedMeta, fileIfReady, needsMeta, nextIndex, pendingWork, processPage, seenPages, suggestGroup, titlePatch } from './process'
+import { acceptGroup as moveGroupPage, derivedMeta, fieldsReadFor, fileIfReady, needsMeta, nextIndex, pendingWork, processPage, seenPages, suggestGroup, titlePatch } from './process'
 
 export { dismissGroup, titlePatch } from './process'
 
@@ -195,7 +195,26 @@ export async function backfillMeta(uid: string, docId: string): Promise<void> {
   const jpeg = await getImage(uid, docId, first.id)
   if (!jpeg) return
   const r = await readPage(jpeg)
-  await updateDoc(pageRef(uid, docId, first.id), { labels: r.labels, fields: r.fields, ...(r.docType && !page.docType ? { docType: r.docType } : {}) })
+  await updateDoc(pageRef(uid, docId, first.id), { labels: r.labels, fields: r.fields, fieldsFor: [r.docType ?? page.docType ?? 'other'], ...(r.docType && !page.docType ? { docType: r.docType } : {}) })
+  await refreshDoc(uid, docId)
+}
+
+/** Page 1 is read once for the chosen type; only empty keys are filled, so typed values stay. A failed read writes nothing. */
+export async function fillTypedFields(uid: string, docId: string, t: DocType): Promise<void> {
+  const first = (await getDocs(query(pagesOf(uid, docId), orderBy('index'), limit(1)))).docs[0]
+  if (!first) return
+  const jpeg = await getImage(uid, docId, first.id)
+  if (!jpeg) return
+  const r = await readFields(jpeg, t)
+  await runTransaction(db, async (tx) => {
+    const ref = pageRef(uid, docId, first.id)
+    const snap = await tx.get(ref)
+    if (!snap.exists()) return
+    const fresh = toPage(first.id, snap.data())
+    if (fieldsReadFor(fresh).includes(t)) return
+    const fields = { ...fresh.fields, ...Object.fromEntries(Object.entries(r).filter(([k]) => !fresh.fields?.[k])) }
+    tx.update(ref, { fields, fieldsFor: [...fieldsReadFor(fresh), t] })
+  })
   await refreshDoc(uid, docId)
 }
 

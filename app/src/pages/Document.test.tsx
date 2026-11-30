@@ -28,7 +28,7 @@ vi.mock('@/data/docs', () => ({
   acceptGroup: vi.fn(async () => {}),
   dismissGroup: vi.fn(async () => {}),
   runPending: vi.fn(async () => {}),
-  backfillMeta: vi.fn(async () => {}),
+  backfillMeta: vi.fn(async () => {}), fillTypedFields: vi.fn(async () => {}),
 }))
 vi.mock('@/ai/repair', () => ({ repairLatex: vi.fn() }))
 vi.mock('@/ai/device', () => ({ deviceStatus: vi.fn(async () => 'downloadable'), prepareDevice: vi.fn(async () => {}) }))

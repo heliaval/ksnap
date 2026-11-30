@@ -5,6 +5,7 @@ const fs = vi.hoisted(() => ({
   getDocs: vi.fn(),
   getDoc: vi.fn(),
   readPage: vi.fn(),
+  readFields: vi.fn(),
   txUpdate: vi.fn(),
   current: {} as Record<string, unknown>,
   commit: vi.fn(async () => {}),
@@ -31,9 +32,9 @@ vi.mock('firebase/firestore', async (orig) => ({
   serverTimestamp: () => 'ts',
 }))
 vi.mock('@/firebase', () => ({ db: {} }))
-vi.mock('@/ai/read', () => ({ readPage: fs.readPage }))
+vi.mock('@/ai/read', () => ({ readPage: fs.readPage, readFields: fs.readFields }))
 import type { Line } from '@/lib/types'
-import { backfillMeta, deleteDocument, lineEditPatch, refreshDoc, setDocType, setFields } from './docs'
+import { backfillMeta, deleteDocument, fillTypedFields, lineEditPatch, refreshDoc, setDocType, setFields } from './docs'
 
 const line = (text: string): Line => ({ label: 'Q1', kind: 'printed', text, render: 'ok', fix: null, edited: false })
 
@@ -173,7 +174,7 @@ describe('backfillMeta', () => {
     reads({ docType: 'ticket_or_pass', labels: ['magical forest'], fields: { Event: 'Forest' } })
     await backfillMeta('u', 'd')
     expect(fs.readPage).toHaveBeenCalledWith('AAAA')
-    expect(fs.updateDoc).toHaveBeenCalledWith('ref', { labels: ['magical forest'], fields: { Event: 'Forest' }, docType: 'ticket_or_pass' })
+    expect(fs.updateDoc).toHaveBeenCalledWith('ref', { labels: ['magical forest'], fields: { Event: 'Forest' }, docType: 'ticket_or_pass', fieldsFor: ['ticket_or_pass'] })
     expect(fs.txUpdate).toHaveBeenCalled() // refreshDoc ran
   })
   it('keeps the page docType it already had', async () => {
@@ -181,14 +182,14 @@ describe('backfillMeta', () => {
     image('AAAA')
     reads({ docType: 'ticket_or_pass', labels: ['x'] })
     await backfillMeta('u', 'd')
-    expect(fs.updateDoc).toHaveBeenCalledWith('ref', { labels: ['x'], fields: {} })
+    expect(fs.updateDoc).toHaveBeenCalledWith('ref', { labels: ['x'], fields: {}, fieldsFor: ['ticket_or_pass'] })
   })
   it('a read with no labels writes labels: [] so it is not read again', async () => {
     firstPage({})
     image('AAAA')
     reads({})
     await backfillMeta('u', 'd')
-    expect(fs.updateDoc).toHaveBeenCalledWith('ref', { labels: [], fields: {} })
+    expect(fs.updateDoc).toHaveBeenCalledWith('ref', { labels: [], fields: {}, fieldsFor: ['other'] })
   })
   it('a read that rejects writes nothing', async () => {
     firstPage({})
@@ -210,5 +211,40 @@ describe('backfillMeta', () => {
     image('AAAA')
     await backfillMeta('u', 'd')
     expect(fs.readPage).not.toHaveBeenCalled()
+  })
+})
+
+describe('fillTypedFields', () => {
+  const page1 = { index: 0, status: 'done', lines: [], docType: 'homework', fields: { Subject: 'Math', Event: '' } }
+  beforeEach(() => {
+    fs.updateDoc.mockClear()
+    fs.txUpdate.mockClear()
+    fs.readFields.mockReset()
+    fs.getDocs.mockResolvedValue({ docs: [{ id: 'p0', data: () => page1 }] })
+    fs.getDoc.mockResolvedValue({ data: () => ({ jpeg: 'AAAA' }) })
+    fs.current = { ...page1, title: 'T', subject: '', tags: [] }
+  })
+  it('adds only empty keys and marks the type', async () => {
+    fs.readFields.mockResolvedValue({ Event: 'Zoo', Seat: '12', Subject: 'Hacked' })
+    await fillTypedFields('u', 'd', 'ticket_or_pass')
+    expect(fs.readFields).toHaveBeenCalledWith('AAAA', 'ticket_or_pass')
+    expect(fs.txUpdate).toHaveBeenCalledWith('ref', { fields: { Subject: 'Math', Event: 'Zoo', Seat: '12' }, fieldsFor: ['homework', 'ticket_or_pass'] })
+  })
+  it('writes nothing when the marker already has the type', async () => {
+    fs.readFields.mockResolvedValue({ Event: 'Zoo' })
+    fs.current = { ...page1, title: 'T', subject: '', tags: [], fieldsFor: ['ticket_or_pass'] }
+    await fillTypedFields('u', 'd', 'ticket_or_pass')
+    expect(fs.txUpdate).not.toHaveBeenCalledWith('ref', expect.objectContaining({ fieldsFor: expect.anything() }))
+  })
+  it('marks the type on an empty reply', async () => {
+    fs.readFields.mockResolvedValue({})
+    await fillTypedFields('u', 'd', 'ticket_or_pass')
+    expect(fs.txUpdate).toHaveBeenCalledWith('ref', { fields: { Subject: 'Math', Event: '' }, fieldsFor: ['homework', 'ticket_or_pass'] })
+  })
+  it('a failed read writes nothing', async () => {
+    fs.readFields.mockRejectedValue(new Error('offline'))
+    await expect(fillTypedFields('u', 'd', 'ticket_or_pass')).rejects.toThrow('offline')
+    expect(fs.txUpdate).not.toHaveBeenCalled()
+    expect(fs.updateDoc).not.toHaveBeenCalled()
   })
 })

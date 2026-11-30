@@ -25,7 +25,7 @@ export async function processPage(
         return r ? { ...l, text: r.text, render: 'ok' as const, fix: r.source } : l
       }),
     )
-    await deps.savePage({ status: 'done', lines: fixed, model, readMs: ms, ...(docType ? { docType } : {}), ...(box ? { box } : {}), ...(quad ? { quad } : {}), ...(paperColor ? { paperColor } : {}), ...(ruling ? { ruling } : {}), ...(labels?.length ? { labels } : {}), ...(fields && Object.keys(fields).length ? { fields } : {}) })
+    await deps.savePage({ status: 'done', lines: fixed, model, readMs: ms, ...(docType ? { docType } : {}), ...(box ? { box } : {}), ...(quad ? { quad } : {}), ...(paperColor ? { paperColor } : {}), ...(ruling ? { ruling } : {}), ...(labels?.length ? { labels } : {}), ...(fields && Object.keys(fields).length ? { fields } : {}), fieldsFor: [docType ?? 'other'] })
     await deps.saveThumb?.(jpegBase64, { docType: docType ?? null, box: box ?? null, quad: quad ?? null }).catch(() => {}) // a missing thumbnail never fails the read
   } catch (e) {
     await deps.savePage({ status: 'error', error: e instanceof Error ? e.message : String(e) })
@@ -65,6 +65,21 @@ export const pendingDelayMs = (device: string, resolved: boolean): number | null
 export function needsMeta(pages: Page[]): boolean {
   const first = pages.reduce<Page | undefined>((a, p) => (!a || p.index < a.index ? p : a), undefined)
   return first?.status === 'done' && first.labels === undefined
+}
+
+/** The types whose fields were already asked for this page; a legacy page counts as its own type. */
+export const fieldsReadFor = (page: Page): DocType[] => page.fieldsFor ?? [page.docType ?? 'other']
+
+/** The type whose empty fields still need one typed cloud read, or null. Pure. */
+export function typedFieldsWanted(doc: Doc, pages: Page[]): DocType | null {
+  const first = pages.reduce<Page | undefined>((a, p) => (!a || p.index < a.index ? p : a), undefined)
+  if (!first || first.status !== 'done' || needsMeta(pages)) return null
+  const t = effectiveType(doc, pages)
+  const keys = FIELD_KEYS[t]
+  if (!keys.length || fieldsReadFor(first).includes(t)) return null
+  if (keys.some((k) => first.fields?.[k] || doc.fields?.[k])) return null
+  const user = doc.fieldsUserKeys ?? []
+  return keys.every((k) => user.includes(k)) ? null : t
 }
 
 /** The one place doc-level docType, labels and fields are computed. Never the user's Show as choice or user-set fields. Pure. */
