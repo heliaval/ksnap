@@ -151,9 +151,8 @@ describe('refreshDoc', () => {
     fs.current = { title: 'T', subject: '', tags: [], docTypeUser: 'homework', fieldsUserSet: true, fields: { Subject: 'Mine' } }
     await refreshDoc('u', 'd')
     const patch = fs.txUpdate.mock.calls[0][1]
-    expect(patch).not.toHaveProperty('fields')
     expect(patch).not.toHaveProperty('docTypeUser')
-    expect(patch).toEqual({ docType: 'receipt', labels: ['homework', 'worksheet', 'assignment', 'school'] })
+    expect(patch).toEqual({ docType: 'receipt', labels: ['homework', 'worksheet', 'assignment', 'school'] }) // fields equal the stored user fields, so no write
   })
 })
 

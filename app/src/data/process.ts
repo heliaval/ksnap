@@ -3,7 +3,7 @@ import { db } from '@/firebase'
 import { continuesDoc, type fileDoc as fileDocAi } from '@/ai/library'
 import type { readPage } from '@/ai/read'
 import type { repairLatex } from '@/ai/repair'
-import { cleanFields, cleanLabels, detectedType, effectiveType, FIELD_KEYS, maskDigits, TYPE_WORDS } from '@/lib/doctype'
+import { cleanFields, cleanLabels, detectedType, effectiveType, FIELD_KEYS, maskDigits, TYPE_WORDS, userFieldKeys } from '@/lib/doctype'
 import type { Box, Doc, DocType, Line, Page, Quad } from '@/lib/types'
 
 export const MAX_LINES = 400 // firestore.rules limit on pages.lines
@@ -32,11 +32,13 @@ export async function processPage(
   }
 }
 
-/** Null when the user already set the title and the change is automatic. Fields are left out once the user edited them. */
+/** Null when the user already set the title and the change is automatic. Fields keep the user's values for the keys they set. */
 export function titlePatch(current: Doc, next: TitleNext, source: Source | 'user') {
   if (current.titleUserSet && source !== 'user') return null
   const { fields, ...rest } = next
-  return { ...rest, ...(fields && !current.fieldsUserSet ? { fields } : {}), titleSource: source, ...(source === 'user' ? { titleUserSet: true } : {}) }
+  const user = userFieldKeys(current)
+  const kept = fields && { ...Object.fromEntries(Object.entries(fields).filter(([k]) => !user.includes(k))), ...Object.fromEntries(user.filter((k) => current.fields?.[k]).map((k) => [k, current.fields![k]])) }
+  return { ...rest, ...(kept ? { fields: kept } : {}), titleSource: source, ...(source === 'user' ? { titleUserSet: true } : {}) }
 }
 
 /** First 600 characters of every line, so search can see totals and other page text. Card numbers and PINs are masked before they are stored. */
@@ -78,18 +80,20 @@ export function typedFieldsWanted(doc: Doc, pages: Page[]): DocType | null {
   const keys = FIELD_KEYS[t]
   if (!keys.length || fieldsReadFor(first).includes(t)) return null
   if (keys.some((k) => first.fields?.[k] || doc.fields?.[k])) return null
-  const user = doc.fieldsUserKeys ?? []
+  const user = userFieldKeys(doc)
   return keys.every((k) => user.includes(k)) ? null : t
 }
 
 /** The one place doc-level docType, labels and fields are computed. Never the user's Show as choice or user-set fields. Pure. */
-export function derivedMeta(doc: Doc, pages: Page[]): { docType: DocType; labels: string[]; fields?: Record<string, string> } {
+export function derivedMeta(doc: Doc, pages: Page[]): { docType: DocType; labels: string[]; fields: Record<string, string> } {
   const sorted = [...pages].sort((a, b) => a.index - b.index)
   const t = effectiveType(doc, pages)
   const labels = cleanLabels([...doc.tags, ...sorted.flatMap((p) => p.labels ?? []), ...TYPE_WORDS[t]], 60)
-  if (doc.fieldsUserSet) return { docType: detectedType(pages, doc.subject), labels }
-  const merged: Record<string, string> = sorted[0]?.fields ?? doc.fields ?? {} // page 1's read wins whole; older docs without it keep theirs
-  const fields = cleanFields(t, Object.fromEntries(FIELD_KEYS[t].filter((k) => k in merged).map((k) => [k, merged[k]])))
+  const user = userFieldKeys(doc)
+  const page1 = sorted[0]?.fields
+  const base = page1 && Object.keys(page1).length ? page1 : (doc.fields ?? {}) // page 1's read wins whole; older docs without it keep theirs
+  const picked = [...FIELD_KEYS[t].filter((k) => !user.includes(k) && k in base).map((k) => [k, base[k]]), ...user.filter((k) => doc.fields?.[k]).map((k) => [k, doc.fields![k]])]
+  const fields = cleanFields(t, Object.fromEntries(picked))
   return { docType: detectedType(pages, doc.subject), labels, fields }
 }
 

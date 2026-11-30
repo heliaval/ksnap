@@ -29,13 +29,24 @@ describe.skipIf(!emu)('firestore.rules for document types', () => {
   it('denies an unknown docTypeUser', async () => {
     await expect(setDoc(docRef(as('alice'), 'b'), { docTypeUser: 'passport' })).rejects.toThrow()
   })
-  it('denies fields with 9 keys', async () => {
-    const fields = Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`k${i}`, 'v']))
+  it('denies fields with 13 keys', async () => {
+    const fields = Object.fromEntries(Array.from({ length: 13 }, (_, i) => [`k${i}`, 'v']))
     await expect(setDoc(docRef(as('alice'), 'c'), { fields })).rejects.toThrow()
   })
-  it('allows fields with 8 keys and a boolean fieldsUserSet', async () => {
-    const fields = Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`k${i}`, 'v']))
+  it('allows fields with 12 keys and a boolean fieldsUserSet', async () => {
+    const fields = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`k${i}`, 'v']))
     await expect(setDoc(docRef(as('alice'), 'd'), { fields, fieldsUserSet: true })).resolves.toBeUndefined()
+  })
+  it('allows fieldsUserKeys of known keys, denies unknown keys or 13 entries', async () => {
+    await expect(setDoc(docRef(as('alice'), 'uk1'), { fieldsUserKeys: ['Event', 'Seat'] })).resolves.toBeUndefined()
+    await expect(setDoc(docRef(as('alice'), 'uk2'), { fieldsUserKeys: ['Bogus'] })).rejects.toThrow()
+    await expect(setDoc(docRef(as('alice'), 'uk3'), { fieldsUserKeys: Array.from({ length: 13 }, () => 'Event') })).rejects.toThrow()
+    await expect(setDoc(docRef(as('alice'), 'uk4'), { fieldsUserKeys: 'Event' })).rejects.toThrow()
+  })
+  it('allows a page fieldsFor of doc types, denies an unknown type or 7 entries', async () => {
+    await expect(setDoc(pageRef(as('alice'), 'ff1'), page({ fieldsFor: ['homework', 'ticket_or_pass'] }))).resolves.toBeUndefined()
+    await expect(setDoc(pageRef(as('alice'), 'ff2'), page({ fieldsFor: ['invoice'] }))).rejects.toThrow()
+    await expect(setDoc(pageRef(as('alice'), 'ff3'), page({ fieldsFor: Array.from({ length: 7 }, () => 'other') }))).rejects.toThrow()
   })
   it('denies a non-boolean fieldsUserSet', async () => {
     await expect(setDoc(docRef(as('alice'), 'e'), { fieldsUserSet: 'yes' })).rejects.toThrow()

@@ -117,12 +117,15 @@ export const FIELD_KEYS: Record<DocType, string[]> = {
 /** Every field key any type uses, once each. */
 export const ALL_FIELD_KEYS: string[] = [...new Set(Object.values(FIELD_KEYS).flat())]
 
-const MAX_FIELDS = 8 // firestore.rules limit on docs.fields
+const MAX_FIELDS = 12 // firestore.rules limit on docs.fields
 // 8 or more digits with up to two spaces, NBSPs, dots or dashes between them. Bounded and unambiguous, so no ReDoS.
 const LONG_NUMBER = /\d(?:[ \u00a0.-]{0,2}\d){7,}/
 const PIN = /\bpin\b\W*\d/i
 
-/** Model or user text to storable fields. Strings only, trimmed to 120, "unknown" and empty dropped, at most 8 keys. A gift card never keeps a card number or PIN. Never throws. */
+/** Keys the user typed or cleared. Legacy docs only have the all-or-nothing flag: their stored keys count as the user's. */
+export const userFieldKeys = (doc: Doc): string[] => doc.fieldsUserKeys ?? (doc.fieldsUserSet ? Object.keys(doc.fields ?? {}) : [])
+
+/** Model or user text to storable fields. Strings only, trimmed to 120, "unknown" and empty dropped, at most 12 keys. A gift card never keeps a card number or PIN. Never throws. */
 export function cleanFields(type: DocType, raw: Record<string, string>): Record<string, string> {
   const out: Record<string, string> = {}
   if (!raw || typeof raw !== 'object') return out

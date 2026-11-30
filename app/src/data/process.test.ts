@@ -120,11 +120,16 @@ describe('titlePatch', () => {
   it('user source sets titleUserSet', () => {
     expect(titlePatch(doc({ titleUserSet: true }), next, 'user')).toEqual({ ...next, titleSource: 'user', titleUserSet: true })
   })
-  it('leaves fields out once the user edited them, and writes them otherwise', () => {
+  it('writes fields', () => {
     const withFields = { ...next, fields: { Store: 'X' } }
-    expect(titlePatch(doc({ fieldsUserSet: true }), withFields, 'device')).toEqual({ ...next, titleSource: 'device' })
     expect(titlePatch(doc({ fieldsUserSet: false }), withFields, 'device')).toEqual({ ...withFields, titleSource: 'device' })
     expect(titlePatch(doc(), withFields, 'cloud')).toEqual({ ...withFields, titleSource: 'cloud' })
+  })
+  it('titlePatch keeps the current user-key values', () => {
+    expect(titlePatch(doc({ fieldsUserKeys: ['Event'], fields: { Event: 'Mine' } }), { title: 't', subject: 's', fields: { Event: 'Read', Seat: '1' } }, 'device')!.fields).toEqual({ Event: 'Mine', Seat: '1' })
+  })
+  it('titlePatch drops a user key the doc no longer has a value for', () => {
+    expect(titlePatch(doc({ fieldsUserKeys: ['Event'], fields: {} }), { title: 't', subject: 's', fields: { Event: 'Read', Seat: '1' } }, 'device')!.fields).toEqual({ Seat: '1' })
   })
   it('automatic source patches without titleUserSet', () => {
     expect(titlePatch(doc(), next, 'device')).toEqual({ ...next, titleSource: 'device' })
@@ -149,10 +154,10 @@ describe('fileIfReady', () => {
     expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ docType: m.docType, labels: m.labels, fields: m.fields }), 'cloud')
     expect(m.fields).toEqual({ Total: '$3.49' }) // page 1's fields replace the stale doc-level Store
   })
-  it('leaves fields out once the user set them', async () => {
+  it('always saves fields, keeping the user values', async () => {
     const save = vi.fn(async (_n: unknown, _s: unknown) => {})
-    await fileIfReady({ doc: doc({ fieldsUserSet: true }), pages: [page('done')], fileDoc, save })
-    expect(save.mock.calls[0][0]).not.toHaveProperty('fields')
+    await fileIfReady({ doc: doc({ fieldsUserSet: true, fields: { Event: 'Mine' } }), pages: [page('done')], fileDoc, save })
+    expect(save.mock.calls[0][0]).toHaveProperty('fields')
   })
   it('keeps the existing title when filing throws', async () => {
     const save = vi.fn(async () => {})
@@ -183,8 +188,18 @@ describe('derivedMeta', () => {
     expect(derivedMeta(doc({ fields: { Event: 'Old', Date: 'old' } }), [{ ...ticket, fields: { Event: 'New' } }]).fields).toEqual({ Event: 'New' })
     expect(derivedMeta(doc({ fields: { Event: 'Old' } }), [{ ...ticket, fields: undefined }]).fields).toEqual({ Event: 'Old' })
   })
-  it('keeps user fields', () => {
-    expect(derivedMeta(doc({ fieldsUserSet: true, fields: { Event: 'Mine' } }), [ticket])).not.toHaveProperty('fields')
+  const tk = page('done', { index: 0, docType: 'ticket_or_pass', fields: { Event: 'Zoo', Date: 'May 3', Seat: '12' } })
+  it('derivedMeta keeps user keys, fills the rest', () => {
+    expect(derivedMeta(doc({ fieldsUserKeys: ['Event', 'Seat'], fields: { Event: 'Mine' } }), [tk]).fields).toEqual({ Event: 'Mine', Date: 'May 3' })
+  })
+  it("derivedMeta: legacy fieldsUserSet counts stored keys as the user's", () => {
+    expect(derivedMeta(doc({ fieldsUserSet: true, fields: { Event: 'Mine' } }), [tk]).fields).toEqual({ Event: 'Mine', Date: 'May 3', Seat: '12' })
+  })
+  it('derivedMeta: empty page fields fall back to doc fields', () => {
+    expect(derivedMeta(doc({ docTypeUser: 'receipt', fields: { Store: 'Target' } }), [page('done', { index: 0, fields: {} })]).fields).toEqual({ Store: 'Target' })
+  })
+  it('derivedMeta keeps user values of other types', () => {
+    expect(derivedMeta(doc({ docTypeUser: 'receipt', fieldsUserKeys: ['Subject'], fields: { Subject: 'Math' } }), [page('done', { index: 0, fields: { Store: 'Target' } })]).fields).toEqual({ Store: 'Target', Subject: 'Math' })
   })
   it('ignores docTypeUser for docType', () => {
     const r = derivedMeta(doc({ docTypeUser: 'homework', fields: { Subject: 'Math', Store: 'X' } }), [{ ...page('done'), docType: 'receipt' as const }])

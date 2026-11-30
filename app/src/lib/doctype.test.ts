@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ALL_FIELD_KEYS, cleanFields, cleanLabels, DOC_TYPES, detectedType, effectiveType, FIELD_KEYS, keywordType, maskDigits, parseFields, parseReadMeta, questionsAnswered, receiptItemCount, TYPE_LABEL, TYPE_WORDS } from './doctype'
+import { ALL_FIELD_KEYS, cleanFields, cleanLabels, DOC_TYPES, detectedType, effectiveType, FIELD_KEYS, keywordType, maskDigits, parseFields, parseReadMeta, questionsAnswered, receiptItemCount, TYPE_LABEL, TYPE_WORDS, userFieldKeys } from './doctype'
 import type { Doc, DocType, Line, Page } from './types'
 
 const meta = (o: object) => parseReadMeta(JSON.stringify({ lines: [], ...o }))
@@ -128,9 +128,14 @@ describe('cleanFields', () => {
     expect(cleanFields('receipt', { Store: '  Green\nway  ' })).toEqual({ Store: 'Green way' })
     expect(cleanFields('receipt', { Store: 'a'.repeat(200) }).Store).toHaveLength(120)
   })
-  it('keeps at most 8 keys', () => {
-    const raw = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`K${i}`, 'v']))
-    expect(Object.keys(cleanFields('receipt', raw))).toHaveLength(8)
+  it('keeps up to 12 keys', () => {
+    const raw = Object.fromEntries(Array.from({ length: 13 }, (_, i) => [`K${i}`, 'v']))
+    expect(Object.keys(cleanFields('receipt', raw))).toHaveLength(12)
+  })
+  it('userFieldKeys prefers fieldsUserKeys, falls back to stored keys for legacy fieldsUserSet', () => {
+    expect(userFieldKeys(mkDoc({ fieldsUserKeys: ['Seat'], fieldsUserSet: true, fields: { Event: 'x' } }))).toEqual(['Seat'])
+    expect(userFieldKeys(mkDoc({ fieldsUserSet: true, fields: { Event: 'x' } }))).toEqual(['Event'])
+    expect(userFieldKeys(mkDoc({}))).toEqual([])
   })
   it.each(['6006 4912 3456 7890', '6006-4912-3456-7890', '60064912345', 'Card 12345678', 'PIN: 4821', 'pin 4821'])('drops a gift card value that looks like a number or PIN: %s', (v) => {
     expect(cleanFields('gift_card', { Store: v })).toEqual({})
