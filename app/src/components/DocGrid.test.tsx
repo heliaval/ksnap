@@ -143,6 +143,26 @@ describe('DocGrid', () => {
     expect((pink.querySelector('[data-ruling="lined"]')!.parentElement as HTMLElement).style.backgroundColor).toBe('rgb(244, 228, 226)')
     expect(screen.getByRole('link', { name: 'Open Pic' }).querySelector('[data-ruling]')).toBeNull()
   })
+  it('a sticky note is a borderless square that stays one column wide with a suggestion', () => {
+    show([mk('n', 'Integral', { docTypeUser: 'sticky_note', thumb: 'data:image/jpeg;base64,AA', paper: { color: 'pink' } })], () => <p>Suggest here</p>)
+    const card = shape('sticky_note')
+    expect(card.className).not.toContain('col-span')
+    expect(card.contains(screen.getByText('Suggest here'))).toBe(true)
+    const link = screen.getByRole('link', { name: 'Open Integral' })
+    expect(link.className).toContain(CARD_H)
+    expect(link.className).not.toMatch(/\bbg-card\b|border-input|\bp-2\.5\b/) // no white mat, no front edge
+    const square = link.querySelector('[data-note-square]')!
+    expect(square.className).toContain('aspect-square')
+    expect(square.className).not.toContain('border-border') // no hairline frame
+    expect(link.querySelector('img')!.className).toContain('object-cover')
+    expect(link.querySelector('[data-cursor-light]')).toBeTruthy()
+  })
+  it('a sticky note without a photo fills its square with the paper ruling, mint by default', () => {
+    show([mk('n', 'Plain', { docTypeUser: 'sticky_note', paper: { ruling: 'lined' } })])
+    const square = screen.getByRole('link', { name: 'Open Plain' }).querySelector('[data-note-square]')!
+    expect(square.className).toContain('bg-accent')
+    expect(square.querySelector('[data-ruling="lined"]')).toBeTruthy()
+  })
   it('keeps the ruling behind a text-only sticky note', () => {
     show([mk('note', 'Reminder', { docType: 'sticky_note', searchText: 'Bring the keys', paper: { ruling: 'dotted' } })])
     expect(screen.getByText('Bring the keys').closest('[data-ruling="dotted"]')).toBeTruthy()

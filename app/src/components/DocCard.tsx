@@ -105,6 +105,7 @@ export default function DocCard({ doc, sample = false, below, loadThumb, scope, 
 }) {
   const shape = cardShape(doc)
   const gift = shape === 'gift_card'
+  const sticky = shape === 'sticky_note'
   const { ref, src } = useThumb(doc, !gift && !sample, loadThumb, scope)
   const title = gift ? hideDigits(doc.title) : doc.title
   const shown: ReactNode = title || (doc.pageCount > 0 && doc.titleSource === null ? <span className="text-muted-foreground">Filing…</span> : 'Untitled')
@@ -183,17 +184,18 @@ export default function DocCard({ doc, sample = false, below, loadThumb, scope, 
         </span>
       </>
     )
-  } else if (shape === 'sticky_note') {
+  } else if (sticky) {
+    // the note itself: a square, no mat or frame, only a faint edge; the photo fills it (a sliver of the note's own margin may crop)
     face = (
       <>
-        <span ref={ref} style={fill} className={cn(FRAME, 'relative flex min-h-0 flex-1 flex-col overflow-hidden')}>
-          {src ? <Pic src={src} /> : (
-            <Blank ruling={ruling} className="p-2">
+        <span ref={ref} data-note-square style={fill} className={cn('relative flex aspect-square w-full shrink-0 flex-col overflow-hidden rounded-[6px] border border-foreground/10', !tint && 'bg-accent')}>
+          {src ? <img src={src} alt="" loading="lazy" decoding="async" className="block size-full object-cover" /> : (
+            <Blank ruling={ruling} className="p-3">
               {text ? <span className="line-clamp-5 font-page text-[0.9375rem] leading-snug font-medium">{clip(text, 140)}</span> : <Bars widths={['w-4/5', 'w-full', 'w-3/5']} />}
             </Blank>
           )}
         </span>
-        <Meta doc={doc} title={shown} pad={pad} />
+        <Meta doc={doc} title={shown} />
       </>
     )
   } else {
@@ -212,9 +214,13 @@ export default function DocCard({ doc, sample = false, below, loadThumb, scope, 
     )
   }
 
-  const body = cn('relative isolate flex flex-col overflow-hidden rounded-[6px] border border-input/60 bg-card', shape === 'ticket_or_pass' ? 'p-0' : 'p-2.5', CARD_H)
+  // A sticky note has no mat: the square plus its title fills the row height, so its side is the row height less the title block,
+  // and it sits at the cell's left with the Show scan / More cluster in the free strip on its right.
+  const body = sticky
+    ? cn('relative isolate flex w-[min(100%,calc(var(--card-h)-4rem))] flex-col overflow-hidden rounded-[6px]', CARD_H)
+    : cn('relative isolate flex flex-col overflow-hidden rounded-[6px] border border-input/60 bg-card', shape === 'ticket_or_pass' ? 'p-0' : 'p-2.5', CARD_H)
   return (
-    <div data-shape={shape} className={cn('relative flex min-w-0 flex-col', (below || shape === 'ticket_or_pass') && 'sm:col-span-2 lg:col-span-2')}>
+    <div data-shape={shape} className={cn('relative flex min-w-0 flex-col', ((below && !sticky) || shape === 'ticket_or_pass') && 'sm:col-span-2 lg:col-span-2')}>
       <motion.div
         ref={(n) => { light.current = n; tilt.ref(n) }}
         style={{ rotateX: tilt.rotateX, rotateY: tilt.rotateY, transformPerspective: 800 }}
