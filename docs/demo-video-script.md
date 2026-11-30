@@ -19,9 +19,10 @@ It opens and ends on TALKING.
 - [ ] Library pre-seeded with 3 or 4 documents:
   - a chemistry worksheet with math
   - a ticket with a date (shows the date stub and the Google Calendar button)
-  - a receipt
+  - a receipt (optional; it isn't shown on screen)
   - the sticky note Sample from the "How it works" walkthrough
-- [ ] ONE fresh photo file ready to upload, for example a math homework page. Put it somewhere easy to find, like the Desktop.
+- [ ] A real piece of paper to hold up at the start (a receipt works great).
+- [ ] Take a clear phone photo of a page with handwritten math (homework works best, since it shows LaTeX), and save it to the Desktop. A receipt photo works too if you'd rather; then say "receipt" instead of "math homework" and skip the LaTeX line.
 - [ ] Close every other tab. Hide the bookmarks bar (Ctrl+Shift+B).
 - [ ] Browser zoom at 100% (Ctrl+0). Window at 1920x1080.
 - [ ] Windows Focus Assist / Do Not Disturb on, so no notifications pop up.
@@ -49,15 +50,15 @@ It opens and ends on TALKING.
 
 | Time | Scene / what to do | Voiceover (say this) |
 |---|---|---|
-| 0:00 to 0:20 | **▶ F9 TALKING** (start here). Look at the camera. | Schools, shops, and offices still hand me paper every day. I take a photo of it, and then I can't find it again, because a photo of a page can't be searched. So I built kSnap. You snap a page, Gemini in the cloud reads it, and Gemini Nano, inside Chrome, files it on your own device. |
-| 0:20 to 0:35 | **▶ F10 DEMO.** Library. Point at the on-device status in the prompt bar. Move the pointer over the cards so they lean. Point at the ticket's date stub and calendar button. **SCREENSHOT 1** | This is my library. The search bar says Nano is ready on this device. Tickets get a date stub and a button that adds them to Google Calendar. |
-| 0:35 to 1:15 | Click "Add a document". Pick the math homework photo. Wait on the progress while it reads, then files. **SCREENSHOT 2** (mid-progress) | Now a new page, my math homework. I click Add a document and pick the photo. Step one runs in the cloud. Gemini reads every line, writes the math as LaTeX, pulls out dates and totals, and finds the edge of the paper. Step two runs on my laptop. Nano names the page, picks a subject, and adds search labels. |
-| 1:15 to 1:30 | **▶ F9 TALKING.** Look at the camera. | I split the work on purpose. Reading a messy photo needs a big model, so that part goes to the cloud. Filing and searching stay on my laptop, so my library stays private and a search costs nothing. If Nano isn't there, the cloud does that part too, so kSnap works in any normal browser, and App Check guards every AI call. |
-| 1:30 to 1:45 | **▶ F10 DEMO.** Document page. Point at the title, then scroll the Overview with the rendered math. **SCREENSHOT 3** Then click "Show scan" and toggle Straightened / Original. | Here's the result. Nano wrote the title. The overview is the typed copy, with every equation rendered from LaTeX. Show scan flips between the straightened page and my original photo. |
-| 1:45 to 2:00 | Click "Details". Show the subject and fields. Click "Show all labels (N)". Point at the where-it-ran line ("Filed on device · Page 1 read in cloud · 2.1 s"). **SCREENSHOT 4** | Details shows the subject, the fields it found, and the hidden search labels. This line tells me where each step ran. Filed on device, page one read in the cloud. |
-| 2:00 to 2:05 | Click "Preview print", then "Export" to PDF. | I can print it, or export it as a PDF of the typed copy. |
-| 2:05 to 2:20 | Back to the Library. Type "chem homework" in the prompt bar. The chemistry worksheet comes up first. Point at "Searched on device". **SCREENSHOT 5** | Back in the library, I search for chem homework. The chemistry worksheet comes up first, though I never typed that title anywhere. And it says Searched on device. Nano ranked these results on my laptop. |
-| 2:20 to 2:40 | **▶ F9 TALKING.** Look at the camera. Stop recording after the last line. | kSnap turns paper into a typed copy I can search, filed where I'll look for it. The cloud does the heavy reading, and my own device does the rest. **[say this in your own words]** I built it because I kept losing homework photos and receipts in my camera roll, and I wanted one place to find them. Try it at ksnap dash two nine e seven eight dot web dot app. |
+| 0:00 to 0:20 | **▶ F9 TALKING** (start here). Hold the real piece of paper (a receipt or worksheet) up to the camera for the first two lines, then lower it and keep looking at the camera. | This is a receipt. Tomorrow I won't be able to find it. Sure, I'll take a photo, but you can't search a photo of a page. So I built kSnap. You snap a page, Gemini in the cloud reads it, and Gemini Nano, right inside Chrome, files it on your own device. |
+| 0:20 to 0:35 | **▶ F10 DEMO.** Library. Point at the on-device status in the prompt bar. Move the pointer over the cards so they lean. Point at the ticket's date stub and calendar button. **SCREENSHOT 1** | Okay, this is my library. See the search bar? It says Nano's ready on this device. And tickets get a little date stub, plus a button that drops them straight into Google Calendar. |
+| 0:35 to 1:15 | Click "Add a document". Pick the math homework photo. Wait on the progress while it reads, then files. **SCREENSHOT 2** (mid-progress) | So let's add a new page, my math homework. I click Add a document and pick the photo. Step one happens in the cloud. Gemini reads every line, writes the math as LaTeX, grabs fields like dates and totals, and finds the edges of the paper. Step two happens right here on my laptop. Nano names the page, picks a subject, and adds hidden search labels. |
+| 1:15 to 1:30 | **▶ F9 TALKING.** Look at the camera. | I split it up on purpose. Reading a messy photo takes a big model, so that goes to the cloud. Filing and searching stay on my laptop, so my library stays private and searching costs nothing. If Nano isn't there, the cloud picks up that part too, and kSnap tells you it did. |
+| 1:30 to 1:45 | **▶ F10 DEMO.** Document page. Point at the title, then scroll the Overview with the rendered math. **SCREENSHOT 3** Then click "Show scan" and toggle Straightened / Original. | Here's what came back. Nano wrote the title. The overview is the typed copy, and every equation is rendered from LaTeX. Show scan flips between the straightened page and my original photo. |
+| 1:45 to 2:00 | Click "Details". Show the subject and fields. Click "Show all labels (N)". Point at the where-it-ran line ("Filed on device · Page 1 read in cloud · 2.1 s"). **SCREENSHOT 4** | Details shows the subject, the fields it found, and the hidden search labels. I like this line a lot. It tells me where each step ran. Filed on device, page one read in the cloud. |
+| 2:00 to 2:05 | Click "Preview print", then "Export" to PDF. | I can print it, or export a PDF of the typed copy. |
+| 2:05 to 2:20 | Back to the Library. Type "chem homework" in the prompt bar. The chemistry worksheet comes up first. Point at "Searched on device". **SCREENSHOT 5** | Now search, which is my favorite bit. Back in the library, I type chem homework. The chemistry worksheet comes up first, and I never typed that title anywhere. It says Searched on device, so Nano ranked these right on my laptop. |
+| 2:20 to 2:40 | **▶ F9 TALKING.** Look at the camera. Stop recording after the last line. | So that's kSnap. Paper goes in, and you get a typed copy you can search. The cloud does the heavy reading, and my laptop does the rest. **[say this in your own words]** I built it after a night spent scrolling through hundreds of camera-roll photos for one worksheet that was due the next morning. I never want to do that again. It's at ksnap-29e78.web.app, link's below. |
 
 **About the personal line at 2:20.** Only you know the real reason you built kSnap. The draft above is a suggestion. Replace it with one or two sentences that are true for you, for example a specific moment you couldn't find something. Keep it to about 10 seconds.
 
@@ -75,7 +76,7 @@ All screenshots come from DEMO frames.
 
 The app falls back to the cloud and says so on screen. Say it out loud as a feature.
 
-- **At 0:20 (Library status, DEMO):** "Nano isn't available in this browser right now, and the status bar says so. kSnap keeps working. It sends the filing step to the cloud instead."
+- **At 0:20 (Library status, DEMO):** "Nano isn't available in this browser today, and the status bar says so. That's fine. kSnap keeps going and sends the filing step to the cloud instead."
 - **At 1:15 (hybrid split, TALKING):** keep the line as written; it already covers the fallback.
-- **At 1:45 (where-it-ran line, DEMO):** "This line says the filing ran in the cloud this time, because Nano wasn't ready. It always tells me where each step ran."
-- **At 2:05 (search, DEMO):** "Search ran in the cloud this time, and the label says so. On a machine with Nano, it stays on device."
+- **At 1:45 (where-it-ran line, DEMO):** "See, this time it says the filing ran in the cloud, because Nano wasn't ready. It always tells me where each step ran."
+- **At 2:05 (search, DEMO):** "Search ran in the cloud this time, and the label says so. On a machine with Nano, it stays on my device."
