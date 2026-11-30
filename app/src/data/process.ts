@@ -3,7 +3,7 @@ import { db } from '@/firebase'
 import { continuesDoc, type fileDoc as fileDocAi } from '@/ai/library'
 import type { readPage } from '@/ai/read'
 import type { repairLatex } from '@/ai/repair'
-import { cleanFields, cleanLabels, detectedType, effectiveType, FIELD_KEYS, maskDigits, TYPE_WORDS, userFieldKeys } from '@/lib/doctype'
+import { cardShape, cleanFields, cleanLabels, detectedType, effectiveType, FIELD_KEYS, maskDigits, plausibleGroup, subjectFor, TYPE_WORDS, userFieldKeys } from '@/lib/doctype'
 import type { Box, Doc, DocType, Line, Page, Quad } from '@/lib/types'
 
 export const MAX_LINES = 400 // firestore.rules limit on pages.lines
@@ -110,8 +110,10 @@ export async function fileIfReady(deps: {
   const r = await deps.fileDoc(pages.flatMap((p) => p.lines), { docType: page1.docType ?? null, labels: page1.labels ?? [] }).catch(() => null) // no usable title: keep the existing one
   if (!r) return
   const paper = paperOf(pages)
-  const meta = derivedMeta({ ...doc, tags: r.tags, subject: r.subject, fileLabels: r.labels }, pages)
-  await deps.save({ title: r.title, subject: r.subject, tags: r.tags, fileLabels: r.labels, searchText: searchTextOf(pages), ...(paper ? { paper } : {}), ...meta }, r.source)
+  const filed = { ...doc, tags: r.tags, subject: r.subject, fileLabels: r.labels }
+  const subject = subjectFor(effectiveType(filed, pages), r.subject)
+  const meta = derivedMeta(filed, pages)
+  await deps.save({ title: r.title, subject, tags: r.tags, fileLabels: r.labels, searchText: searchTextOf(pages), ...(paper ? { paper } : {}), ...meta }, r.source)
 }
 
 export async function pickGroup(
@@ -141,7 +143,9 @@ export async function suggestGroup(uid: string, docId: string): Promise<void> {
       return last ? { docId: d.id, title: d.data().title as string, tail: text(last.data().lines).slice(-300), pageNumber: (d.data().pageCount as number) + 1 } : null
     }),
   )
-  const candidates = found.filter((c) => c !== null)
+  const mineMeta = { type: page.data().docType ?? 'other', labels: page.data().labels ?? [] }
+  const fits = (i: number) => plausibleGroup(mineMeta, { type: cardShape(others[i].data() as Doc), labels: others[i].data().labels ?? [] })
+  const candidates = found.filter((c, i) => c !== null && fits(i)) as NonNullable<(typeof found)[number]>[]
   const hit = await pickGroup(candidates, text(page.data().lines).slice(0, 300), continuesDoc)
   if (!hit) return void (await updateDoc(page.ref, { groupChecked: true })) // checked: dismiss or no match must not loop
   const pageNumber = candidates.find((c) => c.docId === hit.docId)!.pageNumber

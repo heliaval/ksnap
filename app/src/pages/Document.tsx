@@ -13,6 +13,7 @@ import { renderCheck } from '@/lib/latex'
 import { appCheckMessage } from '@/lib/appCheck'
 import { needsMeta, typedFieldsWanted, pendingDelayMs, pendingWork } from '@/data/process'
 import type { Doc, Page } from '@/lib/types'
+import { cardShape, effectiveType, sameKind } from '@/lib/doctype'
 
 const message = appCheckMessage
 const fail = (fallback: string) => (e: unknown) => void toast.error(message(e, fallback))
@@ -48,6 +49,9 @@ export default function Document({ uid, docId }: { uid: string; docId: string })
   useEffect(() => listenDoc(uid, docId, (next) => {
     if (next !== null || !deleting.current) setDoc(next)
   }), [uid, docId])
+  const [target, setTarget] = useState<Doc | null>(null)
+  const targetId = pageSnapshot?.find((p) => p.groupSuggestion)?.groupSuggestion?.docId
+  useEffect(() => (targetId ? listenDoc(uid, targetId, setTarget) : setTarget(null)), [uid, targetId])
 
   async function remove() {
     deleting.current = true
@@ -181,7 +185,8 @@ export default function Document({ uid, docId }: { uid: string; docId: string })
       </div>
     )
 
-  const g = pages.find((p) => p.groupSuggestion)?.groupSuggestion
+  const stored = pages.find((p) => p.groupSuggestion)?.groupSuggestion
+  const g = stored && (!target || sameKind(effectiveType(doc, pages), cardShape(target))) ? stored : undefined // never across obviously different types
   return (
     <DocumentScreen
       doc={doc}

@@ -137,6 +137,12 @@ describe('titlePatch', () => {
 })
 
 describe('fileIfReady', () => {
+  it('stores the type name as the subject for a sticky note', async () => {
+    const save = vi.fn(async (_n: unknown, _s: unknown) => {})
+    const nano = vi.fn(async () => ({ title: 'Integral equation solution', subject: 'Lecture notes', tags: [], labels: [] as string[], source: 'device' as const }))
+    await fileIfReady({ doc: doc(), pages: [{ ...page('done'), docType: 'sticky_note' as const }], fileDoc: nano, save })
+    expect(save.mock.calls[0][0]).toMatchObject({ subject: 'Sticky note', docType: 'sticky_note' })
+  })
   const fileDoc = vi.fn(async (_lines: Line[]) => ({ title: 'T', subject: 'S', tags: ['a'], labels: [] as string[], source: 'cloud' as const }))
   it('files once every page is done', async () => {
     const save = vi.fn(async () => {})

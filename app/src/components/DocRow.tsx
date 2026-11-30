@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import type { Doc } from '@/lib/types'
 import { backfillThumb } from '@/data/thumb'
 import { useThumb } from '@/lib/useThumb'
-import { cardShape } from '@/lib/doctype'
+import { cardShape, shownSubject } from '@/lib/doctype'
 import { shortDate } from '@/lib/date'
 
 const box = 'flex h-[4.5rem] w-14 shrink-0 items-center justify-center overflow-hidden rounded-[6px] border border-border bg-card'
@@ -22,6 +22,9 @@ function Thumb({ doc, thumb, uid }: { doc: Doc; thumb?: string | null; uid?: str
         </span>
       </span>
     )
+  }
+  if (src && cardShape(doc) === 'sticky_note') {
+    return <span ref={ref} className="size-14 shrink-0 overflow-hidden rounded-[4px]"><img src={src} alt="" loading="lazy" decoding="async" className="size-full object-cover" /></span>
   }
   if (src) {
     return <span ref={ref} className={box}><img src={src} alt="" loading="lazy" decoding="async" className="size-full object-contain" /></span>
@@ -49,7 +52,7 @@ export default function DocRow({ doc, why, below, thumb, uid, actions }: { doc: 
             <span className="block truncate font-page text-[0.9375rem] font-medium text-foreground">
               {doc.title || (doc.pageCount > 0 && doc.titleSource === null ? <span className="text-muted-foreground">Filing…</span> : 'Untitled')}
             </span>
-            <span className="block truncate text-[0.8125rem] text-muted-foreground">{doc.subject}</span>
+            <span className="block truncate text-[0.8125rem] text-muted-foreground">{shownSubject(doc)}</span>
             {why && <span className="mt-0.5 block text-[0.8125rem] text-foreground">{why}</span>}
           </span>
           <span className="flex flex-col items-end gap-0.5 text-[0.8125rem] text-muted-foreground md:contents">

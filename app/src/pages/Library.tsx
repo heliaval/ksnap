@@ -9,7 +9,7 @@ import { findDocs } from '@/ai/library'
 import { warmUp } from '@/ai/device'
 import { useModelStatus } from '@/ai/status'
 import { signOut, useUser } from '@/auth'
-import { maskDigits } from '@/lib/doctype'
+import { cardShape, maskDigits, sameKind } from '@/lib/doctype'
 import type { Doc } from '@/lib/types'
 
 const isoDay = (d: Date) => d.toLocaleDateString('en-CA')
@@ -23,7 +23,7 @@ export default function Library({ uid, walkthrough, onWalkthroughDone }: { uid: 
   const navigate = useNavigate()
   const user = useUser()
   const [docs, setDocs] = useState<Doc[]>([])
-  const [suggestions, setSuggestions] = useState<Record<string, { into: string; pageNumber: number; source: 'device' | 'cloud' }>>({})
+  const [suggestions, setSuggestions] = useState<Record<string, { to: string; into: string; pageNumber: number; source: 'device' | 'cloud' }>>({})
 
   const deleting = useRef<Doc | null>(null)
   useEffect(() => listenDocs(uid, (next) => {
@@ -76,7 +76,7 @@ export default function Library({ uid, walkthrough, onWalkthroughDone }: { uid: 
         setSuggestions((s) => {
           if (!g && !s[id]) return s
           const { [id]: _, ...rest } = s
-          return g ? { ...rest, [id]: { into: g.title, pageNumber: g.pageNumber, source: g.source } } : rest
+          return g ? { ...rest, [id]: { to: g.docId, into: g.title, pageNumber: g.pageNumber, source: g.source } } : rest
         })
       }),
     )
@@ -84,6 +84,11 @@ export default function Library({ uid, walkthrough, onWalkthroughDone }: { uid: 
   }, [uid, single])
 
   const byId = useMemo(() => new Map(docs.map((d) => [d.id, d])), [docs])
+  // A stored suggestion across obviously different types (a sticky note into a ticket) is never shown.
+  const shown = useMemo(() => Object.fromEntries(Object.entries(suggestions).flatMap(([id, { to, ...s }]) => {
+    const a = byId.get(id), b = byId.get(to)
+    return a && b && !sameKind(cardShape(a), cardShape(b)) ? [] : [[id, s]]
+  })), [suggestions, byId])
   const fail = (e: unknown) => toast.error(appCheckMessage(e, 'Something went wrong. Try again.'))
 
   const adding = useRef(false)
@@ -119,7 +124,7 @@ export default function Library({ uid, walkthrough, onWalkthroughDone }: { uid: 
       uid={uid}
       loadPages={(d) => getPages(uid, d.id)}
       loadPhoto={(d, id) => getImage(uid, d.id, id).then((j) => (j ? `data:image/jpeg;base64,${j}` : null))}
-      suggestions={suggestions}
+      suggestions={shown}
       status={status}
       onRetry={retry}
       walkthrough={walkthrough}

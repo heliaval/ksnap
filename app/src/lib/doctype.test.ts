@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ALL_FIELD_KEYS, cleanFields, cleanLabels, DOC_TYPES, detectedType, effectiveType, FIELD_KEYS, keywordType, maskDigits, parseFields, parseReadMeta, questionsAnswered, receiptItemCount, TYPE_LABEL, TYPE_WORDS, userFieldKeys } from './doctype'
+import { ALL_FIELD_KEYS, plausibleGroup, sameKind, shownSubject, cleanFields, cleanLabels, DOC_TYPES, detectedType, effectiveType, FIELD_KEYS, keywordType, maskDigits, parseFields, parseReadMeta, questionsAnswered, receiptItemCount, TYPE_LABEL, TYPE_WORDS, userFieldKeys } from './doctype'
 import type { Doc, DocType, Line, Page } from './types'
 
 const meta = (o: object) => parseReadMeta(JSON.stringify({ lines: [], ...o }))
@@ -278,5 +278,34 @@ describe('parseFields', () => {
   it('parseFields bad JSON or shape is {}', () => {
     expect(parseFields('nope', 'receipt')).toEqual({})
     expect(parseFields('[1]', 'receipt')).toEqual({})
+  })
+})
+
+describe('group plausibility', () => {
+  it('never pairs obviously different types', () => {
+    expect(sameKind('sticky_note', 'ticket_or_pass')).toBe(false)
+    expect(sameKind('receipt', 'homework')).toBe(false)
+    expect(plausibleGroup({ type: 'sticky_note', labels: ['math'] }, { type: 'ticket_or_pass', labels: ['math'] })).toBe(false)
+  })
+  it('pairs two pages of the same specific type', () => {
+    expect(plausibleGroup({ type: 'receipt', labels: [] }, { type: 'receipt', labels: [] })).toBe(true)
+  })
+  it('needs two shared labels, not counting type words, for other and homework', () => {
+    expect(sameKind('other', 'homework')).toBe(true)
+    expect(plausibleGroup({ type: 'homework', labels: ['homework', 'worksheet', 'algebra'] }, { type: 'homework', labels: ['homework', 'worksheet', 'algebra'] })).toBe(false)
+    expect(plausibleGroup({ type: 'other', labels: ['algebra', 'chapter 3'] }, { type: 'homework', labels: ['algebra', 'chapter 3', 'school'] })).toBe(true)
+  })
+})
+
+describe('shownSubject', () => {
+  const d = (o: Partial<Doc>) => ({ id: 'a', title: 'T', subject: 'Lecture notes', titleUserSet: false, titleSource: 'device', pageCount: 1, tags: [], updatedAt: new Date(), ...o }) as Doc
+  it('names the type for fixed-shape types', () => {
+    expect(shownSubject(d({ docType: 'sticky_note' }))).toBe('Sticky note')
+    expect(shownSubject(d({ docTypeUser: 'ticket_or_pass' }))).toBe('Ticket')
+  })
+  it('keeps Nano subject for homework and other, and a subject the user typed', () => {
+    expect(shownSubject(d({ docType: 'homework' }))).toBe('Lecture notes')
+    expect(shownSubject(d({}))).toBe('Lecture notes')
+    expect(shownSubject(d({ docType: 'sticky_note', titleUserSet: true }))).toBe('Lecture notes')
   })
 })

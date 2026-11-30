@@ -107,6 +107,25 @@ export const cardShape = (doc: Doc): DocType => doc.docTypeUser ?? doc.docType ?
 
 export const effectiveType = (doc: Doc, pages: Page[]): DocType => doc.docTypeUser ?? detectedType(pages, doc.subject)
 
+const LOOSE: DocType[] = ['homework', 'other']
+
+/** Types one document's pages can share: the same type, or homework and other, which are often misread as each other. */
+export const sameKind = (a: DocType, b: DocType): boolean => a === b || (LOOSE.includes(a) && LOOSE.includes(b))
+
+/** Whether a page could continue a document at all, before Nano is asked. Homework and other need 2 shared labels beyond type words. */
+export function plausibleGroup(a: { type: DocType; labels: string[] }, b: { type: DocType; labels: string[] }): boolean {
+  if (!sameKind(a.type, b.type)) return false
+  if (!LOOSE.includes(a.type)) return true
+  const typeWords = new Set([...TYPE_WORDS[a.type], ...TYPE_WORDS[b.type]])
+  return a.labels.filter((l) => !typeWords.has(l) && b.labels.includes(l)).length >= 2
+}
+
+/** The filing subject for a type: its name for fixed-shape types, so Nano never contradicts the read; else the given subject. */
+export const subjectFor = (t: DocType, subject: string): string => (LOOSE.includes(t) ? subject : TYPE_NAME[t])
+
+/** The subject to show: one the user typed always; else subjectFor the card's type. */
+export const shownSubject = (doc: Doc): string => (doc.titleUserSet ? doc.subject : subjectFor(cardShape(doc), doc.subject))
+
 /** The fields filing asks for, per type. The keys are the labels. */
 export const FIELD_KEYS: Record<DocType, string[]> = {
   homework: ['Subject', 'Assignment'],

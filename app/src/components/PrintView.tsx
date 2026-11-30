@@ -1,6 +1,6 @@
 import type { Doc, DocType, Page } from '@/lib/types'
 import { cn } from '@/lib/utils'
-import { FIELD_KEYS, itemsText, maskDigits, questionsAnswered } from '@/lib/doctype'
+import { FIELD_KEYS, shownSubject, itemsText, maskDigits, questionsAnswered } from '@/lib/doctype'
 import { LineBody } from './LineView'
 import { ScanFrame, StickyNote } from './TypeView'
 import { stickyPages } from '@/lib/lines'
@@ -36,7 +36,7 @@ export default function PrintView({ type, doc, pages, photos, className }: { typ
     <article className={cn('text-foreground', className)}>
       <h1 className="wrap-anywhere font-page text-[1.75rem] font-bold tracking-tight">{mask(doc.title)}</h1>
       <p className="mt-1 text-[0.8125rem] text-muted-foreground">
-        {[mask(doc.subject), doc.updatedAt.toLocaleDateString('en', { year: 'numeric', month: 'long', day: 'numeric' })].filter(Boolean).join(', ')}
+        {[mask(shownSubject(doc)), doc.updatedAt.toLocaleDateString('en', { year: 'numeric', month: 'long', day: 'numeric' })].filter(Boolean).join(', ')}
       </p>
       {type === 'homework' && <HomeworkPrintStrip doc={doc} pages={pages} />}
       {(type === 'gift_card' || type === 'ticket_or_pass' || type === 'receipt') && (

@@ -40,6 +40,13 @@ describe('DocRow picture', () => {
     expect(screen.getByTestId('thumb-empty')).toBeTruthy()
     expect(container.querySelector('img')).toBeNull()
   })
+  it('shows a sticky note as a square cropped thumbnail named Sticky note', () => {
+    const { container } = show({ docType: 'sticky_note', subject: 'Lecture notes', thumb: 'data:image/jpeg;base64,AAAA' })
+    expect(container.querySelector('img')!.className).toContain('object-cover')
+    expect(container.querySelector('img')!.parentElement!.className).toContain('size-14')
+    expect(screen.getByText('Sticky note')).toBeTruthy()
+    expect(screen.queryByText('Lecture notes')).toBeNull()
+  })
   it('masks a gift card even when it has a thumbnail', () => {
     const { container } = show({ docTypeUser: 'gift_card', thumb: 'data:image/jpeg;base64,AAAA' })
     expect(screen.getByTestId('thumb-masked')).toBeTruthy()

@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { cleanFields, DOC_TYPES, detectedType, effectiveType, FIELD_KEYS, maskDigits, TYPE_LABEL } from '@/lib/doctype'
+import { cleanFields, DOC_TYPES, shownSubject, detectedType, effectiveType, FIELD_KEYS, maskDigits, TYPE_LABEL } from '@/lib/doctype'
 import type { Doc, DocType, Page } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -89,13 +89,14 @@ export default function DocumentScreen(p: DocumentScreenProps) {
     selected?.status === 'done' && selected.readMs != null ? <span key="ms" className="font-mono tabular-nums">{(selected.readMs / 1000).toFixed(1)} s</span> : null,
   ].filter(Boolean)
   const [title, setTitle] = useState(doc.title)
-  const [subject, setSubject] = useState(doc.subject)
+  const shown = shownSubject(doc)
+  const [subject, setSubject] = useState(shown)
   // Live updates from another device replace what is shown; a change typed here is saved on blur or Enter.
   // Typed text is never overwritten: live values sync only while the fields are untouched since the last save.
   const dirty = useRef(false)
   useEffect(() => { if (!dirty.current) setTitle(doc.title) }, [doc.title])
-  useEffect(() => { if (!dirty.current) setSubject(doc.subject) }, [doc.subject])
-  const save = () => { dirty.current = false; if (title !== doc.title || subject !== doc.subject) p.onTitle?.(title, subject) }
+  useEffect(() => { if (!dirty.current) setSubject(shown) }, [shown])
+  const save = () => { dirty.current = false; if (title !== doc.title || subject !== shown) p.onTitle?.(title, subject) }
   const enter = (e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.blur() }
   }
