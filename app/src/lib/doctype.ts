@@ -36,7 +36,7 @@ export function parseReadMeta(json: string): { docType: DocType | null; box: Box
     quad: parseQuad(r.quad),
     paperColor: PAPER_COLORS.find((c) => c === r.paperColor) ?? null,
     ruling: RULINGS.find((x) => x === r.ruling) ?? null,
-    labels: cleanLabels(r.labels, 30),
+    labels: cleanLabels(r.labels, 50),
     fields: cleanFields(docType ?? 'other', pickFields(r.fields)),
   }
 }

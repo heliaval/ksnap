@@ -16,7 +16,8 @@ service cloud.firestore {
     function validDoc(d) {
       return (!('docTypeUser' in d) || d.docTypeUser == null || docType(d.docTypeUser))
         && (!('fields' in d) || (d.fields is map && d.fields.size() <= 12))
-        && (!('labels' in d) || (d.labels is list && d.labels.size() <= 60))
+        && (!('labels' in d) || (d.labels is list && d.labels.size() <= 150))
+        && (!('fileLabels' in d) || (d.fileLabels is list && d.fileLabels.size() <= 20))
         && (!('fieldsUserSet' in d) || d.fieldsUserSet is bool)
         && (!('fieldsUserKeys' in d) || (d.fieldsUserKeys is list && d.fieldsUserKeys.size() <= 12
             && d.fieldsUserKeys.hasOnly(['Subject', 'Assignment', 'Store', 'Balance', 'Expiry', 'Event', 'Date', 'Time', 'Seat', 'Total'])))
@@ -50,7 +51,7 @@ service cloud.firestore {
         && (!('quad' in request.resource.data) || (request.resource.data.quad is list && request.resource.data.quad.size() == 8))
         && (!('paperColor' in request.resource.data) || paperColor(request.resource.data.paperColor))
         && (!('ruling' in request.resource.data) || ruling(request.resource.data.ruling))
-        && (!('labels' in request.resource.data) || (request.resource.data.labels is list && request.resource.data.labels.size() <= 40))
+        && (!('labels' in request.resource.data) || (request.resource.data.labels is list && request.resource.data.labels.size() <= 50))
         && (!('fields' in request.resource.data) || (request.resource.data.fields is map && request.resource.data.fields.size() <= 12))
         && (!('fieldsFor' in request.resource.data) || (request.resource.data.fieldsFor is list && request.resource.data.fieldsFor.size() <= 6
             && request.resource.data.fieldsFor.hasOnly(['sticky_note', 'receipt', 'homework', 'gift_card', 'ticket_or_pass', 'other'])));

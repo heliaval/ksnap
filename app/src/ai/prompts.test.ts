@@ -42,10 +42,13 @@ describe('prompts', () => {
     expect(READ_PROMPT).toContain('Also give labels')
     expect(READ_PROMPT).toContain('Also give fields')
     expect(READ_PROMPT.endsWith(
-      ' Also give labels: 15 to 30 lowercase words or short phrases someone might search to find this page: what it is, synonyms, category, names, places, organisations, events, subjects, months and years in words, and related terms. Never a card number or PIN.' +
+      ' Also give labels: 25 to 50 lowercase words or short phrases someone might search to find this page: what it is, synonyms, abbreviations (for example chem for chemistry, calc for calculus), category, names, places, organisations, events, subjects, months and years in words, and related terms. Never a card number or PIN.' +
         ' Also give fields, only those the page shows: Subject, Assignment, Store, Balance, Expiry, Event, Date, Time, Seat, Total (Event is the event, venue or attraction name). Never a card number or PIN.' +
         ' Give the fields for the docType you chose.',
     )).toBe(true)
+  })
+  it('READ_PROMPT asks for 25 to 50 labels', () => {
+    expect(READ_PROMPT).toContain('Also give labels: 25 to 50 lowercase words')
   })
   it('READ_SCHEMA has optional labels and fields', () => {
     const s = (READ_SCHEMA as unknown as { toJSON(): { properties: Record<string, { items?: { type: string }; properties?: Record<string, unknown>; required?: string[] }>; required?: string[] } }).toJSON()

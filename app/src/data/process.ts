@@ -9,7 +9,7 @@ import type { Box, Doc, DocType, Line, Page, Quad } from '@/lib/types'
 export const MAX_LINES = 400 // firestore.rules limit on pages.lines
 
 type Source = 'device' | 'cloud'
-type TitleNext = { title: string; subject: string; tags?: string[]; searchText?: string; fields?: Record<string, string>; paper?: Doc['paper']; docType?: DocType; labels?: string[] }
+type TitleNext = { title: string; subject: string; tags?: string[]; searchText?: string; fields?: Record<string, string>; paper?: Doc['paper']; docType?: DocType; labels?: string[]; fileLabels?: string[] }
 
 export async function processPage(
   deps: { read: typeof readPage; repair: typeof repairLatex; savePage: (patch: Partial<Page>) => Promise<void>; saveThumb?: (photoBase64: string, meta: { docType: DocType | null; box: Box | null; quad: Quad | null }) => Promise<void> },
@@ -88,7 +88,7 @@ export function typedFieldsWanted(doc: Doc, pages: Page[]): DocType | null {
 export function derivedMeta(doc: Doc, pages: Page[]): { docType: DocType; labels: string[]; fields: Record<string, string> } {
   const sorted = [...pages].sort((a, b) => a.index - b.index)
   const t = effectiveType(doc, pages)
-  const labels = cleanLabels([...doc.tags, ...sorted.flatMap((p) => p.labels ?? []), ...TYPE_WORDS[t]], 60)
+  const labels = cleanLabels([...doc.tags, ...(doc.fileLabels ?? []), ...sorted.flatMap((p) => p.labels ?? []), ...TYPE_WORDS[t]], 150)
   const user = userFieldKeys(doc, t)
   const page1 = sorted[0]?.fields
   const base = page1 && Object.keys(page1).length ? page1 : (doc.fields ?? {}) // page 1's read wins whole; older docs without it keep theirs
@@ -102,7 +102,7 @@ export async function fileIfReady(deps: {
   doc: Doc
   pages: Page[]
   fileDoc: typeof fileDocAi
-  save: (next: Required<Omit<TitleNext, 'paper' | 'fields'>> & Pick<TitleNext, 'paper' | 'fields'>, source: Source) => Promise<void>
+  save: (next: Required<Omit<TitleNext, 'paper' | 'fields' | 'fileLabels'>> & Pick<TitleNext, 'paper' | 'fields' | 'fileLabels'>, source: Source) => Promise<void>
 }): Promise<void> {
   const { doc, pages } = deps
   if (doc.titleUserSet || !pages.length || pages.some((p) => p.status !== 'done')) return

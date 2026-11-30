@@ -155,7 +155,7 @@ export const updateLine = async (uid: string, docId: string, pageId: string, i: 
 export const applyFix = (uid: string, docId: string, pageId: string, i: number, text: string, source: Fixer, expectedText: string) =>
   editLine(uid, docId, pageId, i, text, source, expectedText)
 
-export async function setTitle(uid: string, docId: string, title: string, subject: string, source: Fixer | 'user', extra: { tags?: string[]; searchText?: string; fields?: Record<string, string>; paper?: Doc['paper']; docType?: DocType; labels?: string[] } = {}): Promise<void> {
+export async function setTitle(uid: string, docId: string, title: string, subject: string, source: Fixer | 'user', extra: { tags?: string[]; searchText?: string; fields?: Record<string, string>; paper?: Doc['paper']; docType?: DocType; labels?: string[]; fileLabels?: string[] } = {}): Promise<void> {
   const ref = docRef(uid, docId)
   await runTransaction(db, async (tx) => {
     const patch = titlePatch(toDoc(docId, (await tx.get(ref)).data()!), { title, subject, ...extra }, source)

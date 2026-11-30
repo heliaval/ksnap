@@ -213,12 +213,20 @@ describe('derivedMeta', () => {
     expect(r.fields).toEqual({ Subject: 'Math' })
     expect(r.labels).toEqual(['homework', 'worksheet', 'assignment', 'school'])
   })
-  it('takes page labels in index order and caps labels at 60', () => {
-    const a = { ...page('done'), id: 'a', index: 1, labels: Array.from({ length: 40 }, (_, i) => 'b' + i) }
-    const b = { ...page('done'), id: 'b', index: 0, labels: Array.from({ length: 40 }, (_, i) => 'a' + i) }
-    const r = derivedMeta(doc(), [a, b])
-    expect(r.labels).toHaveLength(60)
-    expect(r.labels[0]).toBe('a0')
+  it('takes page labels in index order', () => {
+    const a = { ...page('done'), id: 'a', index: 1, labels: ['b0'] }
+    const b = { ...page('done'), id: 'b', index: 0, labels: ['a0'] }
+    expect(derivedMeta(doc(), [a, b]).labels.slice(0, 2)).toEqual(['a0', 'b0'])
+  })
+  it('derivedMeta merges fileLabels and caps at 150', () => {
+    const pages = [0, 1, 2].map((n) => ({ ...page('done'), id: 'p' + n, index: n, labels: Array.from({ length: 50 }, (_, i) => `p${n}-${i}`) }))
+    const r = derivedMeta(doc({ tags: ['tag'], fileLabels: ['chem', 'forces'] }), pages)
+    expect(r.labels).toHaveLength(150)
+    expect(r.labels).toEqual(expect.arrayContaining(['tag', 'chem', 'forces']))
+  })
+  it('derivedMeta masks digits in fileLabels', () => {
+    expect(derivedMeta(doc({ fileLabels: ['card 4111111111111111', 'gift'] }), []).labels).toEqual(expect.arrayContaining(['gift']))
+    expect(derivedMeta(doc({ fileLabels: ['card 4111111111111111'] }), []).labels.join(' ')).not.toMatch(/card|4111/)
   })
 })
 

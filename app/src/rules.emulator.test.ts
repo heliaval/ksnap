@@ -94,6 +94,20 @@ describe.skipIf(!emu)('firestore.rules for document types', () => {
     await expect(setDoc(docRef(as('alice'), 'q'), { thumbV: 2 })).resolves.toBeUndefined()
     await expect(setDoc(docRef(as('alice'), 'r'), { thumbV: '2' })).rejects.toThrow()
   })
+  const list = (n: number) => Array.from({ length: n }, (_, i) => 'l' + i)
+  it('allows a doc with 150 labels, denies 151', async () => {
+    await expect(setDoc(docRef(as('alice'), 's'), { labels: list(150) })).resolves.toBeUndefined()
+    await expect(setDoc(docRef(as('alice'), 't'), { labels: list(151) })).rejects.toThrow()
+  })
+  it('allows 20 fileLabels, denies 21 or a non-list', async () => {
+    await expect(setDoc(docRef(as('alice'), 'u'), { fileLabels: list(20) })).resolves.toBeUndefined()
+    await expect(setDoc(docRef(as('alice'), 'v'), { fileLabels: list(21) })).rejects.toThrow()
+    await expect(setDoc(docRef(as('alice'), 'w'), { fileLabels: 'a' })).rejects.toThrow()
+  })
+  it('allows a page with 50 labels, denies 51', async () => {
+    await expect(setDoc(pageRef(as('alice'), 'pl50'), page({ labels: list(50) }))).resolves.toBeUndefined()
+    await expect(setDoc(pageRef(as('alice'), 'pl51'), page({ labels: list(51) }))).rejects.toThrow()
+  })
   it('denies another user reading the doc', async () => {
     await setDoc(docRef(as('alice'), 'f'), { title: 't' })
     await expect(getDoc(docRef(as('bob'), 'f'))).rejects.toThrow()

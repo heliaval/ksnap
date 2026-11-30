@@ -17,7 +17,7 @@ export const READ_PROMPT =
   ' Also give docType: sticky_note, receipt, homework (worksheets and homework), gift_card, ticket_or_pass, or other; and box: the outline of the paper, note or card in the photo as [ymin, xmin, ymax, xmax] scaled 0 to 1000.' +
   ' Also give quad: the four corners of that paper, note or card as [x1, y1, x2, y2, x3, y3, x4, y4] scaled 0 to 1000, x before y, in the order top-left, top-right, bottom-right, bottom-left as seen in the photo.' +
   ' Also give paperColor: the colour of the paper, note or card itself, not the ink (white, cream, yellow, pink, blue, green, orange, grey, kraft, or other); and ruling: lined, dotted, grid, or blank.' +
-  ' Also give labels: 15 to 30 lowercase words or short phrases someone might search to find this page: what it is, synonyms, category, names, places, organisations, events, subjects, months and years in words, and related terms. Never a card number or PIN.' +
+  ' Also give labels: 25 to 50 lowercase words or short phrases someone might search to find this page: what it is, synonyms, abbreviations (for example chem for chemistry, calc for calculus), category, names, places, organisations, events, subjects, months and years in words, and related terms. Never a card number or PIN.' +
   ' Also give fields, only those the page shows: Subject, Assignment, Store, Balance, Expiry, Event, Date, Time, Seat, Total (Event is the event, venue or attraction name). Never a card number or PIN.' +
   ' Give the fields for the docType you chose.'
 

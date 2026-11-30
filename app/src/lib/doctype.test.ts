@@ -13,6 +13,9 @@ describe('parseReadMeta', () => {
     expect(r.labels).toEqual(['ticket', 'volunteer'])
     expect(r.fields).toEqual({ Event: '2026 Magical Forest', Date: 'Nov 27 - 29' })
   })
+  it('parseReadMeta keeps up to 50 labels', () => {
+    expect(meta({ labels: Array.from({ length: 60 }, (_, i) => 'l' + i) }).labels).toHaveLength(50)
+  })
   it('parseReadMeta gift card', () => {
     expect(meta({ docType: 'gift_card', fields: { Balance: '$25.00', Store: '4111111111111111' } }).fields).toEqual({ Balance: '$25.00' })
   })
