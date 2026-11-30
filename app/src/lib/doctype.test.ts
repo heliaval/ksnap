@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ALL_FIELD_KEYS, cleanFields, cleanLabels, DOC_TYPES, detectedType, effectiveType, FIELD_KEYS, keywordType, maskDigits, parseReadMeta, questionsAnswered, receiptItemCount, TYPE_LABEL, TYPE_WORDS } from './doctype'
+import { ALL_FIELD_KEYS, cleanFields, cleanLabels, DOC_TYPES, detectedType, effectiveType, FIELD_KEYS, keywordType, maskDigits, parseFields, parseReadMeta, questionsAnswered, receiptItemCount, TYPE_LABEL, TYPE_WORDS } from './doctype'
 import type { Doc, DocType, Line, Page } from './types'
 
 const meta = (o: object) => parseReadMeta(JSON.stringify({ lines: [], ...o }))
@@ -252,5 +252,18 @@ describe('TYPE_WORDS', () => {
     expect(TYPE_WORDS.ticket_or_pass).toEqual(['ticket', 'pass', 'admission', 'entry', 'event'])
     expect(TYPE_WORDS.other).toEqual([])
     expect(Object.keys(TYPE_WORDS).sort()).toEqual([...DOC_TYPES].sort())
+  })
+})
+
+describe('parseFields', () => {
+  it('parseFields keeps only the type keys', () => {
+    expect(parseFields(JSON.stringify({ Event: 'Zoo', Subject: 'Math', Seat: ' 12 ' }), 'ticket_or_pass')).toEqual({ Event: 'Zoo', Seat: '12' })
+  })
+  it('parseFields gift card drops card numbers and PINs', () => {
+    expect(parseFields(JSON.stringify({ Store: '6006 4912 3456 7890', Balance: 'PIN 4821', Expiry: '12/27' }), 'gift_card')).toEqual({ Expiry: '12/27' })
+  })
+  it('parseFields bad JSON or shape is {}', () => {
+    expect(parseFields('nope', 'receipt')).toEqual({})
+    expect(parseFields('[1]', 'receipt')).toEqual({})
   })
 })

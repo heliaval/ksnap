@@ -4,6 +4,9 @@ import { PAPER_COLORS, RULINGS } from '@/lib/paper'
 import { GROUP_PROMPT, READ_PROMPT, READ_SCHEMA, REPAIR_PROMPT, SEARCH_PROMPT, TITLE_PROMPT } from './prompts'
 
 describe('prompts', () => {
+  it('READ_PROMPT asks for the fields of the chosen docType', () => {
+    expect(READ_PROMPT).toContain('Give the fields for the docType you chose.')
+  })
   it('READ_PROMPT asks for a verbatim read of any document', () => {
     expect(READ_PROMPT).toMatch(/verbatim|exactly/)
     expect(READ_PROMPT).toContain('never correct')
@@ -40,7 +43,8 @@ describe('prompts', () => {
     expect(READ_PROMPT).toContain('Also give fields')
     expect(READ_PROMPT.endsWith(
       ' Also give labels: 15 to 30 lowercase words or short phrases someone might search to find this page: what it is, synonyms, category, names, places, organisations, events, subjects, months and years in words, and related terms. Never a card number or PIN.' +
-        ' Also give fields, only those the page shows: Subject, Assignment, Store, Balance, Expiry, Event, Date, Time, Seat, Total (Event is the event, venue or attraction name). Never a card number or PIN.',
+        ' Also give fields, only those the page shows: Subject, Assignment, Store, Balance, Expiry, Event, Date, Time, Seat, Total (Event is the event, venue or attraction name). Never a card number or PIN.' +
+        ' Give the fields for the docType you chose.',
     )).toBe(true)
   })
   it('READ_SCHEMA has optional labels and fields', () => {

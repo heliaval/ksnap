@@ -45,6 +45,18 @@ export function parseReadMeta(json: string): { docType: DocType | null; box: Box
 const pickFields = (raw: unknown): Record<string, string> =>
   raw && typeof raw === 'object' && !Array.isArray(raw) ? Object.fromEntries(ALL_FIELD_KEYS.filter((k) => k in raw).map((k) => [k, (raw as Record<string, string>)[k]])) : {}
 
+/** The typed field read reply: only the keys of type t, cleaned. Never throws; anything unusable is {}. */
+export function parseFields(json: string, t: DocType): Record<string, string> {
+  let o: unknown
+  try {
+    o = JSON.parse(json)
+  } catch {
+    return {}
+  }
+  const keys = FIELD_KEYS[t]
+  return cleanFields(t, Object.fromEntries(Object.entries(pickFields(o)).filter(([k]) => keys.includes(k))))
+}
+
 /** Model or tag text to search labels: strings only, digits masked, lowercase, 1 to 40 chars, nothing that held a card number or PIN, de-duplicated, at most max. Never throws. */
 export function cleanLabels(raw: unknown, max: number): string[] {
   if (!Array.isArray(raw)) return []
