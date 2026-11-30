@@ -29,7 +29,7 @@ Links: [Live website](https://ksnap-29e78.web.app) | [GitHub](https://github.com
 
 ### The one-paragraph pitch
 
-kSnap turns photos of paper into typed, searchable, filed copies. You snap a page on your phone. By the time you sit down at your laptop, the clean copy is there: straightened, transcribed exactly as written, math rendered, titled and filed. The author wrote it for her own homework. She writes in cursive, and her discrete math, calculus and chemistry pages were stuck on paper, so typing them up took longer than doing them. It works the same for worksheets, notes, receipts, tickets, gift cards and forms. The hybrid AI split is the core of the entry. Gemini in the cloud reads every page, because reading handwriting is the one job where changing the text is a failure and Gemini Nano was not good enough at it in testing. Gemini Nano, running in Chrome on the laptop, does the text-only work: filing, grouping pages, plain-language search and LaTeX repair. Firebase AI Logic routes each call, and every result carries a label that says where it ran.
+kSnap turns photos of paper into typed, searchable, filed copies. You snap a page on your phone. By the time you sit down at your laptop, the clean copy is there: straightened, transcribed exactly as written, math rendered, titled and filed. The author wrote it for their own homework. They write in cursive, and their discrete math, calculus and chemistry pages were stuck on paper, so typing them up took longer than doing them. It works the same for worksheets, notes, receipts, tickets, gift cards and forms. The hybrid AI split is the core of the entry. Gemini in the cloud reads every page, because reading handwriting is the one job where changing the text is a failure and Gemini Nano was not good enough at it in testing. Gemini Nano, running in Chrome on the laptop, does the text-only work: filing, grouping pages, plain-language search and LaTeX repair. Firebase AI Logic routes each call, and every result carries a label that says where it ran.
 
 ### The 30-second elevator version
 
@@ -45,7 +45,7 @@ kSnap turns photos of paper into typed, searchable, filed copies. You snap a pag
 
 ## 2. Demo script
 
-This script follows the code at HEAD of `ksnap-v1` (commit `9466424`). GitHub has `62ee0c9`, and the local Hosting cache points to a deploy of `62ee0c9` at 23:07 on 2026-11-29 (not checked on the live site). The 6 commits after it (Nano timeouts and cloud fallback, more labels, the new filing prompt, keyword matches in search and the Add a document button) stay local until they are reviewed, pushed and deployed (section 16). Until then the live Library has no Add a document button, and a search there can come back empty or keep spinning when Nano misbehaves. The + button in the prompt bar adds documents on both.
+This script follows the code at HEAD of `ksnap-v1` (commit `11d77e0`). GitHub and the live site both run that commit, with the Firestore rules deployed alongside it (section 16).
 
 ### Before you start (preparation checklist)
 
@@ -62,35 +62,36 @@ This script follows the code at HEAD of `ksnap-v1` (commit `9466424`). GitHub ha
 | Step | Where | What to click | What the screen shows | What to say |
 |---|---|---|---|---|
 | 1 | Home (`/`) | Nothing yet | One headline, "Snap!", one sentence, three steps, over a field of sage slats that ripple and light up under the pointer. Top left: the K mark and wordmark. Top right: Sign in. | "My homework is in cursive, on paper. Getting it into a document meant retyping all of it. kSnap fixes that." |
-| 2 | Home | Click "How it works" | The page blurs except the three step boxes. A caption types out above them in large plain text. "Click or tab to continue" sits at the bottom. | "Three steps: Snap, Read, Finish. Reading happens in the cloud. Filing happens on the device." |
-| 3 | Home walkthrough | Click anywhere to advance, through the third step | Step 1 says the project is a Firebase hybrid AI project and names Firebase AI Logic and Gemini. Step 2 says Gemini parses the page in the cloud: it transcribes every line as written, turns math into LaTeX, labels each line and finds the outline of the paper. Step 3 says Gemini Nano titles and files it on this device, with cloud fallback, and the document is saved in Firestore. The last step shows a Continue button. | "This is the whole architecture in 20 seconds. No AI call has happened yet." |
+| 2 | Home | Click "How it works" | The page blurs except the three step boxes. A caption types out above them in large plain text. "Click or tab to continue" sits at the bottom. The Read box says "Any page is read in the cloud, math included." | "Three steps: Snap, Read, Finish. Reading happens in the cloud. Filing happens on the device." |
+| 3 | Home walkthrough | Click anywhere to advance, through the third step | Step 1 says the project is a Firebase hybrid AI project and names Firebase AI Logic and Gemini. Step 2 says Gemini reads any page in the cloud, from homework and receipts to tickets and sticky notes: it copies every line as written, turns math into LaTeX and finds the outline of the paper. Step 3 says Gemini Nano titles and files it on this device, with cloud fallback, and the document is saved in Firestore. The last step shows a Continue button. | "This is the whole architecture in 20 seconds. No AI call has happened yet." |
 | 4 | Home | Click Continue, then the sign-in card appears (or "Open library" if already signed in) | The sign-in card: Continue with Google, email and password, Sign in or Create account, Forgot password. | "Sign in is Firebase Authentication: Google, or email and password." |
 | 5 | Library (`/docs`) | Sign in, then point at the "Add a document" button | Black strands drift slowly in the background. A heading, "What are you looking for?", the prompt bar with a typing placeholder, and the status line "Connected to PC, Gemini Nano 4" when the model is on the device. Below it, "Your documents" with a deep green "Add a document" button (plus icon and text) beside the Cards and List toggle. It opens the same photo or file picker as the + in the prompt bar. | "This is the Library. The prompt bar is how I find things. Add a document, or the +, is how I add them." |
 | 6 | Library, first sign-in only | Let the tour play, or use Replay tutorial in the header | A six-step tour. A real photo of a green lined sticky note glides into the + button and lands untouched, background and all. The note's outline draws in, everything around it turns white, and the flat note fades in (about 2.4 s). Then its lines are read, it is titled and tagged, and it settles into the grid as the one Sample card. The tour makes no AI call. | "This is a scripted tour, so it works for anyone. It shows the path a real page takes, from the raw photo to the straightened note." |
 | 7 | Library, phone | On the phone, press "+ Add" in the docked prompt bar and snap a page (a receipt works well) | On the laptop the new card appears live, first as reading, then as a card. | "I snap on the phone. The laptop shows it while I am still holding the phone." |
 | 8 | Library, laptop | Wait for the read | The card gains a corrected picture of the page, then a title. Typical cloud read time in testing: 3.5 to 8.1 s depending on the page. | "The cloud model reads every line exactly as written. Firebase AI Logic sent the page, and App Check protected the call." |
-| 9 | Library | Click Cards, then List | Cards: three per row on desktop, two on tablets, one on phones. Every card in a row has the same height (four fifths of a column's width): a white mat with the corrected page-1 picture in a hairline frame. A ticket or pass spans two columns as a landscape 3D ticket, picture on the left, title in the middle, a perforated stub on the right with the date and seat. List: hairline rows with a small thumbnail at the left, then title, subject, page count and last edited. | "Your choice is remembered per device." |
+| 9 | Library | Click Cards, then List | Cards: three per row on desktop, two on tablets, one on phones. Every card in a row has the same height (four fifths of a column's width): a white mat with the corrected page-1 picture in a hairline frame. A sticky note has no mat: the card is the note itself, a square with a faint edge, one column wide. A ticket or pass spans two columns as a landscape 3D ticket, picture on the left, title in the middle, a perforated stub on the right with the date and seat. On every card the scan icon and More sit in one row of 44 px buttons. List: hairline rows with a small thumbnail at the left (a square crop for sticky notes), then title, subject, page count and last edited. Sticky notes, receipts, gift cards and tickets show their type name as the subject ("Sticky note", "Receipt") unless you typed one. | "Your choice is remembered per device." |
 | 10 | Library, Cards | Move the pointer slowly toward a ticket, a receipt or a sticky note | Everything that is not a full sheet leans toward the pointer within about 120 px and settles flat when it leaves. Tickets lean up to 12 degrees, the others up to 6. Full pages stay flat. | "Tickets and passes are 3D cards. This is pure CSS and Motion, no AI." |
 | 11 | Library, Cards | Click the scan icon on a card | A dialog opens over the Library without leaving it: the title, "Page 1 of N", Close, and the page photo. Straightened is the default, with an Original switch and the line "Outline found in the cloud, straightened on this device". Previous and Next (or the arrow keys) move between pages. | "Every card can show its scan. The cloud returned the four corners of the paper and the browser warped it flat. Everything outside the paper is white." |
 | 12 | Scan viewer | Click Original, then Straightened, then Close | The photo changes between the flat page and the raw photo. Escape or Close returns to the card. | "Original is the untouched photo, so you can check the read against it." |
 | 13 | Library, Cards | On the ticket, click the calendar icon at the foot of the stub | Google Calendar opens in a new tab with the event, the date (and time when the ticket shows one), the seat and a link back to the document. | "kSnap finds the next date on the page. One click puts it in a calendar." |
-| 14 | Library | Open a document | The Document page: Add page, Preview print, Export and Delete in the header, then an editable title and a row with Add to calendar (when the document has a date) and Details. | "Now the document." |
+| 14 | Library | Open a document | The Document page: Add page and Delete in the header, then an editable title and one tools row: Add to calendar (when the document has a date) on the left, then Details, Preview print (outline) and Export (filled) on the right, all 44 px tall. | "Now the document." |
 | 15 | Document | Look at the page | One scrolling page. First the transcription in a layout for its type: numbered prompts and answers for homework, a ruled item table and a clear total for a receipt, a dashed stub for a ticket, a mint square for a sticky note. Below it, a Transcript section with the editable lines of the selected page and a Show scan button. No photo inline. | "This is the clean copy. Printed lines are lighter ink, handwritten lines are full ink." |
 | 16 | Document | Click Details | The filing subject, "Show as", editable fields (for example Store, Date, Total), a quiet "Show all labels (N)" control, and one muted text line such as "Filed on device · Page 1 read in cloud · 2.1 s". "Show all labels" opens the tags and hidden search labels as one comma-separated line. A newly filed document carries more than 25 of them. | "Gemini Nano filed this on my laptop: title, type, tags and extra search words. Text only. The cloud read returned up to 50 search labels too, which stay hidden until you ask." |
 | 17 | Document, Details | Change Show as to another type with fields, for example Ticket or pass | The fields for the new type appear. When all of them are empty, page 1 is read once more in the cloud for that type, and the empty fields fill in. Anything you typed stays. | "If the model picked the wrong type, I correct it, and kSnap reads the fields for the type I chose. It never overwrites what I typed." |
 | 18 | Document, Transcript | On the document with a broken line, click Fix LaTeX | A line that fails to render shows the error and a Fix LaTeX button. After the click, the line renders and carries a "Fixed on device" label (or "Fixed in cloud" when there is no Nano). About 1.5 s in testing. | "Nano repairs the syntax only. The content stays the same." |
 | 19 | Document, Transcript | Click a line, change a word, click away | The line opens an inline editor. The edit stays. | "The editor never rewrites my words on its own." |
-| 20 | Document | Click Preview print, then Export | A clean print layout with title, type, date and lines in order. No photos (except in scanned-shape types), no AI labels. The browser print dialog opens, so Save as PDF works. | "Export is a clean PDF, text first." |
+| 20 | Document | Click Preview print in the tools row, then Export | A clean print layout with title, type, date and lines in order. No photos (except in scanned-shape types), no AI labels. While previewing, Close preview and Export sit above the preview card. Export opens the browser print dialog, so Save as PDF works. | "Export is a clean PDF, text first." |
 | 21 | Library | Type "receipts from last week over $30" in the prompt bar and send | Your question shows as a message on the right. kSnap's answer on the left lists matching rows with why each matched, labelled "Searched on device". Clear returns to the idle view. | "Search is plain language. Keywords narrow the list to 12 candidates, then Gemini Nano picks and orders them." |
-| 22 | Library | Clear, then type "chem homework" and send | The chemistry worksheet shows, labelled "Searched on device". If Nano finds nothing, fails or takes too long, the same rows show labelled "Matched by keywords". | "Abbreviations work: chem finds chemistry, hw finds homework. Anything that matches the words always shows, whatever Nano says." |
+| 22 | Library | Clear, then type "chem homework" and send | The chemistry worksheet shows, labelled "Searched on device" (checked live on 2026-11-30, and "chemistry" finds it too). If Nano finds nothing, fails or takes more than 4 s, the same rows show labelled "Matched by keywords". | "Abbreviations work: chem finds chemistry, hw finds homework. Anything that matches the words always shows, whatever Nano says." |
 | 23 | Library | Open the More menu on a card, choose Delete | The menu lists Google Calendar and Apple / Outlook (.ics) first when the document has a date, then Delete. Delete asks: "Delete the document <title>? This removes its pages and photos and can't be undone." | "Delete removes the document, its pages and its photos." Only confirm if the document is disposable. |
 | 24 | Anywhere | Close | Back on the Library. | "The cloud reads the page. Nano files, groups, searches and repairs. Firebase AI Logic picks which one runs, and every label says which." |
 
 Optional beats if time allows:
 
-- Grouping: snap page 2 of a document. A suggestion appears, "Looks like page N of <title>", with one yes or no. Nothing moves without a tap.
+- Grouping: snap page 2 of a document. A suggestion appears, "Looks like page N of <title>", with one yes or no. Nothing moves without a tap. kSnap only suggests a document of the same kind, so a sticky note is never offered as page 2 of a ticket.
 - Gift card: its card in the Library is a masked placeholder, never a photo, and has no scan icon. On the document page, Show scan opens the photo blurred until you press Show.
-- Nano trouble: if an on-device call times out or fails, the status line reads "Using the cloud model" with the reason (for example "On-device model timed out") and a Retry button. Press Retry to go back to the device.
+- Nano trouble: if an on-device call times out or fails, the status line reads "Using the cloud model" with the reason (for example "On-device model timed out") and a Retry button. Until you press Retry, text jobs skip the device and go straight to the cloud. In a live test with a forced Nano hang, the keyword results still showed within 5 s.
+- Sticky note from a photo: upload a photo of a sticky note with math on it. In the live test on 2026-11-30 the cloud read took 3.7 s, Nano filed it as "Integral equation solution" with 26 labels, and a search for "differential equations" found it.
 
 ### What to avoid saying
 
@@ -111,13 +112,15 @@ Optional beats if time allows:
 | Add a document | Photo or file (JPEG or PNG, up to 25 MB). A primary "Add a document" button in the "Your documents" header (laptop and tablet) and the + in the prompt bar open the same picker. On phones the + in the docked bar reads "+ Add". | Library header and prompt bar |
 | Cards and List views | Cards (default) or List, remembered per device | Library, "Your documents" toggle |
 | Framed cards | White mat with a 1px edge, picture inset 10 px in a hairline frame, no sheet behind it. Every card in a row has one height (four fifths of a column's width). | Library, Cards |
+| Sticky-note card | No mat: the note itself as a square with a faint 1px edge, the straightened photo filling it. Always one column wide, with the scan icon and More to its right. List rows show a square crop. | Library, Cards and List |
+| Card buttons | The scan icon and More share one row of 44 px buttons, centred on the title block (top right on tickets). Each card is its own stacking layer, so on phones the docked prompt bar covers them when you scroll. | Library, Cards |
 | Ticket card | Two columns wide on tablets and desktop: picture, title, a perforated stub with date, seat and a calendar icon | Library, Cards |
 | Pointer lean | Non-sheet cards tilt toward a fine pointer within about 120 px | Library, Cards |
 | Paper colour and ruling | Cloud read reports colour and ruling; cards take a fixed tint | Library cards |
 | Show scan on cards | Scan icon on every real card except gift cards and the Sample; opens the scan viewer without leaving the Library | Library, Cards |
 | Scan viewer | Dialog with the title, "Page N of M", Straightened and Original, Previous and Next (arrow keys too), Close. Pages and photos load only when it opens. | Library card scan icon, Document Show scan |
 | Add to calendar | Finds the document's next date and offers a Google Calendar link or an Apple / Outlook `.ics` file. Tickets and passes always; other documents only when the date is still ahead; never receipts or gift cards. | Document tools row, ticket stub icon, More menu |
-| Document page | Editable title, Add to calendar, Details, then one scrolling page: the type layout, then Transcript | `/docs/:id` |
+| Document page | Add page and Delete in the header. Editable title, then one tools row: Add to calendar on the left, Details, Preview print and Export on the right. Then one scrolling page: the type layout, then Transcript | `/docs/:id` |
 | Overview | Type-specific transcription layout at the top of the document page | Document |
 | Transcript | Page selector, the selected page's status, editable lines, Fix LaTeX, Retry, and Show scan | Document, below the type layout |
 | Details | Filing subject, Show as, fields, "Show all labels (N)" (tags and hidden labels as one muted line), and one muted text line saying where filing and the read ran | Document, Details button |
@@ -126,14 +129,14 @@ Optional beats if time allows:
 | Line editing | Click or tap a line to edit; pencil always visible on touch | Document, Transcript |
 | Fix LaTeX | Repairs failing math syntax only; device first, then cloud | Document, failing line |
 | Add page | Adds a photo or file as the next page | Document header (desktop), phone bottom bar |
-| Page grouping | "Looks like page N of ..." suggestion; one tap accepts or dismisses | Document or Library |
-| Plain-language search | Keywords narrow to 12 candidates and Nano picks and orders them. Words match from the start ("chem" finds "chemistry"), abbreviations such as hw, chem and calc expand, and type words such as "homework" always match. Documents that match the words always show, labelled "Matched by keywords" when Nano finds nothing, fails or takes too long. | Library prompt bar |
+| Page grouping | "Looks like page N of ..." suggestion; one tap accepts or dismisses. Only documents of the same kind are asked about, and a stored suggestion across types is hidden. | Document or Library |
+| Plain-language search | Keywords narrow to 12 candidates and Nano picks and orders them. Words match from the start ("chem" finds "chemistry"), abbreviations such as hw, chem and calc match whole or by their expansions, and type words such as "homework" always match. Documents that match the words always show, labelled "Matched by keywords" when Nano finds nothing, fails or takes more than 4 s. | Library prompt bar |
 | Type views | Sticky note, homework strip, receipt, gift card, ticket or pass | Document, top of the page |
 | Show as | Manual type override; wins over the read | Details |
 | Gift-card masking | Card numbers keep last 4 digits, PINs hidden; masked placeholder in the Library, photo blurred in the scan viewer until Show | Library, Document, print |
-| Print and Export | Clean text-first layout; Save as PDF via the browser print dialog | Document header, phone bottom bar |
+| Print and Export | Clean text-first layout; Save as PDF via the browser print dialog | Document tools row (laptop and tablet), phone bottom bar |
 | Delete | Removes the document, pages and photos after one confirmation | More menu on cards and rows, Document header |
-| Status line | Rotating line in the prompt bar: "Connected to PC, Gemini Nano 4", Online or Offline, or "Using the cloud model" with a reason. When an on-device call times out or fails, it names the trouble and shows a Retry button. It checks again on window focus and every 10 s while the model downloads. | Library prompt bar |
+| Status line | Rotating line in the prompt bar: "Connected to PC, Gemini Nano 4", Online or Offline, or "Using the cloud model" with a reason. When an on-device call times out or fails, it names the trouble and shows a Retry button, and text jobs skip the device until Retry or a re-check finds the model ready. It checks again on window focus and every 10 s while the model downloads. | Library prompt bar |
 | App Check strip | Quiet details line shown when the device needs registration; shows the token with Copy | Library, via `?debug=1` |
 | Account menu | Profile picture opens name, email, Home, Sign out | Header, top right |
 | Wireframes | The same screens with sample data | `/wireframes`, `/wireframes/board`, and others (see section 11) |
@@ -141,7 +144,9 @@ Optional beats if time allows:
 Fine print on a few features:
 
 - Labels that say where it ran: "Read in cloud", "Filed on device", "Filed in cloud", "Searched on device", "Searched in the cloud", "Matched by keywords", "Fixed on device". The source comes from the `inferenceSource` on the AI Logic response. On the Document page, Details says it in plain muted text ("Filed on device · Page 1 read in cloud · 2.1 s"); search answers, line fixes, group suggestions, Home and the tutorial keep the small text labels.
-- Phone layout: below 768 px the main action sits in a fixed bottom bar, tap targets on coarse pointers are at least 44 by 44 px, and the Library prompt bar docks at the bottom like a chat app.
+- Phone layout: below 768 px the main action sits in a fixed bottom bar, tap targets on coarse pointers are at least 44 by 44 px, and the Library prompt bar docks at the bottom like a chat app. A focused field scrolls clear of the docked bars (`scroll-padding-bottom`).
+- iOS Safari: the page declares a light color scheme (a `color-scheme` meta tag and on `html`) and paints `html` with the paper background, so Safari no longer tints its bars dark grey. The body is padded by the safe-area insets so content stays clear of a landscape notch.
+- Subjects: sticky notes, receipts, gift cards and tickets file and show their type name as the subject ("Sticky note", "Receipt", "Gift card", "Ticket") unless the user typed one, so Nano never contradicts the read. Homework and other keep Nano's subject.
 - Reduced motion and touch: the lean, the cursor light and the strands go static or off.
 
 ---
@@ -226,8 +231,8 @@ Cloud Gemini reads every page image. Gemini Nano only ever receives text. This i
 | Page read (lines, type, outline, paper, labels, fields) | Cloud | `ONLY_IN_CLOUD` | JPEG image plus prompt | `app/src/ai/read.ts`, `readPage` |
 | Typed field read (the fields of one chosen type) | Cloud | `ONLY_IN_CLOUD` | Page 1 JPEG plus `FIELDS_PROMPT` | `app/src/ai/read.ts`, `readFields` |
 | Filing (title, type, up to 5 tags, up to 15 search labels) | Nano, else cloud | `PREFER_ON_DEVICE` through `run()` | Text of the page, first 3000 characters, plus a hint with page 1's cloud type and first 15 labels | `app/src/ai/library.ts`, `fileDoc` |
-| Page grouping (does this page continue that document?) | Nano, else cloud | `PREFER_ON_DEVICE` through `run()` | Last 300 characters of the candidate, first 300 of the new page | `continuesDoc` |
-| Plain-language search | Nano, else cloud, with keyword matches as the floor | `PREFER_ON_DEVICE` through `run()`, 10 s per side | Query plus up to 12 candidate summaries of about 300 characters each | `findDocs`, `searchDocs` |
+| Page grouping (does this page continue that document?) | Nano, else cloud | `PREFER_ON_DEVICE` through `run()` | Last 300 characters of the candidate, first 300 of the new page; only candidates that pass `plausibleGroup` | `continuesDoc` |
+| Plain-language search | Nano, else cloud, with keyword matches as the floor | `PREFER_ON_DEVICE` through `run()`, 10 s per side, cut to 4 s overall when keyword matches exist | Query plus up to 12 candidate summaries of about 300 characters each | `findDocs`, `searchDocs` |
 | LaTeX repair | Nano first, then one cloud call | `PREFER_ON_DEVICE`, then `ONLY_IN_CLOUD` | The failing segment and its error | `app/src/ai/repair.ts` |
 
 ### Why Nano never reads pages
@@ -252,6 +257,7 @@ The spike model was `gemini-3.5-flash-lite` with 768x1024 JPEGs.
 | Grouping | 5 of 5 correct in testing |
 | LaTeX repair | about 1.5 s |
 | Nano on a full page | 14.8 to 26.7 s, invents lines |
+| Live site, 2026-11-30, author's Chrome with Nano | "chem homework" and "chemistry" both returned the chemistry worksheet, "Searched on device". A forced Nano hang still showed keyword results within 5 s, with "On-device model timed out" and Retry. A sticky-note photo was read in the cloud in 3.7 s, filed on device as "Integral equation solution" with 26 labels, and found by "differential equations". |
 
 ### The cloud read: prompt, schema, output
 
@@ -293,13 +299,15 @@ The typed field read uses `FIELDS_PROMPT`: "This photo shows a {type}. Give only
 | Grouping | `GROUP_PROMPT`: is the new page the next page of that same document? Answer yes or no. | code only |
 | Search | `SEARCH_PROMPT`, instruction first: gives today's date, defines "last week" as the 7 days before today, asks for one line of matching numbers, best match first, or NONE, with an example reply. The query follows, then the document summaries between lines of dashes, marked as data. | code only |
 
-`parseFiling` reads the filing reply tolerantly. It ignores code fences, bullets, numbering, `**` and `#`, and reads labels in any case. "Category:" and "Kind:" count as Type, "Keywords:" as Labels. A value can sit on the same line or the next one, and lines joined with " / " still split. A reply with no Title line falls back by position: line 1 is the title, line 2 the type, line 3 the tags. When the title is empty, `fileDoc` asks once more with the same prompt, then throws, so the existing title stays. When the Type line is empty, the subject comes from the cloud type (`TYPE_NAME`, for example "Worksheet" for homework). Titles and subjects pass through `maskDigits`; tags (5) and labels (15) pass through `cleanLabels`. An old stored `title_prompt` without `{text}` still works: the hint and the text are added after it.
+`parseFiling` reads the filing reply tolerantly. It ignores code fences, bullets, numbering, `**` and `#`, and reads labels in any case. "Category:" and "Kind:" count as Type, "Keywords:" as Labels. A value can sit on the same line or the next one, and lines joined with " / " still split. A reply with no Title line falls back by position: line 1 is the title, line 2 the type, line 3 the tags, after skipping any leading preamble lines that end in ":" ("Sure, here it is:"). When the title is empty, `fileDoc` asks once more with the same prompt, then throws, so the existing title stays. When the Type line is empty, the subject comes from the cloud type (`TYPE_NAME`, for example "Worksheet" for homework). For sticky notes, receipts, gift cards and tickets the saved subject is always the type name (`subjectFor`), whatever Nano said. Titles are masked with `maskDigits` before they are cut to 60 characters, so a cut never leaves part of a card number; subjects are masked too; tags (5) and labels (15) pass through `cleanLabels`. An old stored `title_prompt` without `{text}` still works: the hint and the text are added after it.
 
 ### Fallbacks and modes
 
 - Every text job goes through `run()` in `app/src/ai/run.ts`. When the device reports `available`, `run()` calls `ONLY_ON_DEVICE` with a 20 s timeout (10 s for search). A transient error gets one more try. A timeout, input over Nano's limit, or a second failure goes to `ONLY_IN_CLOUD` with a 30 s timeout (10 s for search). When Nano is missing, as on phones and unsupported laptops, the call goes straight to the cloud. The label then says "in cloud".
-- A device failure is recorded as one of three reasons: "On-device model timed out", "Text too long for the on-device model" or "On-device model failed". The status line then reads "Using the cloud model" with that reason and a Retry button. Retry clears it, checks the device again and warms up the model. The next successful device call clears it too.
-- Search races its Nano call against a 20 s timer in case the SDK timeout never fires. Keyword matches show whenever Nano returns nothing, fails or runs out of time.
+- The SDK passes the timeout signal only to `session.prompt`, so a hung `create()` or `availability()` used to wait forever. Since `56e5716`, `run()` races each whole device attempt against its own abort timer, so any hang falls back to the cloud.
+- A device failure is recorded as one of three reasons: "On-device model timed out", "Text too long for the on-device model" or "On-device model failed". `NotReadableError` (Chrome's safety filter) counts as non-transient, so it gets no retry. The status line then reads "Using the cloud model" with that reason and a Retry button.
+- While a reason is set, `run()` skips the device and goes straight to the cloud (a circuit breaker), so one hang does not cost every later call its timeout. Retry clears it, checks the device again and warms up the model. A re-check on window focus that finds the model available clears it too.
+- Search races its Nano call against a timer in case the SDK timeout never fires: 4 s when keyword matches exist, else 20 s. Keyword matches show whenever Nano returns nothing, fails or runs out of time.
 - Filing waits for a device that has Nano. A device without Nano defers pending filing and grouping by 30 seconds (`pendingDelayMs`), so a Nano laptop that opens the document files it first. A device with Nano runs it right away.
 - A Library on a laptop with Nano also files unfiled documents without opening each one (at most 2 at once).
 - The on-device model must be downloaded once per laptop through "Turn on on-device AI", which calls `initializeDeviceModel`. `warmUp` creates and destroys one session so the first real call is fast.
@@ -408,7 +416,7 @@ The core rule: only the signed-in owner can read, write or delete anything under
 | `.../pages/{pageId}` | owner | owner, `lines` a list of at most 400, `docType` valid, `box` null or a list of 4, `quad` a list of 8, `paperColor` and `ruling` valid, `labels` at most 50, `fields` at most 12, `fieldsFor` a list of at most 6 drawn only from the six types |
 | `.../images/{pageId}` | owner | owner, `jpeg` a string shorter than 900000 |
 
-The rules use explicit matches for each path instead of a recursive `users/{uid}/{document=**}` rule. Firestore ORs matching rules, so a recursive owner-write rule would bypass the size limits. The field cap 12, `fieldsUserKeys` and `fieldsFor` went live with the 19:44 deploy on 2026-11-29. The label caps (150 per document, 50 per page) and `fileLabels` come from `23d04e2`, which is local and not deployed. Deploy the rules with the code, or the larger label sets fail to save.
+The rules use explicit matches for each path instead of a recursive `users/{uid}/{document=**}` rule. Firestore ORs matching rules, so a recursive owner-write rule would bypass the size limits. The field cap 12, `fieldsUserKeys` and `fieldsFor` went live with the 19:44 deploy on 2026-11-29. The label caps (150 per document, 50 per page) and `fileLabels` come from `23d04e2` and are live with the 2026-11-30 deploy. Always deploy the rules with the code, or the larger label sets fail to save.
 
 Client limits sit just under the rules: `MAX_LINES` is 400 in `app/src/data/process.ts`, `MAX_JPEG` is 900000 in `app/src/data/docs.ts`, and `MAX_THUMB` is 38000 in `app/src/lib/thumb.ts`.
 
@@ -524,16 +532,20 @@ When Show as picks a type whose fields are all empty, page 1 is read once more i
 
 ### How labels feed search
 
-`keywordScores` gives a document one point per query word that starts a word in its title, subject, tags, filing labels, labels, page text or the type words of its type. Type words come from the type itself, so "homework" always finds homework even when the label cap cut it. Query words need 3 letters, except two-letter abbreviations in `SYNONYMS`. A small stop-word list and simple plural stemming (drops a trailing "s") apply as before.
+`keywordScores` gives a document one point per query word that matches a word in its title, subject, tags, filing labels, labels, page text or the type words of its type. Type words come from the type itself, so "homework" always finds homework even when the label cap cut it. Query words need 3 letters, except two-letter abbreviations in `SYNONYMS`. A small stop-word list applies. Plural stemming drops a trailing "s" only from words over 3 letters that do not end in "ss", so "class" and "bus" stay whole.
 
-`SYNONYMS` expands abbreviations: hw (homework), chem (chemistry), bio (biology), calc (calculus), math and maths (math, calculus, algebra, geometry, statistics), lit (literature), sci (science), eng (english), phys (physics), hist (history), econ (economics), psych (psychology).
+An ordinary word matches by word start. An abbreviation in `SYNONYMS` matches only as the whole word or by the start of one of its expansions, so "calc" finds calculus but not calculator. `SYNONYMS` holds: hw (homework), chem (chemistry), bio (biology), calc (calculus), math and maths (math, calculus, algebra, geometry, statistics), lit (literature), sci (science), eng (english), phys (physics), hist (history), econ (economics), psych (psychology).
 
 `findDocs` puts it together:
 
-1. The top 12 by score, ties broken by newest, go to Nano with a summary each (about 300 characters: title, type, tags and up to 20 labels, date, the first 120 characters of text).
-2. `parseSearchReply` takes the in-range numbers from the first line that has any, without duplicates. It reads NONE only when no line has a number.
+1. It scores every document once. The top 12 by score, ties broken by newest, go to Nano with a summary each (about 300 characters: title, type, tags and up to 20 labels, date, the first 120 characters of text).
+2. `parseSearchReply` takes the in-range numbers from the first line that has any, without duplicates. A reply with no number (NONE, or prose) gives an empty list.
 3. Nano's picks come first, then the strong matches: documents matching at least half the query words.
-4. When Nano answers NONE, replies in prose, fails or takes longer than 20 s, the strong matches show alone, labelled "Matched by keywords". With no strong match either, the answer is "Nothing matches that", or the error when Nano failed.
+4. When Nano picks nothing, fails or runs out of time (4 s when there are strong matches, else 20 s), the strong matches show alone, labelled "Matched by keywords". With no strong match either, the answer is "Nothing matches that", or the error when Nano failed.
+
+### Grouping only within a kind
+
+`suggestGroup` (`app/src/data/process.ts`) asks Nano about a candidate document only when `plausibleGroup` in `app/src/lib/doctype.ts` passes. The new page and the candidate must be the same kind (`sameKind`): the same type, or homework and other, which the read often confuses. Homework and other also need at least 2 shared labels beyond type words. A suggestion stored before this rule, across types (a sticky note into a ticket), is hidden on the Library and Document pages.
 
 ### Dates and Add to calendar
 
@@ -551,13 +563,13 @@ When Show as picks a type whose fields are all empty, page 1 is read once more i
 
 ## 10. Design system
 
-The single source is `DESIGN.md`. Every UI pass reads it. This section summarizes it. `DESIGN.md` (last changed in `85eb2de`) still describes the Document page with Overview and Pages tabs and an inline scan. The code at HEAD has one scrolling page and the scan viewer dialog; this briefing follows the code.
+The single source is `DESIGN.md`. Every UI pass reads it. This section summarizes it. `DESIGN.md` (last changed in `8e52fa3`) now describes the square sticky-note card, the shared 44 px Show scan and More row, and Preview print and Export on the Document tools row. It still describes the Document page with Overview and Pages tabs and an inline scan. The code at HEAD has one scrolling page and the scan viewer dialog; this briefing follows the code.
 
 ### Direction
 
 - Purpose: anyone with paper to turn into clean digital text. Calm, legible, fast to scan. No homework-specific wording on the first screen.
 - Dials: `DESIGN_VARIANCE` 6, `MOTION_INTENSITY` 4, `VISUAL_DENSITY` 5.
-- Light mode only, because the product imitates paper and prints to paper.
+- Light mode only, because the product imitates paper and prints to paper. Since `11d77e0` the page also declares `color-scheme: light`, so browsers (iOS Safari in particular) never draw dark chrome around it.
 
 ### Palette: nice-color-palettes #92
 
@@ -630,8 +642,10 @@ These come from `DESIGN.md` section 6:
 
 ### Layout and motion
 
-- One 6px radius for everything else. Document: one column up to `max-w-4xl`, type layout first, Transcript below. The scan viewer is a dialog up to `max-w-3xl` wide with the photo at most 75 percent of the viewport height, flat `--card` with no shadow. Phone: the same column, with Add page, Preview print and Export in a fixed bottom bar.
-- Library cards: white mat, 1px front edge in `--input` at 60 percent, picture inset 10 px in a `--border` hairline frame, the paper tint inside the frame only. All cards in a row share one height (four fifths of a column's width, set by a container query in `DocGrid`). Tickets and passes span two columns on tablets and desktop. The scan icon and the More menu sit together at the card's foot (top right on tickets), 44 px on touch.
+- One 6px radius for everything else. Document: the header holds Add page and Delete. Under the title, one tools row above a hairline: Add to calendar and the gift-card Show or Hide on the left, then Details, Preview print (outline) and Export (filled) on the right, all 44 px tall. While previewing, Close preview and Export sit right-aligned above the preview card, and focus follows the toggle. Then one column up to `max-w-4xl`, type layout first, Transcript below. The scan viewer is a dialog up to `max-w-3xl` wide with the photo at most 75 percent of the viewport height, flat `--card` with no shadow. Phone: the same column; the tools row keeps only Details and its left controls, and Add page, Preview print and Export sit in a fixed bottom bar.
+- Library cards: white mat, 1px front edge in `--input` at 60 percent, picture inset 10 px in a `--border` hairline frame, the paper tint inside the frame only. All cards in a row share one height (four fifths of a column's width, set by a container query in `DocGrid`). Tickets and passes span two columns on tablets and desktop. The scan icon and the More menu sit side by side in one row of 44 px buttons with 20 px icons, centred on the title block (top right on tickets, left of the perforation). Each card is `isolate`, so its buttons stay under the docked prompt bar on phones.
+- Sticky-note cards have no mat: the card is the note itself, a square with a 1px edge in `--foreground` at 10 percent and the 6px radius. The straightened photo fills the square (a sliver of the note's margin may crop); with no photo it shows the paper tint (mint `--accent` by default) with its ruling and text. The square's side is the row height less the title block, it sits at the cell's left with the buttons to its right, and it stays one column wide even with a group suggestion below it.
+- Phones: below 768 px, `scroll-padding-bottom` keeps a focused field above the docked bars, and the body is padded by the left and right safe-area insets for a landscape notch.
 - Tutorial: the sample note arrives as the untouched photo with its surroundings, the outline draws, the outside turns white and the flat note fades in over about 2.4 s. Reduced motion shows the end state.
 - Motion uses the `motion` package (`motion/react`) only. New lines fade and rise 6 px with a 40 ms stagger. All motion collapses under `prefers-reduced-motion`.
 - Home background: React Bits MicroSlats (`ogl`, WebGL2), sage `#d6e6c3` with glints toward mint `#e9ffe1`. Under a fine pointer it ripples. On phones it drifts slowly. It is static under reduced motion and draws nothing without WebGL2.
@@ -741,7 +755,7 @@ In desktop Chrome, set `chrome://flags/#prompt-api-for-gemini-nano` and `chrome:
 
 ### Tests
 
-The suite runs with `npm test` (Vitest with Testing Library). At `9466424`, run on 2026-11-30: 67 test files (66 passed, 1 skipped), 926 tests passed and 22 skipped (the rules emulator tests, skipped without Java), 948 in all. The working tree had one uncommitted change in `DocGrid.tsx` from other work. `tsc` and the build were not run for this update.
+The suite runs with `npm test` (Vitest with Testing Library). At `11d77e0`, run on 2026-11-30: 68 test files (67 passed, 1 skipped), 949 tests passed and 22 skipped (the rules emulator tests, skipped without Java), 971 in all. `tsc` and the build were not run for this update.
 
 ---
 
@@ -787,19 +801,19 @@ Gemini Nano gets text only and runs on the user's machine. The cloud fallback me
 | A judge's device is not registered for App Check | Every AI call fails until that device's token is registered, with the "isn't registered" hint. | Do not ask judges to upload on their device. Use your registered laptop and phone, or the demo video. The Home walkthrough and the Library tour make no AI call and work for anyone. Give judges the registration steps from section 6 if they want to try it. |
 | Cloud latency | A page read takes 3.5 to 8.1 s in the live tests. | Talk through the wait. Pre-load documents so the demo does not depend on one live read. |
 | Nano availability | Nano needs desktop Chrome, two flags, a model download and capable hardware. Phones and unsupported laptops have none. | Fallback is automatic and the label says "in cloud". Prepare the demo laptop, download the model and make one warm-up call. |
-| Nano hangs or fails mid-demo | A device call stops after 20 s (10 s in search), gets one retry on a transient error, then runs in the cloud. Search can take up to about 20 s before keyword matches show. The status line says "Using the cloud model" with the reason and Retry. | Read the status line aloud, since the fallback is by design, and press Retry afterwards. Not yet tested in Chrome with Nano (section 16). |
+| Nano hangs or fails mid-demo | A device call stops after 20 s (10 s in search), even when the hang is in session creation, gets one retry on a transient error, then runs in the cloud. Later calls skip the device until Retry. Search shows keyword matches within about 4 s when there are any, else can take up to about 20 s. The status line says "Using the cloud model" with the reason and Retry. | Read the status line aloud, since the fallback is by design, and press Retry afterwards. Tested live on 2026-11-30 with a forced hang: keyword results within 5 s, "On-device model timed out" and Retry. |
 | Nano cold start | The first Nano call is slower than later ones. | Warm up before the demo. |
 | Nano output format drifts | Filing replies change shape. | `parseFiling` ignores fences, bullets and markup, accepts alias labels and values on the next line, and falls back by line position. An empty title is asked once more. |
 | Old prompts in Remote Config | A stored `title_prompt` or `read_prompt` overrides the code: fewer labels, and no Labels line in filing. | Clear both in the console, or confirm they are empty (section 13). |
 | Older documents have fewer labels | There is no backfill. Documents filed before `23d04e2` keep up to 60 labels until a page is read again or the document is filed again. | Upload the demo documents fresh, or rely on the keyword matches and type words, which work on any document. |
 | Nano typed a worksheet as "Lecture notes" in early tests | The type word can be wrong. | The filing prompt now says worksheets with numbered questions are worksheets. Show as lets the user correct it. |
-| Live site behind the code | The live site runs `62ee0c9` at the latest (the Hosting cache suggests that deploy; not checked). The Nano fallback, more labels, new filing prompt, keyword-floor search and Add a document button exist only in the 6 local commits. | Review, push and deploy hosting and rules (section 16), then hard refresh and check before the demo. |
+| Each phone needs its own App Check token | A phone that was never registered fails every AI call, even when the laptop is registered. Tokens are per browser, so a second browser on the same phone needs its own too. | Open `/?debug=1` on each presenting phone and register its token before the demo (section 6). |
 | Typed field read edge cases | A failed typed read retries only on the next page load. Two devices opening the same document at once can each make the cloud call; the transaction keeps the second write from changing anything. | Accepted in review. Open each demo document once before the demo so its fields are filled. |
 | Calendar date finding | It takes the first time it finds, so weekday-specific hours ("Fri and Sat 7 pm") are not understood. A document with no recognisable date gets no calendar offer. The Google Calendar page itself was not checked in a browser. | Demo with a ticket whose date and time are clearly printed. Try the Google link once before the demo. |
 | Scan viewer needs the network | Pages and photos load only when the dialog opens; a failure shows "The scan could not be opened. Try again." or "This scan could not be loaded." | Open each demo scan once beforehand. |
 | Rules emulator tests skipped | No Java on the dev machine, so the emulator tests (including the `fieldsUserKeys`, `fieldsFor` and label-cap cases) do not run. | Install a JDK and run `app/src/rules.emulator.test.ts`. |
-| `DESIGN.md` lags the Document page | It still describes Overview and Pages tabs and an inline scan. | Trust this briefing and the code for the Document page. |
-| Phone layout checked in emulation | The mobile audit and the card checks used browser emulation at 360, 375 and 390 px. | Test on a real phone before the demo. |
+| `DESIGN.md` lags the Document page | It describes the new tools row but still mentions Overview and Pages tabs and an inline scan. | Trust this briefing and the code for the Document page. |
+| Phone layout checked in emulation | The mobile audit and the card checks used browser emulation at 360, 375 and 390 px. The iOS Safari fixes in `11d77e0` (light color scheme, safe-area padding, scroll padding) have not been tested by an agent on a real iPhone in Safari. | Test on a real phone, in Safari on an iPhone, before the demo. |
 | Sample card is device-only | Stored in `localStorage` (`ksnap.sample.<uid>`), shown only while there are no real documents. | None needed. |
 | White-background edge quality | The edge cleanup fits one straight line per side, so a curved or folded page edge is not followed. A side whose leftover background reaches deeper than 10 percent of the shorter side, or has no confident line, is left uncleaned. | Choose documents with flat, clean edges for the demo. |
 | Wireframe routes ship to production | They show fake sample text. | Do not link them. They are harmless to leave. |
@@ -821,7 +835,10 @@ We tried. In the author's tests Nano rewrote handwritten answers toward the text
 Through `InferenceMode`. Page reads use `ONLY_IN_CLOUD`. Text jobs ask for `PREFER_ON_DEVICE`. kSnap's `run()` checks Nano's availability with the same options the calls use, then calls `ONLY_ON_DEVICE` with a timeout and falls back to `ONLY_IN_CLOUD`. The response carries `inferenceSource`, and the app turns that into the label the user sees.
 
 **What if Nano fails?**
-The cloud takes over within seconds. Each on-device call has a timeout (20 s, 10 s in search) and one retry for a transient error. Then the same job runs in the cloud and the label says "in cloud". The status line says "Using the cloud model" with the reason, such as "On-device model timed out", and offers Retry. In search, documents that match the words always show, labelled "Matched by keywords", so "chem homework" never comes back empty when such a document exists.
+The cloud takes over within seconds. Each on-device call has a timeout (20 s, 10 s in search) that covers the whole call, session creation included, and one retry for a transient error. Then the same job runs in the cloud and the label says "in cloud". The status line says "Using the cloud model" with the reason, such as "On-device model timed out", and offers Retry; until then, later calls go straight to the cloud instead of waiting on the device again. In search, documents that match the words always show, labelled "Matched by keywords", within 4 s, so "chem homework" never comes back empty when such a document exists. We forced a Nano hang on the live site and the keyword results showed within 5 s.
+
+**Why did kSnap not group my sticky note with a ticket?**
+Grouping only asks Nano about documents of the same kind. Homework and other count as one kind, because the read mixes them up, and those also need two shared labels. Anything else stays separate.
 
 **What happens on a phone or a laptop without Nano?**
 Everything still works. The text jobs run in the cloud and the label says "in cloud". On a phone, filing waits 30 seconds so a Nano laptop can file it first. After that, the phone files it in the cloud.
@@ -830,7 +847,7 @@ Everything still works. The text jobs run in the cloud and the label says "in cl
 No. The prompt says to copy every word verbatim, even if wrong, and never correct. The editor never rewrites a line on its own. On the chemistry test, the student's wrong answer stayed wrong.
 
 **How do you know the numbers are right?**
-They come from the author's tests on her own pages: 5 math pages, 1 chemistry worksheet, a few live tests on the hosted site.
+They come from the author's tests on their own pages: 5 math pages, 1 chemistry worksheet, a few live tests on the hosted site, and the live checks on 2026-11-30 in Chrome with Gemini Nano (section 5).
 
 **What can judges try?**
 The Home page and walkthrough work for everyone, with no sign-in. Anything that calls the AI needs the device registered in App Check. The video shows the full flow.
@@ -882,10 +899,10 @@ The repo has a design file with explicit anti-slop rules, a chosen palette and d
 
 | Place | Commit | Since |
 |---|---|---|
-| Live site, hosting | `62ee0c9` (from the local Hosting cache, not checked on the site) | Deployed 2026-11-29 about 23:07 |
-| Live Firestore rules | `85eb2de` or later; the label caps from `23d04e2` are not deployed | Deployed 2026-11-29 19:44 |
-| GitHub, `origin/ksnap-v1` | `62ee0c9` | Pushed 2026-11-29 23:06 |
-| Local `ksnap-v1` | `9466424` | 6 commits ahead of GitHub, not deployed |
+| Live site, hosting | `11d77e0` | Deployed 2026-11-30 about 08:27 |
+| Live Firestore rules | `11d77e0`, including the label caps from `23d04e2` | Deployed with hosting |
+| GitHub, `origin/ksnap-v1` | `11d77e0` | Pushed 2026-11-30 |
+| Local `ksnap-v1` | `11d77e0` | Matches GitHub and the live site |
 
 The GitHub About fields are filled in (description, website, 10 topics).
 
@@ -895,26 +912,36 @@ Newest first. Times are Pacific (UTC-8).
 
 | Date | Change | One line |
 |---|---|---|
-| 2026-11-30 07:44 | `9466424` Add a document button (local) | A primary "Add a document" button in the "Your documents" header on laptop and tablet; on phones the docked + reads "+ Add". |
-| 2026-11-30 07:39 | `1ddc26e` Keyword matches in search (local) | Word-start matching, abbreviations (hw, chem, calc) and type words; strong keyword matches always show, labelled "Matched by keywords" when Nano finds nothing, fails or hangs. |
-| 2026-11-29 23:27 | `7800d78` New filing prompt (local) | Instruction first, four lines with Labels and an example, a hint from the cloud read, a tolerant parser and one retry on an empty title. |
-| 2026-11-29 23:27 | `5bd09c1` Device trouble in the status line (local) | "Using the cloud model" with the reason and a Retry button when an on-device call fails. |
-| 2026-11-29 23:21 | `23d04e2` More labels (local) | 25 to 50 labels per page, 150 per document, plus Nano's filing labels; the rules match. |
-| 2026-11-29 23:21 | `4750e34` Nano timeouts and fallback (local) | Device calls time out, retry once on a transient error, then run in the cloud; status and calls check availability the same way. |
+| 2026-11-30 about 08:27 | Deploy and push | Hosting and Firestore rules deployed at `11d77e0`; GitHub has every commit below. |
+| 2026-11-30 08:24 | `11d77e0` iOS Safari fixes | A light color scheme so Safari stops tinting its bars dark grey, the paper colour on `html`, safe-area padding and scroll padding above the docked bars. |
+| 2026-11-30 08:18 | `8e52fa3` Design notes and this briefing | `DESIGN.md` describes the sticky-note square, the shared button row and the Document tools row; this briefing is added. |
+| 2026-11-30 08:16 | `4f2dc4e` Cards under the docked bar | Each card is its own stacking layer, so its buttons stay under the phone's docked prompt bar. |
+| 2026-11-30 08:15 | `164cc1e` One button row | Show scan and More share one row of 44 px buttons, centred on the title block. |
+| 2026-11-30 08:14 | `7af0d0b` Print tools on the Details row | Preview print and Export move from the header to the tools row; the header keeps Add page and Delete. |
+| 2026-11-30 08:10 | `384ee6e` Square sticky notes | Sticky-note cards are borderless squares, one column wide. |
+| 2026-11-30 08:08 | `696b175` Grouping by kind, type-named subjects | No group suggestions across types; sticky notes, receipts, gift cards and tickets show their type name as the subject; square sticky-note thumbnails in List. |
+| 2026-11-30 08:05 | `8f56ac9` Home step 2 caption | The Read step says any page is read in the cloud and names homework, receipts, tickets and sticky notes. |
+| 2026-11-30 07:53 | `56e5716` Review fixes | A hung session creation now times out to the cloud, the device is skipped while in trouble, search stops at 4 s when keyword matches exist, and stemming and abbreviations match more tightly. |
+| 2026-11-30 07:44 | `9466424` Add a document button | A primary "Add a document" button in the "Your documents" header on laptop and tablet; on phones the docked + reads "+ Add". |
+| 2026-11-30 07:39 | `1ddc26e` Keyword matches in search | Word-start matching, abbreviations (hw, chem, calc) and type words; strong keyword matches always show, labelled "Matched by keywords" when Nano finds nothing, fails or hangs. |
+| 2026-11-29 23:27 | `7800d78` New filing prompt | Instruction first, four lines with Labels and an example, a hint from the cloud read, a tolerant parser and one retry on an empty title. |
+| 2026-11-29 23:27 | `5bd09c1` Device trouble in the status line | "Using the cloud model" with the reason and a Retry button when an on-device call fails. |
+| 2026-11-29 23:21 | `23d04e2` More labels | 25 to 50 labels per page, 150 per document, plus Nano's filing labels; the rules match. |
+| 2026-11-29 23:21 | `4750e34` Nano timeouts and fallback | Device calls time out, retry once on a transient error, then run in the cloud; status and calls check availability the same way. |
 | 2026-11-29 23:07 | Deploy | Hosting at `62ee0c9`, going by the local Hosting cache. |
 | 2026-11-29 23:06 | `62ee0c9` Landscape tickets | Every ticket is a two-column landscape card, with Show scan and More left of the perforation. Pushed. |
-| 2026-11-29 22:52 | Push | The 11 commits from `dc752ae` to `551dfa4` pushed to GitHub. Their rows below still say local. |
-| 2026-11-29 20:59 | `551dfa4` Calendar on cards (local) | The ticket stub has a Google Calendar icon; the More menu lists Google Calendar and Apple / Outlook (.ics) before Delete. |
-| 2026-11-29 20:52 | `da85d72` Card scan button fix (local) | More room for the scan and More buttons on touch screens. |
-| 2026-11-29 20:51 | `d1146a4` Show scan on every card (local) | A scan icon on each real card except gift cards and the Sample opens the scan viewer in the Library. |
-| 2026-11-29 20:46 | `d66b27a` Equal-height cards (local) | Every card in a row has one height; tickets are a two-column landscape 3D ticket with the stub on the right. |
-| 2026-11-29 20:46 | `69ca2ee` Tutorial correction (local) | The tour shows the untouched sticky-note photo, outlines it, whitens the rest and straightens it into the Sample. |
-| 2026-11-29 20:41 | `6663fb7` One Document page (local) | The Pages tab is gone: the type layout, then Transcript with editable lines and Show scan; Add page moves to the header. |
-| 2026-11-29 20:35 | `12ccc81` Scan in a viewer (local) | Show scan opens the scan viewer instead of a photo inline. |
-| 2026-11-29 20:29 | `4b1a5b7` Add to calendar on documents (local) | An Add to calendar menu on documents with a date: Google Calendar or a `.ics` file. |
-| 2026-11-29 20:25 | `87be767` Prompt bar fixes (local) | No empty quotes in the typing hint; the tutorial's status step keeps the whole bar in view. |
-| 2026-11-29 20:25 | `066b55c` Calendar logic (local) | Finds a document's next date and builds the Google Calendar link and the `.ics` file. |
-| 2026-11-29 20:23 | `dc752ae` Scan viewer (local) | A dialog with a page switcher, Straightened and Original, and arrow keys. |
+| 2026-11-29 22:52 | Push | The 11 commits from `dc752ae` to `551dfa4` pushed to GitHub. |
+| 2026-11-29 20:59 | `551dfa4` Calendar on cards | The ticket stub has a Google Calendar icon; the More menu lists Google Calendar and Apple / Outlook (.ics) before Delete. |
+| 2026-11-29 20:52 | `da85d72` Card scan button fix | More room for the scan and More buttons on touch screens. |
+| 2026-11-29 20:51 | `d1146a4` Show scan on every card | A scan icon on each real card except gift cards and the Sample opens the scan viewer in the Library. |
+| 2026-11-29 20:46 | `d66b27a` Equal-height cards | Every card in a row has one height; tickets are a two-column landscape 3D ticket with the stub on the right. |
+| 2026-11-29 20:46 | `69ca2ee` Tutorial correction | The tour shows the untouched sticky-note photo, outlines it, whitens the rest and straightens it into the Sample. |
+| 2026-11-29 20:41 | `6663fb7` One Document page | The Pages tab is gone: the type layout, then Transcript with editable lines and Show scan; Add page moves to the header. |
+| 2026-11-29 20:35 | `12ccc81` Scan in a viewer | Show scan opens the scan viewer instead of a photo inline. |
+| 2026-11-29 20:29 | `4b1a5b7` Add to calendar on documents | An Add to calendar menu on documents with a date: Google Calendar or a `.ics` file. |
+| 2026-11-29 20:25 | `87be767` Prompt bar fixes | No empty quotes in the typing hint; the tutorial's status step keeps the whole bar in view. |
+| 2026-11-29 20:25 | `066b55c` Calendar logic | Finds a document's next date and builds the Google Calendar link and the `.ics` file. |
+| 2026-11-29 20:23 | `dc752ae` Scan viewer | A dialog with a page switcher, Straightened and Original, and arrow keys. |
 | 2026-11-29 19:44 | Deploy | Hosting and Firestore rules deployed at `85eb2de`; live cache headers checked. |
 | 2026-11-29 19:42 | `85eb2de` Design notes | `DESIGN.md` describes the square cards with no back sheet and the plain-text Details; the README banner is white. |
 | 2026-11-29 19:42 | `4f025ae` Cleared fields stay cleared | Older documents keep a field the user cleared; the labels region is named for screen readers. |
@@ -929,10 +956,11 @@ Newest first. Times are Pacific (UTC-8).
 
 ### Open items
 
-- [ ] Test the 6 local commits in Chrome with Nano: file a page through Add a document (expect more than 25 labels and "Filed on device"), search "chem homework", "chemistry" and "calc notes", force a hang and a failure to see the cloud fallback and Retry, and check "+ Add" at phone width.
-- [ ] After review, push them (`git push origin ksnap-v1`) and deploy hosting and rules with the commands in section 12. The new label caps need the rules.
+- [x] Push every commit and deploy hosting and rules at `11d77e0` (done 2026-11-30).
+- [x] Live test in the author's Chrome with Nano on 2026-11-30: "chem homework" and "chemistry" returned the chemistry worksheet, "Searched on device"; a forced Nano hang still showed keyword results within 5 s, with "On-device model timed out" and Retry; an uploaded sticky-note photo was read in the cloud in 3.7 s, filed on device as "Integral equation solution" with 26 labels, and found by searching "differential equations".
+- [ ] Test on a real iPhone in Safari: the light browser bars, the landscape notch padding, and a focused field above the docked bar. No agent has done this yet.
+- [ ] Register each presenting phone's own App Check debug token (`/?debug=1` on that phone).
 - [ ] In the Firebase console, clear `title_prompt` and `read_prompt` in Remote Config, or confirm they are empty.
-- [ ] Live check after a hard refresh (Ctrl+Shift+R): the Add a document button, a "chem homework" search, the status line, and Details on a newly filed document.
 
 ### Submission items
 
@@ -959,7 +987,7 @@ Newest first. Times are Pacific (UTC-8).
 | Backfill | Filling in a missing field on older documents, such as the thumbnail or labels, once when they appear on screen |
 | `box` | The paper's rectangle, `[ymin, xmin, ymax, xmax]` on a 0 to 1000 scale |
 | Cold start | The first Nano call after the browser starts, slower than later calls |
-| Device trouble | Why the last on-device call fell back to the cloud ("On-device model timed out", "Text too long for the on-device model" or "On-device model failed"). The status line shows it with Retry until Retry or the next device success clears it. |
+| Device trouble | Why the last on-device call fell back to the cloud ("On-device model timed out", "Text too long for the on-device model" or "On-device model failed"). The status line shows it with Retry. While it is set, `run()` skips the device (a circuit breaker) until Retry or a re-check that finds the model available clears it. |
 | `docType` | One of `sticky_note`, `receipt`, `homework`, `gift_card`, `ticket_or_pass`, `other` |
 | `docTypeUser` | The type the user chose in Show as |
 | `.ics` | The iCalendar file format Apple Calendar and Outlook import; Add to calendar builds one in the browser |
@@ -977,16 +1005,19 @@ Newest first. Times are Pacific (UTC-8).
 | Library | The `/docs` page with the prompt bar and the document cards |
 | MicroSlats, FloatingLines | The WebGL Home and Library backgrounds (React Bits components) |
 | Overview, Transcript, Details | The parts of the document page: the type layout, the editable lines of one page, and the filing panel |
+| `plausibleGroup`, `sameKind` | The checks before grouping asks Nano: the same type, or homework and other (which also need 2 shared labels) |
 | `PREFER_ON_DEVICE` | Use Nano when available, else the cloud model |
 | Prompt API | Chrome's `LanguageModel` API for built-in Gemini Nano |
 | `parseFiling` | The tolerant parser for Nano's four-line filing reply |
 | `quad` | The paper's four corners, 8 integers on a 0 to 1000 scale |
 | Remote Config | Firebase service holding the prompts and the cloud model name. A stored prompt overrides the one in code. |
 | `run()` | The one function every text job goes through: timed device attempts, one retry, then a timed cloud call |
+| Safe-area insets | The edges of an iPhone screen taken by the notch or home indicator; kSnap pads the page by them (`env(safe-area-inset-*)`) |
 | Sample | The sticky-note card the Library tour adds, local to the device |
 | Scan viewer | The dialog that shows a document's page photos, Straightened or Original, one page at a time |
 | Show as | The control that sets a document's type by hand |
-| `SYNONYMS` | The search abbreviations: hw, chem, bio, calc, math, maths, lit, sci, eng, phys, hist, econ, psych |
+| `subjectFor`, `shownSubject` | The type name as the subject for sticky notes, receipts, gift cards and tickets; a subject the user typed always wins |
+| `SYNONYMS` | The search abbreviations: hw, chem, bio, calc, math, maths, lit, sci, eng, phys, hist, econ, psych. Each matches only whole or by its expansions. |
 | Straight-edge fit | The edge cleanup: one straight line per side marks where the paper ends, and everything outside it turns white |
 | Straightened and Original | The two views of a page photo: warped flat, or untouched |
 | `thumb`, `thumbV` | The small stored card picture and its version number (4 now) |
