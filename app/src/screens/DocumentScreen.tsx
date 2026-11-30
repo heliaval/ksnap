@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { useReducedMotion } from 'motion/react'
 import { CaretDownIcon, EyeIcon, EyeSlashIcon, PrinterIcon, XIcon } from '@phosphor-icons/react'
 import AddPage from '@/components/AddPage'
 import DeleteDocumentAction from '@/components/DeleteDocumentAction'
@@ -14,7 +15,6 @@ import { FieldList, ParsedDocument } from '@/components/TypeView'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { cleanFields, DOC_TYPES, detectedType, effectiveType, FIELD_KEYS, maskDigits, TYPE_LABEL } from '@/lib/doctype'
 import type { Doc, DocType, Page } from '@/lib/types'
@@ -46,8 +46,6 @@ export interface DocumentScreenProps {
   onFixLine?: (pageId: string, line: number) => void
 }
 
-type DocumentTab = 'overview' | 'pages'
-
 export default function DocumentScreen(p: DocumentScreenProps) {
   const [preview, setPreview] = useState(p.defaultPreview ?? false)
   const [details, setDetails] = useState(false)
@@ -57,28 +55,27 @@ export default function DocumentScreen(p: DocumentScreenProps) {
   const { doc } = p
   const pages = [...p.pages].sort((a, b) => a.index - b.index)
   const type = effectiveType(doc, p.pages)
-  const [firstTab, setFirstTab] = useState<DocumentTab>()
-  const [chosenTab, setChosenTab] = useState<DocumentTab>()
   const [pageId, setPageId] = useState<string>()
   const [scanAt, setScanAt] = useState<string>()
-  const [visitedPages, setVisitedPages] = useState(() => new Set<string>())
-  const pagesTab = useRef<HTMLButtonElement>(null)
+  const reduced = useReducedMotion()
+  const transcriptId = useId()
   const target = pages.find((page) => page.id === p.pageTarget) ?? (p.editingAt && pages[p.editingAt.page])
   const selected = pages.find((page) => page.id === pageId) ?? target ?? pages[0]
   const isReady = p.pagesReady !== false
-  if (isReady && !firstTab) setFirstTab(pages.some((page) => page.status === 'done') ? 'overview' : 'pages')
-  const tab = chosenTab ?? (target ? 'pages' : firstTab)
-  if (tab === 'pages' && selected && !visitedPages.has(selected.id)) {
-    setVisitedPages(new Set(visitedPages).add(selected.id))
-  }
   const needsAttention = pages.filter((page) => page.status === 'error')
   const reading = pages.filter((page) => page.status === 'reading')
-  const showPages = (id?: string) => {
-    if (id) setPageId(id)
-    setChosenTab('pages')
-    pagesTab.current?.focus()
+  const showPage = (id: string) => {
+    setPageId(id)
+    document.getElementById('transcript')?.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' })
   }
-  const add = (file: File) => p.onAddFile?.(file, showPages)
+  // a hash or an editing target opens the Transcript on its page, once the pages have arrived
+  const scrolled = useRef(false)
+  useEffect(() => {
+    if (!isReady || !target || scrolled.current) return
+    scrolled.current = true
+    document.getElementById('transcript')?.scrollIntoView({ block: 'start', behavior: 'auto' })
+  }, [isReady, target])
+  const add = (file: File) => p.onAddFile?.(file, showPage)
   const [revealed, setRevealed] = useState(false) // gift card Show, this view only, never saved
   const [seen, setSeen] = useState(`${doc.id}|${type}`)
   if (seen !== `${doc.id}|${type}`) { setSeen(`${doc.id}|${type}`); setRevealed(false) } // another document or type starts hidden
@@ -105,6 +102,7 @@ export default function DocumentScreen(p: DocumentScreenProps) {
   return (
     <div className="min-h-screen pb-28 md:pb-24 print:min-h-0 print:pb-0">
       <AppHeader back={{ to: '/docs', label: 'Library' }} account={p.account} wrap>
+        <AddPage mode="file" onFile={add} onReject={p.onReject} className="hidden md:inline-flex" />
         <Button variant="ghost" onClick={() => setPreview((v) => !v)} aria-pressed={preview} className="hidden md:inline-flex">
           {preview ? <XIcon data-icon="inline-start" /> : <EyeIcon data-icon="inline-start" />}
           {preview ? 'Close preview' : 'Preview print'}
@@ -123,13 +121,9 @@ export default function DocumentScreen(p: DocumentScreenProps) {
           <Textarea rows={1} value={display(title)} readOnly={display(title) !== title} onChange={(e) => { dirty.current = true; setTitle(e.target.value) }} onBlur={save} onKeyDown={enter} aria-label="Title" className="min-h-11 resize-none border-transparent bg-transparent px-0 py-1 font-page text-2xl leading-tight font-bold tracking-tight hover:border-input md:text-3xl" />
         </h1>
         <div>
-          {isReady && tab && (
-            <Tabs value={tab} onValueChange={(v) => setChosenTab(v as DocumentTab)} className="gap-0">
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border">
-                <TabsList variant="line" activateOnFocus aria-label="Document views" className="group-data-horizontal/tabs:h-auto px-0">
-                  <TabsTrigger value="overview" className="min-h-11 rounded-md px-3">Overview</TabsTrigger>
-                  <TabsTrigger ref={pagesTab} value="pages" className="min-h-11 rounded-md px-3">Pages</TabsTrigger>
-                </TabsList>
+          {isReady && (
+            <>
+              <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 border-b border-border">
                 <div className="flex flex-wrap items-center gap-1">
                   <CalendarButton doc={doc} pages={pages} variant="button" />
                   {type === 'gift_card' && <Button variant="ghost" size="sm" className="min-h-11" aria-label={`${revealed ? 'Hide' : 'Show'} gift card details`} onClick={() => setRevealed(!revealed)}>
@@ -175,53 +169,46 @@ export default function DocumentScreen(p: DocumentScreenProps) {
                 {p.device !== 'on' && <DeviceControl state={p.device} progress={p.deviceProgress} onTurnOn={p.onTurnOn} />}
               </div>
 
-              <TabsContent value="overview" className="min-w-0 py-6 focus-visible:outline-2 focus-visible:outline-ring md:py-8">
+              <div className="min-w-0 py-6 md:py-8">
                 {p.suggestion && <GroupSuggestion {...p.suggestion} className="mb-5" />}
                 {needsAttention.length > 0 && (
-                  <Button variant="ghost" className="mb-4 min-h-11 text-destructive" onClick={() => showPages(needsAttention[0].id)}>
+                  <Button variant="ghost" className="mb-4 min-h-11 text-destructive" onClick={() => showPage(needsAttention[0].id)}>
                     {needsAttention.length} {needsAttention.length === 1 ? 'page' : 'pages'} could not be read
                   </Button>
                 )}
                 {reading.length > 0 && (
-                  <Button variant="ghost" className="mb-4 min-h-11" onClick={() => showPages(reading[0].id)}>
+                  <Button variant="ghost" className="mb-4 min-h-11" onClick={() => showPage(reading[0].id)}>
                     {reading.length} {reading.length === 1 ? 'page' : 'pages'} still reading
                   </Button>
                 )}
                 <ParsedDocument type={type} doc={doc} pages={pages} masked={masked} />
-                {p.pageTarget && !target && <Button variant="ghost" className="mt-4 min-h-11" onClick={() => showPages()}>View pages</Button>}
-              </TabsContent>
 
-              <TabsContent value="pages" keepMounted className="min-w-0 py-6 focus-visible:outline-2 focus-visible:outline-ring md:py-8">
-                {tab === 'pages' && p.suggestion && <GroupSuggestion {...p.suggestion} className="mb-5" />}
-                {pages.length > 1 && (
-                  <label className="mb-4 flex w-fit max-w-full items-center gap-3">
-                    <span className="sr-only">Select page</span>
-                    <select value={selected?.id} onChange={(e) => setPageId(e.target.value)} className="min-h-11 max-w-full rounded-md border border-border bg-card px-3 text-base focus-visible:outline-2 focus-visible:outline-ring">
-                      {pages.map((page) => <option key={page.id} value={page.id}>Page {page.index + 1}{page.status === 'reading' ? ' · Reading' : page.status === 'error' ? ' · Could not read' : ''}</option>)}
-                    </select>
-                  </label>
-                )}
-                {!selected && <p className="text-muted-foreground">Add a page to start reading.</p>}
-                {pages.map((page, i) => visitedPages.has(page.id) && (
-                  <div key={page.id} hidden={selected?.id !== page.id}>
-                    <PageBlock page={page} active={tab === 'pages' && selected?.id === page.id}
-                      arrive={p.arriveId === page.id} masked={masked}
-                      editing={tab === 'pages' && selected?.id === page.id && p.editingAt?.page === i ? p.editingAt.line : undefined}
-                      onRetry={() => p.onRetry?.(page.id)} onEditLine={(line, text) => p.onEditLine?.(page.id, line, text)} onFixLine={(line) => p.onFixLine?.(page.id, line)} />
-                  </div>
-                ))}
-                {selected && <Button variant="outline" className="mt-4 min-h-11" onClick={() => setScanAt(selected.id)}>Show scan</Button>}
-              </TabsContent>
-            </Tabs>
+                <section id="transcript" aria-labelledby={transcriptId} className="mt-10 min-w-0 scroll-mt-4">
+                  <h2 id={transcriptId} className="mb-3 font-page text-lg font-bold">Transcript</h2>
+                  {pages.length > 1 && (
+                    <label className="mb-4 flex w-fit max-w-full items-center gap-3">
+                      <span className="sr-only">Select page</span>
+                      <select value={selected?.id} onChange={(e) => setPageId(e.target.value)} className="min-h-11 max-w-full rounded-md border border-border bg-card px-3 text-base focus-visible:outline-2 focus-visible:outline-ring">
+                        {pages.map((page) => <option key={page.id} value={page.id}>Page {page.index + 1}{page.status === 'reading' ? ' · Reading' : page.status === 'error' ? ' · Could not read' : ''}</option>)}
+                      </select>
+                    </label>
+                  )}
+                  {!selected && <p className="text-muted-foreground">Add a page to start reading.</p>}
+                  {selected && (
+                    <PageBlock key={selected.id} page={selected} active arrive={p.arriveId === selected.id} masked={masked}
+                      editing={p.editingAt?.page === pages.indexOf(selected) ? p.editingAt.line : undefined}
+                      onRetry={() => p.onRetry?.(selected.id)} onEditLine={(line, text) => p.onEditLine?.(selected.id, line, text)} onFixLine={(line) => p.onFixLine?.(selected.id, line)} />
+                  )}
+                  {selected && <Button variant="outline" className="mt-4 min-h-11" onClick={() => setScanAt(selected.id)}>Show scan</Button>}
+                </section>
+              </div>
+            </>
           )}
         </div>
 
         <ScanViewer open={!!scanAt} onOpenChange={(o) => !o && setScanAt(undefined)} title={display(doc.title)} pages={pages} startId={scanAt} key={scanAt}
           photo={(id) => p.photos[id] ? Promise.resolve(p.photos[id]) : p.loadPhoto?.(id) ?? Promise.resolve(null)} masked={masked} />
 
-        <div className="hidden border-t border-border pt-6 md:block">
-          <AddPage mode="file" onFile={add} onReject={p.onReject} />
-        </div>
       </main>
       <div data-print="hide" className="fixed inset-x-0 bottom-0 flex items-stretch justify-center gap-2 border-t border-border bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden print:hidden">
         {!preview && <AddPage mode="camera" variant="default" onFile={add} onReject={p.onReject} className="h-auto min-h-12 min-w-0 flex-1 whitespace-normal" />}

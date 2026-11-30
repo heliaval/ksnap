@@ -115,6 +115,6 @@ describe('header and screens', () => {
     render(<MemoryRouter><DocumentScreen doc={sc.doc} pages={sc.pages} photos={sc.photos} device="unavailable" account={account()} /></MemoryRouter>)
     const header = screen.getAllByRole('banner')[0]
     const labels = Array.from(header.querySelectorAll('button')).map((b) => b.getAttribute('aria-label') ?? b.textContent?.trim())
-    expect(labels).toEqual(['Preview print', 'Export', 'Account menu'])
+    expect(labels).toEqual(['Add page', 'Preview print', 'Export', 'Account menu'])
   })
 })

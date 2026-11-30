@@ -25,7 +25,7 @@ export default function AddPage({ mode, onFile, onReject, className, variant = '
       />
       <Button variant={variant} onClick={() => input.current?.click()} className={className}>
         {mode === 'camera' ? <CameraIcon data-icon="inline-start" /> : <ImageIcon data-icon="inline-start" />}
-        {mode === 'camera' ? 'Add page' : 'Add page from file'}
+        Add page
       </Button>
     </>
   )

@@ -32,14 +32,13 @@ afterEach(cleanup)
 const show = () => render(<MemoryRouter><DocumentPage uid="u1" docId="d1" /></MemoryRouter>)
 
 describe('print', () => {
-  it.each(['Overview', 'Pages'])('previews and exports both pages from %s and restores that tab', async (tab) => {
+  it('previews and exports both pages and restores the overview', async () => {
     const print = vi.spyOn(window, 'print').mockImplementation(() => {})
     state.pages = [...pages, {
       ...pages[0], id: 'p2', index: 1, groupSuggestion: null,
       lines: [{ ...pages[0].lines[0], text: 'Explain the result.' }],
     }]
     const { container } = show()
-    if (tab === 'Pages') fireEvent.click(screen.getByRole('tab', { name: tab }))
     const header = within(container.querySelector('header')!)
     try {
       fireEvent.click(header.getByRole('button', { name: 'Preview print' }))
@@ -51,7 +50,7 @@ describe('print', () => {
       fireEvent.click(header.getByRole('button', { name: 'Export' }))
       expect(print).toHaveBeenCalledTimes(1)
       fireEvent.click(header.getByRole('button', { name: 'Close preview' }))
-      expect(screen.getByRole('tab', { selected: true }).textContent).toBe(tab)
+      expect(screen.getByRole('region', { name: 'Transcript' })).toBeTruthy()
       expect(container.querySelector('main img')).toBeNull()
     } finally {
       print.mockRestore()
@@ -75,7 +74,6 @@ describe('print', () => {
   })
   it('hides photos, controls and AI labels in print', async () => {
     const { container } = show()
-    fireEvent.click(screen.getByRole('tab', { name: 'Pages' }))
     fireEvent.click(screen.getByRole('button', { name: 'Show scan' }))
     const scan = await within(await screen.findByRole('dialog')).findByRole('img', { name: /Photo of page 1/ })
     const hidden = [...container.querySelectorAll('[data-print="hide"]')]

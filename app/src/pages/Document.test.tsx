@@ -54,8 +54,7 @@ const show = (hash = '') => render(
   </MemoryRouter>,
 )
 
-const tab = (name: 'Overview' | 'Pages') => screen.getByRole('tab', { name })
-const openPages = () => fireEvent.click(tab('Pages'))
+const transcript = () => screen.getByRole('region', { name: 'Transcript' })
 
 beforeEach(() => { resetBackfilled(); state.doc = doc; state.pages = [page()]; state.deferPages = false; vi.clearAllMocks() })
 afterEach(cleanup)
@@ -102,7 +101,6 @@ describe('Document page', () => {
   it('shows the live title and loads the photo and shows it in the viewer', async () => {
     show()
     expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Chemistry notes')
-    openPages()
     expect(screen.queryByAltText('Photo of page 1')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Show scan' }))
     const dialog = await screen.findByRole('dialog', { name: 'Chemistry notes' })
@@ -119,7 +117,6 @@ describe('Document page', () => {
   it('fixes a failing line and records where the fix ran', async () => {
     vi.mocked(repairLatex).mockResolvedValue({ text: '$\\frac{1}{2}$', source: 'device' })
     show()
-    openPages()
     fireEvent.click(screen.getByRole('button', { name: 'Fix LaTeX' }))
     await waitFor(() => expect(applyFix).toHaveBeenCalledWith('u1', 'd1', 'p1', 0, '$\\frac{1}{2}$', 'device', broken))
     expect(vi.mocked(repairLatex).mock.calls[0][0]).toBe(broken)
@@ -127,7 +124,6 @@ describe('Document page', () => {
   it('says so when no fix is found and changes nothing', async () => {
     vi.mocked(repairLatex).mockResolvedValue(null)
     show()
-    openPages()
     fireEvent.click(screen.getByRole('button', { name: 'Fix LaTeX' }))
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/could not fix/i)))
     expect(applyFix).not.toHaveBeenCalled()
@@ -136,7 +132,6 @@ describe('Document page', () => {
     vi.mocked(repairLatex).mockResolvedValue({ text: '$\frac{1}{2}$', source: 'cloud' })
     vi.mocked(applyFix).mockResolvedValueOnce(false)
     show()
-    openPages()
     fireEvent.click(screen.getByRole('button', { name: 'Fix LaTeX' }))
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('This line changed while it was being fixed. Nothing was replaced.'))
     expect(vi.mocked(applyFix).mock.calls[0][6]).toBe(broken)
@@ -150,7 +145,6 @@ describe('Document page', () => {
   it('saves an inline line edit', () => {
     state.pages = [page({ lines: [{ label: '1', kind: 'printed', text: 'old', render: 'ok', fix: null, edited: false }] })]
     show()
-    openPages()
     fireEvent.click(screen.getAllByRole('button', { name: 'Edit line 1' })[0])
     fireEvent.change(screen.getByRole('textbox', { name: 'Edit line 1' }), { target: { value: 'new' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save line' }))
@@ -168,7 +162,7 @@ describe('Document page', () => {
     const input = container.querySelector('input[type=file]') as HTMLInputElement
     fireEvent.change(input, { target: { files: [new File(['x'], 'a.jpg', { type: 'image/jpeg' })] } })
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('The photo is too large'))
-    expect(tab('Overview').getAttribute('aria-selected')).toBe('true')
+    expect(screen.queryByRole('tab')).toBeNull()
   })
   it('keeps the grouping card, disabled, until the change is saved, then opens the target', async () => {
     state.pages = [page({ groupSuggestion: { docId: 'd9', title: 'Biology', pageNumber: 2, source: 'device' } })]
@@ -190,96 +184,84 @@ describe('Document page', () => {
   })
 })
 
-describe('document tabs', () => {
-  it('waits for the first pages snapshot before choosing Overview', () => {
+describe('document overview', () => {
+  it('has no tabs; the Transcript follows the parsed document and waits for the first pages snapshot', () => {
     state.deferPages = true
     show()
     expect(screen.getByLabelText('Title')).toBeTruthy()
-    expect(screen.queryByRole('tab', { selected: true })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Transcript' })).toBeNull()
     act(() => state.pagesCb([page({ docType: 'homework' })]))
-    expect(screen.getByRole('tab', { selected: true }).textContent).toBe('Overview')
-    expect(within(screen.getByRole('tabpanel', { name: 'Overview' })).queryByLabelText('Assignment')).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Fix LaTeX' })).toBeNull()
+    expect(screen.queryByRole('tab')).toBeNull()
+    expect(screen.getByRole('heading', { level: 2, name: 'Transcript' })).toBeTruthy()
+    expect(within(transcript()).getByRole('button', { name: 'Fix LaTeX' })).toBeTruthy()
+    expect(within(transcript()).getByRole('button', { name: 'Show scan' })).toBeTruthy()
+    const parsed = screen.getByLabelText('Assignment')
+    expect(parsed.compareDocumentPosition(transcript()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it.each([undefined, 'reading', 'error'] as const)('opens Pages for a %s-only snapshot and keeps it when the read finishes', (status) => {
+  it.each([undefined, 'reading', 'error'] as const)('shows the Transcript for a %s-only snapshot and keeps it when the read finishes', (status) => {
     state.pages = status ? [page({ status, lines: [] })] : []
     show()
-    expect(screen.getByRole('tab', { selected: true }).textContent).toBe('Pages')
+    expect(screen.getByRole('heading', { name: 'Transcript' })).toBeTruthy()
+    if (!status) expect(within(transcript()).getByText('Add a page to start reading.')).toBeTruthy()
     act(() => state.pagesCb([page({ docType: 'homework' })]))
-    expect(screen.getByRole('tab', { selected: true }).textContent).toBe('Pages')
+    expect(within(transcript()).getByRole('region', { name: 'Page 1' })).toBeTruthy()
   })
 
-  it('opens mixed reads in Overview and moves focus to Pages from the status action', () => {
+  it('selects the failing page from the status action', () => {
     state.pages = [page({ docType: 'homework' }), page({ id: 'p2', index: 1, status: 'error', lines: [] })]
+    const scroll = vi.fn()
+    Element.prototype.scrollIntoView = scroll
     show()
-    expect(screen.getByRole('tab', { selected: true }).textContent).toBe('Overview')
     fireEvent.click(screen.getByRole('button', { name: /1 page could not be read/i }))
-    expect(document.activeElement).toBe(tab('Pages'))
-    expect(screen.getByRole('tabpanel', { name: 'Pages' })).toBeTruthy()
+    expect(within(transcript()).getByRole('region', { name: 'Page 2' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy()
+    expect(scroll).toHaveBeenCalled()
   })
 
-  it('opens a second-page fragment after its page appears, then respects a manual switch', () => {
+  it('selects a page named by the fragment once it appears, and keeps it when another arrives', () => {
     state.deferPages = true
-    const second = page({ id: 'p2', index: 1 })
     show('#p2')
-    act(() => state.pagesCb([page(), second]))
-    const pageTwo = screen.getByRole('region', { name: 'Page 2' })
-    expect(pageTwo.closest('[role=tabpanel]')).toBe(screen.getByRole('tabpanel', { name: 'Pages' }))
-    fireEvent.click(tab('Overview'))
-    act(() => state.pagesCb([page(), second, page({ id: 'p3', index: 2, status: 'reading', lines: [] })]))
-    expect(screen.getByRole('tab', { selected: true }).textContent).toBe('Overview')
+    act(() => state.pagesCb([page(), page({ id: 'p2', index: 1 })]))
+    expect((screen.getByRole('combobox', { name: 'Select page' }) as HTMLSelectElement).value).toBe('p2')
+    expect(within(transcript()).getByRole('region', { name: 'Page 2' })).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Page 1' })).toBeNull()
+    act(() => state.pagesCb([page(), page({ id: 'p2', index: 1 }), page({ id: 'p3', index: 2, status: 'reading', lines: [] })]))
+    expect(within(transcript()).getByRole('region', { name: 'Page 2' })).toBeTruthy()
   })
 
   it('keeps an unknown fragment usable', () => {
     show('#missing-page')
-    expect(screen.getByRole('tab', { selected: true }).textContent).toBe('Overview')
-    fireEvent.click(screen.getByRole('button', { name: 'View pages' }))
-    expect(screen.getByRole('region', { name: 'Page 1' })).toBeTruthy()
+    expect(within(transcript()).getByRole('region', { name: 'Page 1' })).toBeTruthy()
   })
 
-  it('keeps a line draft across tabs and still uses the usual save action', () => {
+  it('keeps the line edit and saves with the usual action', () => {
     const first = page({ docType: 'homework', lines: [{ label: '1', kind: 'printed', text: 'old', render: 'ok', fix: null, edited: false }] })
     state.pages = [first]
     show()
-    openPages()
     fireEvent.click(screen.getByRole('button', { name: 'Edit line 1' }))
     fireEvent.change(screen.getByRole('textbox', { name: 'Edit line 1' }), { target: { value: 'new' } })
-    fireEvent.click(tab('Overview'))
-    expect(screen.queryByRole('textbox', { name: 'Edit line 1' })).toBeNull()
-    openPages()
-    expect((screen.getByRole('textbox', { name: 'Edit line 1' }) as HTMLTextAreaElement).value).toBe('new')
     fireEvent.click(screen.getByRole('button', { name: 'Save line' }))
     expect(updateLine).toHaveBeenCalledWith('u1', 'd1', 'p1', 0, 'new')
     act(() => state.pagesCb([{ ...first, lines: [{ ...first.lines[0], text: 'new', edited: true }] }]))
-    fireEvent.click(tab('Overview'))
-    openPages()
-    expect(within(screen.getByRole('tabpanel', { name: 'Pages' })).getByText('new', { exact: false })).toBeTruthy()
+    expect(within(transcript()).getByText('new', { exact: false })).toBeTruthy()
   })
 
-  it('selects tabs with arrow keys and Home and End', async () => {
-    show()
-    act(() => tab('Overview').focus())
-    fireEvent.keyDown(tab('Overview'), { key: 'ArrowRight' })
-    await waitFor(() => expect(document.activeElement).toBe(tab('Pages')))
-    expect(tab('Pages').getAttribute('aria-selected')).toBe('true')
-    fireEvent.keyDown(tab('Pages'), { key: 'Home' })
-    await waitFor(() => expect(document.activeElement).toBe(tab('Overview')))
-    fireEvent.keyDown(tab('Overview'), { key: 'End' })
-    await waitFor(() => expect(document.activeElement).toBe(tab('Pages')))
-    fireEvent.keyDown(tab('Pages'), { key: 'ArrowLeft' })
-    await waitFor(() => expect(tab('Overview').getAttribute('aria-selected')).toBe('true'))
+  it('offers Add page in the header, and the phone bar keeps the camera button', () => {
+    const { container } = show()
+    expect(within(container.querySelector('header') as HTMLElement).getByRole('button', { name: 'Add page' })).toBeTruthy()
+    expect(within(container.querySelector('.fixed.bottom-0') as HTMLElement).getByRole('button', { name: 'Add page' })).toBeTruthy()
+    expect(container.querySelector('main')!.querySelector('input[type=file]')).toBeNull()
   })
 
-  it('leaves Overview open when the picker is canceled or the file is rejected', () => {
+  it('leaves the page alone when the picker is canceled or the file is rejected', () => {
     const { container } = show()
     const input = container.querySelector('input[type=file]') as HTMLInputElement
     fireEvent.change(input, { target: { files: [] } })
     fireEvent.change(input, { target: { files: [new File(['x'], 'a.heic', { type: 'image/heic' })] } })
     expect(addPage).not.toHaveBeenCalled()
     expect(toast.error).toHaveBeenCalledWith('File not added', expect.anything())
-    expect(tab('Overview').getAttribute('aria-selected')).toBe('true')
+    expect(within(transcript()).getByRole('region', { name: 'Page 1' })).toBeTruthy()
   })
 
   it('selects the added page by ID once saved, even when another page arrives first', () => {
@@ -291,9 +273,8 @@ describe('document tabs', () => {
     fireEvent.change(input, { target: { files: [file] } })
     expect(addPage).toHaveBeenCalledWith('u1', 'd1', file, expect.any(Function))
     act(() => state.pagesCb([page(), page({ id: 'remote', index: 1 })]))
-    expect(tab('Overview').getAttribute('aria-selected')).toBe('true')
+    expect(within(transcript()).getByRole('region', { name: 'Page 1' })).toBeTruthy()
     act(() => added('p2'))
-    expect(tab('Pages').getAttribute('aria-selected')).toBe('true')
     act(() => state.pagesCb([page(), page({ id: 'remote', index: 1 }), page({ id: 'p2', index: 2, status: 'reading', lines: [] })]))
     expect(screen.getByRole('region', { name: 'Page 3' })).toBeTruthy()
     expect(screen.queryByRole('region', { name: 'Page 2' })).toBeNull()
@@ -302,7 +283,6 @@ describe('document tabs', () => {
   it('changes the selected page with the selector, and Show scan opens the viewer on that page', async () => {
     state.pages = [page(), page({ id: 'p2', index: 1 })]
     show()
-    openPages()
     fireEvent.change(screen.getByRole('combobox', { name: 'Select page' }), { target: { value: 'p2' } })
     expect(screen.getByRole('region', { name: 'Page 2' })).toBeTruthy()
     expect(screen.queryByRole('region', { name: 'Page 1' })).toBeNull()
