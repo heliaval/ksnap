@@ -191,6 +191,7 @@ export default function Document({ uid, docId }: { uid: string; docId: string })
       pagesReady={pageSnapshot !== undefined}
       pageTarget={hash.slice(1)}
       photos={photos}
+      loadPhoto={(id) => getImage(uid, docId, id).then((j) => j ? `data:image/jpeg;base64,${j}` : null)}
       device={device}
       deviceProgress={progress}
       arriveId={arriveId}

@@ -99,14 +99,14 @@ describe('Document page', () => {
     await act(async () => {})
     expect(runPending).not.toHaveBeenCalled()
   })
-  it('shows the live title and loads the photo once per page', async () => {
+  it('shows the live title and loads the photo and shows it in the viewer', async () => {
     show()
     expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Chemistry notes')
     openPages()
     expect(screen.queryByAltText('Photo of page 1')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Show scan' }))
-    await waitFor(() => expect(screen.getAllByRole('img', { name: /Photo of page 1/ }).length).toBeGreaterThan(0))
-    expect(getImage).toHaveBeenCalledTimes(1)
+    const dialog = await screen.findByRole('dialog', { name: 'Chemistry notes' })
+    expect(await within(dialog).findByRole('img', { name: /Photo of page 1/ })).toBeTruthy()
     expect(getImage).toHaveBeenCalledWith('u1', 'd1', 'p1')
   })
   it('saves a changed title as the user', () => {
@@ -299,16 +299,17 @@ describe('document tabs', () => {
     expect(screen.queryByRole('region', { name: 'Page 2' })).toBeNull()
   })
 
-  it('changes the selected page with the selector and collapses its scan', () => {
+  it('changes the selected page with the selector, and Show scan opens the viewer on that page', async () => {
     state.pages = [page(), page({ id: 'p2', index: 1 })]
     show()
     openPages()
-    fireEvent.click(screen.getByRole('button', { name: 'Show scan' }))
     fireEvent.change(screen.getByRole('combobox', { name: 'Select page' }), { target: { value: 'p2' } })
     expect(screen.getByRole('region', { name: 'Page 2' })).toBeTruthy()
     expect(screen.queryByRole('region', { name: 'Page 1' })).toBeNull()
-    expect(screen.queryByAltText('Photo of page 1')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Show scan' }).getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(screen.getByRole('button', { name: 'Show scan' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('Page 2 of 2')).toBeTruthy()
+    expect(await within(dialog).findByAltText('Photo of page 2')).toBeTruthy()
   })
 })
 

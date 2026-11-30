@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import type { Doc, Page } from '@/lib/types'
 
@@ -77,12 +77,12 @@ describe('print', () => {
     const { container } = show()
     fireEvent.click(screen.getByRole('tab', { name: 'Pages' }))
     fireEvent.click(screen.getByRole('button', { name: 'Show scan' }))
-    await waitFor(() => expect(container.querySelector('img')).toBeTruthy())
+    const scan = await within(await screen.findByRole('dialog')).findByRole('img', { name: /Photo of page 1/ })
     const hidden = [...container.querySelectorAll('[data-print="hide"]')]
     expect(hidden.length).toBeGreaterThan(0)
     for (const el of hidden) expect(el.className).toContain('print:hidden')
     // photo, device control, where-it-ran label and grouping suggestion are all marked
-    expect(container.querySelector('img')?.closest('[data-print="hide"]')).toBeTruthy()
+    expect(scan.closest('[data-print="hide"]')).toBeTruthy()
     expect(container.querySelector('[role="group"][aria-label="Suggested grouping"]')?.closest('[data-print="hide"]')).toBeTruthy()
   })
   it('resets min-height and the preview card in print', () => {

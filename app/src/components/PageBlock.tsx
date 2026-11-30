@@ -1,14 +1,12 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import { ImageIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { maskDigits } from '@/lib/doctype'
-import { parseQuad } from '@/lib/quad'
 import { readIsStale } from '@/lib/stale'
 import type { Page } from '@/lib/types'
 import { cn } from '@/lib/utils'
-import { useStraightened } from '@/lib/useStraightened'
 import LineView from './LineView'
 
 const BLUR = 'blur-md select-none pointer-events-none'
@@ -30,10 +28,9 @@ export function Photo({ src, alt, className, small, blurred }: { src?: string; a
 const widths = ['w-11/12', 'w-4/5', 'w-full', 'w-3/5', 'w-5/6', 'w-2/3']
 
 export default function PageBlock({
-  page, photo, arrive = false, masked = false, active = true, editing, onEditLine, onFixLine, onRetry,
+  page, arrive = false, masked = false, active = true, editing, onEditLine, onFixLine, onRetry,
 }: {
   page: Page
-  photo?: string
   arrive?: boolean
   masked?: boolean
   active?: boolean
@@ -42,12 +39,6 @@ export default function PageBlock({
   onFixLine?: (line: number) => void
   onRetry?: () => void
 }) {
-  const [showPhoto, setShowPhoto] = useState(false)
-  const [view, setView] = useState<'straightened' | 'original'>('straightened')
-  const scanId = useId()
-  const scanOpen = active && showPhoto
-  const quad = scanOpen ? parseQuad(page.quad) : null
-  const straight = useStraightened(page.id, scanOpen ? photo : undefined, quad)
   const still = useReducedMotion()
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
@@ -64,29 +55,7 @@ export default function PageBlock({
           {page.status === 'reading' && 'Reading'}
           {page.status === 'error' && <span className="text-destructive">Could not read</span>}
         </motion.span>
-        <Button variant="outline" size="sm" className="ml-auto min-h-11" aria-expanded={scanOpen} aria-controls={scanId} onClick={() => setShowPhoto((v) => !v)}>
-          {scanOpen ? 'Hide scan' : 'Show scan'}
-        </Button>
       </div>
-
-      <div className={cn('grid min-w-0 gap-4', scanOpen && 'md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-8')}>
-        <div id={scanId} hidden={!scanOpen} className="min-w-0">
-          {scanOpen && <>
-            <Photo key={photo} src={straight && view === 'straightened' ? straight : photo} alt={`Photo of page ${page.index + 1}`} blurred={masked} className="max-h-[75vh] object-contain" />
-            {straight && (
-              <div className="mt-3 space-y-2">
-                <div role="group" aria-label="Photo view" className="flex flex-wrap gap-2">
-                  {(['straightened', 'original'] as const).map((v) => (
-                    <Button key={v} variant="outline" aria-pressed={view === v} onClick={() => setView(v)} className={cn('min-h-11', view === v && 'bg-accent')}>
-                      {v === 'straightened' ? 'Straightened' : 'Original'}
-                    </Button>
-                  ))}
-                </div>
-                {view === 'straightened' && <p className="text-[0.8125rem] text-muted-foreground">Outline found in the cloud, straightened on this device</p>}
-              </div>
-            )}
-          </>}
-        </div>
 
       <div className="min-w-0" aria-busy={page.status === 'reading'}>
         {stuck && (
@@ -122,7 +91,6 @@ export default function PageBlock({
               <LineView line={masked ? { ...line, label: maskDigits(line.label) } : line} masked={masked} defaultEditing={editing === i} onSave={(t) => onEditLine?.(i, t)} onFix={() => onFixLine?.(i)} />
             </motion.div>
           ))}
-      </div>
       </div>
     </section>
   )

@@ -349,15 +349,20 @@ describe('gift card privacy', () => {
 describe('DocumentScreen gift card privacy', () => {
   const gcPages = [{ ...pg('p1', 0, [ln('', 'printed', 'Card 6006 4912 3456 7890')], 'gift_card'), box: null }]
   const open = () => render(<MemoryRouter><DocumentScreen doc={scanDoc()} pages={gcPages} photos={photos} device="unavailable" /></MemoryRouter>)
-  it('masks the page lines and the photos until Show, then shows them, then Hide masks again', () => {
+  it('masks the page lines and the photos until Show, then shows them, then Hide masks again', async () => {
     const m = within(open().container.querySelector('main')!)
     expect(within(m.getByRole('tabpanel', { name: 'Overview' })).getByText('Card •••• •••• •••• 7890')).toBeTruthy()
     fireEvent.click(m.getByRole('tab', { name: 'Pages' }))
     fireEvent.click(m.getByRole('button', { name: 'Show scan' }))
-    expect(m.getByAltText('Photo of page 1').className).toContain('blur-md')
+    expect((await screen.findByAltText('Photo of page 1')).className).toContain('blur-md')
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     fireEvent.click(m.getByRole('button', { name: 'Show gift card details' }))
     expect(within(m.getByRole('tabpanel', { name: 'Pages' })).getByText('Card 6006 4912 3456 7890')).toBeTruthy()
-    expect(m.getByAltText('Photo of page 1').className).not.toContain('blur-md')
+    fireEvent.click(m.getByRole('button', { name: 'Show scan' }))
+    expect((await screen.findByAltText('Photo of page 1')).className).not.toContain('blur-md')
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     fireEvent.click(m.getByRole('button', { name: 'Hide gift card details' }))
     expect(within(m.getByRole('tabpanel', { name: 'Pages' })).getByText('Card •••• •••• •••• 7890')).toBeTruthy()
   })

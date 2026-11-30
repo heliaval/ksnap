@@ -7,6 +7,7 @@ import CalendarButton from '@/components/CalendarButton'
 import type { Account } from '@/components/AccountMenu'
 import DeviceControl, { type DeviceState } from '@/components/DeviceControl'
 import PageBlock from '@/components/PageBlock'
+import ScanViewer from '@/components/ScanViewer'
 import PrintView from '@/components/PrintView'
 import GroupSuggestion from '@/components/GroupSuggestion'
 import { FieldList, ParsedDocument } from '@/components/TypeView'
@@ -25,6 +26,7 @@ export interface DocumentScreenProps {
   pagesReady?: boolean
   pageTarget?: string
   photos: Record<string, string>
+  loadPhoto?: (pageId: string) => Promise<string | null>
   device: DeviceState
   deviceProgress?: number
   arriveId?: string
@@ -58,6 +60,7 @@ export default function DocumentScreen(p: DocumentScreenProps) {
   const [firstTab, setFirstTab] = useState<DocumentTab>()
   const [chosenTab, setChosenTab] = useState<DocumentTab>()
   const [pageId, setPageId] = useState<string>()
+  const [scanAt, setScanAt] = useState<string>()
   const [visitedPages, setVisitedPages] = useState(() => new Set<string>())
   const pagesTab = useRef<HTMLButtonElement>(null)
   const target = pages.find((page) => page.id === p.pageTarget) ?? (p.editingAt && pages[p.editingAt.page])
@@ -201,16 +204,20 @@ export default function DocumentScreen(p: DocumentScreenProps) {
                 {!selected && <p className="text-muted-foreground">Add a page to start reading.</p>}
                 {pages.map((page, i) => visitedPages.has(page.id) && (
                   <div key={page.id} hidden={selected?.id !== page.id}>
-                    <PageBlock page={page} photo={p.photos[page.id]} active={tab === 'pages' && selected?.id === page.id}
+                    <PageBlock page={page} active={tab === 'pages' && selected?.id === page.id}
                       arrive={p.arriveId === page.id} masked={masked}
                       editing={tab === 'pages' && selected?.id === page.id && p.editingAt?.page === i ? p.editingAt.line : undefined}
                       onRetry={() => p.onRetry?.(page.id)} onEditLine={(line, text) => p.onEditLine?.(page.id, line, text)} onFixLine={(line) => p.onFixLine?.(page.id, line)} />
                   </div>
                 ))}
+                {selected && <Button variant="outline" className="mt-4 min-h-11" onClick={() => setScanAt(selected.id)}>Show scan</Button>}
               </TabsContent>
             </Tabs>
           )}
         </div>
+
+        <ScanViewer open={!!scanAt} onOpenChange={(o) => !o && setScanAt(undefined)} title={display(doc.title)} pages={pages} startId={scanAt} key={scanAt}
+          photo={(id) => p.photos[id] ? Promise.resolve(p.photos[id]) : p.loadPhoto?.(id) ?? Promise.resolve(null)} masked={masked} />
 
         <div className="hidden border-t border-border pt-6 md:block">
           <AddPage mode="file" onFile={add} onReject={p.onReject} />
