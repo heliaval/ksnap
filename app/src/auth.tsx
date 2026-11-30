@@ -37,7 +37,7 @@ const messages: Record<string, string> = {
   'auth/invalid-credential': mismatch,
   'auth/wrong-password': mismatch,
   'auth/user-not-found': mismatch,
-  'auth/email-already-in-use': 'That email already has an account. Sign in instead.',
+  'auth/email-already-in-use': "Couldn't create that account. Try signing in or resetting your password.",
   'auth/weak-password': 'Use a password with at least 6 characters.',
   'auth/invalid-email': invalidEmail,
   'auth/missing-email': invalidEmail,

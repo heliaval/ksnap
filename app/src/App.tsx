@@ -35,13 +35,15 @@ function LiveDocs() {
   const user = useUser()
   const uid = user?.uid
   const [params, setParams] = useSearchParams()
-  const [seen, setSeen] = useState<boolean>()
+  const [seen, setSeen] = useState<{ uid: string; value: boolean }>()
   const marked = useRef(false)
   // The library shows at once; the walkthrough starts when the flag resolves to unseen.
   useEffect(() => {
     if (!uid) return
     let live = true
-    void tutorialSeen(uid).then((v) => { if (live) setSeen(v) })
+    void tutorialSeen(uid).then((value) => {
+      if (live) setSeen((current) => current?.uid === uid ? current : { uid, value })
+    })
     return () => { live = false }
   }, [uid])
   if (user === undefined) return null
@@ -49,12 +51,12 @@ function LiveDocs() {
   const done = async () => {
     if (marked.current) return
     marked.current = true
-    setSeen(true)
+    setSeen({ uid: user.uid, value: true })
     setParams({}, { replace: true })
     await markTutorialSeen(user.uid)
     marked.current = false
   }
-  return <LiveLibrary uid={user.uid} walkthrough={params.get('tour') === '1' || seen === false} onWalkthroughDone={() => void done()} />
+  return <LiveLibrary uid={user.uid} walkthrough={params.get('tour') === '1' || (seen?.uid === user.uid && !seen.value)} onWalkthroughDone={() => void done()} />
 }
 
 function LiveDoc() {
@@ -66,11 +68,14 @@ function LiveDoc() {
 
 // / , /docs and /docs/:id are live; /wireframes/* stay on sample data.
 export default function App() {
+  // Both flags survive route changes and reset when the page reloads.
+  const homeWalkthroughSeen = useRef(false)
+  const libraryOpened = useRef(false)
   if (missingConfig(import.meta.env).length) return <SetupMessage />
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<SignIn />} />
+        <Route path="/" element={<SignIn homeWalkthroughSeen={homeWalkthroughSeen} libraryOpened={libraryOpened} />} />
         <Route path="/tutorial" element={<Navigate to="/docs?tour=1" replace />} />
         <Route path="/docs" element={<LiveDocs />} />
         <Route path="/docs/:id" element={<LiveDoc />} />
