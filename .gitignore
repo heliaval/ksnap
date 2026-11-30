@@ -11,3 +11,10 @@ graphify-out/
 init-claude.md
 app/public/fixtures/
 .firebase/
+
+# AI workflow files (kept locally, not in the repository)
+AGENTS.md
+CLAUDE.md
+PROGRESS.md
+.claude/
+docs/superpowers/
